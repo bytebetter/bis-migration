@@ -91,7 +91,7 @@
 189b2fc0-9b13-4b35-a8ad-b233f808e4a0	สร้าง progress ผู้มาตรวจทำ US (เตียง ?)
 18cf8f04-afa4-421a-a961-8648e3c73ad3	อัพเดทฟิลด์ title, close_case_time, status ของ progress
 18d43680-4c8a-41a5-9695-5a6b74ee682e	Update Data
-18e9bf19-3c6f-48a9-9151-c4cba71d50a7	อัพเดท Coordinate ปล่อยกลับบ้าน (แนะนำ BX, ไม่รีเซ็ต status)
+18e9bf19-3c6f-48a9-9151-c4cba71d50a7	อัพเดท Coordinate ปล่อยกลับบ้าน → แนะนำ BX (case_tag 3, ไม่รีเซ็ต status)
 190a07da-3119-4843-ae71-e821fd7545ab	เข้า Trigger Flow Read environment data
 1913fa4a-1d06-4f53-862c-a7356191662e	สร้างข้อมูล patient_result ตาม body data ที่ถูกส่งมา
 194daf62-59a3-4dea-b445-282aaf377b8b	เช็ค triggerFlows และ action ว่าคือ Confirm Bx หรือไม่
