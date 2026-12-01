@@ -91,7 +91,7 @@
 189b2fc0-9b13-4b35-a8ad-b233f808e4a0	สร้าง progress ผู้มาตรวจทำ US (เตียง ?)
 18cf8f04-afa4-421a-a961-8648e3c73ad3	อัพเดทฟิลด์ title, close_case_time, status ของ progress
 18d43680-4c8a-41a5-9695-5a6b74ee682e	Update Data
-18e9bf19-3c6f-48a9-9151-c4cba71d50a7	อัพเดท Coordinate แนะนำ BX (ไม่รีเซ็ต status)
+18e9bf19-3c6f-48a9-9151-c4cba71d50a7	อัพเดท Coordinate ปล่อยกลับบ้าน (แนะนำ BX, ไม่รีเซ็ต status)
 190a07da-3119-4843-ae71-e821fd7545ab	เข้า Trigger Flow Read environment data
 1913fa4a-1d06-4f53-862c-a7356191662e	สร้างข้อมูล patient_result ตาม body data ที่ถูกส่งมา
 194daf62-59a3-4dea-b445-282aaf377b8b	เช็ค triggerFlows และ action ว่าคือ Confirm Bx หรือไม่
@@ -154,7 +154,7 @@
 27facdb2-9e65-4b42-832b-b8a22b1fc5af	sort data by id
 280fef7a-1654-40da-baa5-5920798d50ad	อ่านข้อมูล Ultrasound_work
 2907bc57-8828-4905-98e7-7a3140907267	คืนค่าเวลาเริ่มต้นของวันนี้
-293072f3-3387-496f-b1ba-9924d1c6e09f	เช็คว่ามี Coordinate case_tag 3 แล้วหรือยัง
+293072f3-3387-496f-b1ba-9924d1c6e09f	เช็คว่ามี Coordinate ปล่อยกลับบ้านแล้วหรือยัง
 293d3eb0-fe12-499b-a2c1-87c34eb25257	อัพเดทฟิลด์ status, close_cast_time ของ progress ตัวสุดท้าย
 29749c4d-a5ff-49e0-8d9f-989de46f0cc5	check_socid_hn
 29b22aee-3c8e-4f10-9305-37d858f8cea3	อ่านข้อมูล worklist ที่ผูกอยู่กับ queue
@@ -520,7 +520,7 @@
 8cf2ce3e-d64b-41a5-965e-a71c2783539b	อ่านข้อมูล billing
 8cf5fa4d-6f3d-41d6-81fd-a0f2ba93301d	เช็คว่าเป็นการ assign หมอของเคสเปลี่ยนแพทย์หรือไม่
 8d0c6e3c-1208-4ec9-bf9c-2c8b05c9aa34	ยิง Webhook (Patch) ไปอัพเดทสถานะคิวทั้งหมดให้เป็น ยกเลิกคิว
-8d4068bd-7ac6-4f11-b017-a3b5f37ee533	อ่าน Coordinate แนะนำ BX (case_tag 3)
+8d4068bd-7ac6-4f11-b017-a3b5f37ee533	อ่าน Coordinate ปล่อยกลับบ้าน (case_tag 0|3)
 8da0cf4e-e146-4704-b6bf-b79321122883	เช็คสถานะตัวสุดท้ายของ progress ว่าไม่ใช่ ยกเลิกเรียกคิวหรือ ไม่
 8db44af9-56c5-4140-8ea2-02ff28debf0c	สร้าง progress แจ้งชำระเงิน
 8dc73caf-5382-4dcc-9695-7c54332d85de	อ่านข้อมูล progress ตัวสุดท้าย
