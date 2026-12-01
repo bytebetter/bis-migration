@@ -258,7 +258,7 @@
 45ebc37b-73ea-46a4-8423-d8e6c48aa3ec	อ่านข้อมูล examination
 45fef03d-a498-4b3e-b1a6-b343dfb69654	เข้า Trigger Flow Read environment data
 46d2e5bb-a790-4335-bd13-a43837e6d80a	อ่านข้อมูล patient_info ตาม id ของ patient_info ที่ผูกมากับคิว
-4724eab2-403d-4a8e-aa39-c59808a0838e	สร้างข้อมูล Coordinate
+4724eab2-403d-4a8e-aa39-c59808a0838e	สร้างข้อมูล Coordinate (DISABLED — ไม่สร้าง)
 47292ed5-b890-426c-9884-8129d2f193ae	สร้างข้อมูล finance_work
 47c03473-f631-487c-a871-2118e0a24849	อ่านข้อมูล progress ตัวสุดท้าย
 47c671ed-b692-4e7f-9b1e-0672be9d1b63	เช็คว่ามี ultrasound_work ไหม
@@ -312,7 +312,7 @@
 543b9a72-5768-4bc0-8136-8bb385434488	เช็คว่า exam เป็นสถานะ รอปรึกษาแพทย์ หรือไม่
 543bedb4-2ca2-4709-a36b-9abbdbf3e7ed	อ่านข้อมูล Finance_work
 545e4738-97c6-422c-8ead-e941ea4d4796	อัพเดทข้อมูล coordinate
-547922f3-82c0-440a-9f92-66a3d2e698ec	สร้าง Coordinate แนะนำ BX (upsert create)
+547922f3-82c0-440a-9f92-66a3d2e698ec	สร้าง Coordinate แนะนำ BX (DISABLED — ไม่สร้าง)
 54dbe423-a960-4bab-8716-e176a93d6511	อัพเดทข้อมูล Ultrasound_Work ให้ตัด Relation เตียง + staff ออก
 55e01ae5-451b-4ccb-9575-1e258b1645fa	Update Data
 5702e65a-983a-4809-b9b1-9d1b6c7e4f8f	สร้างข้อมูล Finance_work
@@ -781,7 +781,7 @@ d9d63157-7f39-401c-ab60-21bf0dc7c7dd	อ่านข้อมูล Doctor_Work
 da1dc4dc-26b2-4113-a24c-5d6c04381386	check_service_type_title
 da298584-fdab-4a51-a782-8708f01692c5	อ่านข้อมูล Billing
 da5c973d-083c-4922-b300-04c1f3d84193	อัพเดทฟิลด์ appointment ของ queue ให้เป็นค่า null
-da7770bc-765f-4551-b576-d679b56b2d9b	อัพเดทสถานะ doctor_work (หลัง create coordinate upsert)
+da7770bc-765f-4551-b576-d679b56b2d9b	อัพเดทสถานะ doctor_work (หลัง create — DISABLED orphan)
 da7a847c-b169-4143-a802-c3254a89a848	อ่านข้อมูล appointment
 da83e3bc-6ba1-4960-b31d-29b343ca41f6	อ่านข้อมูล queue
 dad45528-69a1-400b-ade5-c5a85d0de54a	อ่านข้อมูล appointment ที่ถูก trigger
