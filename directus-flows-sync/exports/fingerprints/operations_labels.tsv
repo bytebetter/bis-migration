@@ -315,6 +315,7 @@
 547922f3-82c0-440a-9f92-66a3d2e698ec	สร้าง Coordinate แนะนำ BX (DISABLED — ไม่สร้าง)
 54dbe423-a960-4bab-8716-e176a93d6511	อัพเดทข้อมูล Ultrasound_Work ให้ตัด Relation เตียง + staff ออก
 55e01ae5-451b-4ccb-9575-1e258b1645fa	Update Data
+569ebfff-9609-4b87-8d13-54e8cf6ace48	copy_cd_price
 5702e65a-983a-4809-b9b1-9d1b6c7e4f8f	สร้างข้อมูล Finance_work
 5844810b-e0b9-41d8-a0b7-194bb088346f	check_queu_status_4
 5867ad24-bd9a-4a36-a436-891813f842d9	เช็คว่า status เป็นค่า ส่งต่อแพทย์ ใช่หรือไม่
@@ -736,6 +737,7 @@ c8a677e3-5147-4fbc-b034-135fc70f518f	เช็คว่ามี statusTriggerFl
 c8a79719-448b-4716-8769-7d0f30d71817	read appointment data
 c938824e-39d3-4dd2-9535-d43b113ba34e	เช็คว่าเป็น action create หรือ update
 c9dd914f-a0d9-4c9a-a33b-db422176f8e0	อ่านข้อมูล Pacs_Sync_info
+ca5bbd4e-4af5-4b66-9518-00973dab4328	read_copy_cd_cost
 caa25817-008b-4de8-915d-9ad6e0a8f803	เช็คว่าเป็นเคสส่งปรึกษาแพทย์ไหม
 cb35e5cb-4cab-4ac7-a7d2-9080373a58b6	อัพเดทข้อมูล exam ฟิลด์ หมอ
 cc1d6a5c-8466-41cf-ba16-6aac6a095a24	สร้าง progress ผู้มาตรวจถ่าย Mammogram
