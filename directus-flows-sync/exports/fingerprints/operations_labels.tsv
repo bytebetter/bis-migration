@@ -592,6 +592,7 @@ a02bca20-ef49-4ed9-9edf-ae8c904d3d4d	เข้า Trigger Flow Progress Created
 a09c26fc-c355-4208-834a-7a93f070f553	อัพเดทฟิลด์ status, close_cast_time ของ progress ตัวสุดท้าย
 a0e1c010-08d5-47ea-941b-2c36ba2a0d84	เช็คว่ามี statusTriggerFlows และ statusExam เป็น กำลังสัมภาษณ์ หรือไม่
 a1636f97-46e6-4846-8479-c705c8c21a87	อัพเดทฟิลด์ status, close_case_time ของ progress ตัวสุดท้าย
+a1b2c3d4-e5f6-7890-abcd-ef1234567890	ข้ามถ้า no_trigger (Serve Film รอ F14)
 a28eb49b-8467-463d-bc2b-8f9b6214d648	check_last_progress
 a2959af4-e0ea-4aab-b8dd-89a01d953da3	อ่านข้อมูล environment
 a2b87961-208e-4ef9-96b7-02a89f066007	อ่านข้อมูล appointment ทั้งหมดที่ appointment_status ไม่ใช่ส่งตรวจ หรือเสร็จสิ้น

@@ -1,7 +1,7 @@
-exported_at=20261201_232123
+exported_at=20261202_005736
 source_schema=bis_dev
 export_schema=public
 flows_count=101
-operations_count=917
+operations_count=918
 content_only=true
 sql_file=directus_flows_operations.sql
