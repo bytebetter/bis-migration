@@ -1,7 +1,7 @@
 -- Directus flows/operations snapshot (committed artifact)
 -- source_schema: bis_dev
 -- export_schema: public
--- exported_at: 20261203_143437
+-- exported_at: 20261204_133049
 -- Apply on prod: ./scripts/sync.sh apply
 --
 -- PostgreSQL database dump
