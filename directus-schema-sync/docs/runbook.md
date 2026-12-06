@@ -63,6 +63,7 @@ git pull
 ./scripts/sync.sh plan                                   # 1) ดูรายการ drift + id
 ./scripts/sync.sh apply field:appointment.mobile_location            # 2) dry-run อ่าน SQL
 ./scripts/sync.sh apply field:appointment.mobile_location --approve  # 3) รันจริง (หรือพิมพ์ yes ตอนถูกถาม)
+# หรือ apply 'field:appointment.*' / 'permission:Office Front/*' — ขยายจาก plan, only-in-dest ถูกข้าม
 # 4) restart Directus / clear cache
 ./scripts/sync.sh plan                                   # 5) ตรวจอีกรอบ item ต้องหายไป
 ```
