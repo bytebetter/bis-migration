@@ -72,7 +72,8 @@ Options:
   --live               compare/plan/apply: read source live instead of the snapshot
   --type a,b           plan: only these item types (table,collection,column,constraint,index,field,relation,role,policy,access,permission)
   --approve            apply: execute without prompting (still prints the SQL first)
-  --with-relation      apply field:X: also insert the Directus relation row(s) of that field
+  --with-relation      apply field:X / table:X: also insert the Directus relation row(s)
+  --defer-fks          apply table:X: skip FKs to tables still missing in dest (they stay as constraint: items)
 
 Legend:  - only in source/snapshot   + only in dest   ~ differs (source -> dest)
 
@@ -82,7 +83,7 @@ Docs:   README.md, docs/runbook.md`);
 
 // ---------------------------------------------------------------- args/config
 function parseArgs(argv) {
-  const o = { cmd: '', config: null, snapshot: null, strict: false, json: false, live: false, approve: false, withRelation: false, allowDrop: false, type: null, rest: [] };
+  const o = { cmd: '', config: null, snapshot: null, strict: false, json: false, live: false, approve: false, withRelation: false, deferFks: false, allowDrop: false, type: null, rest: [] };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     const need = () => {
@@ -97,6 +98,7 @@ function parseArgs(argv) {
     else if (a === '--live') o.live = true;
     else if (a === '--approve') o.approve = true;
     else if (a === '--with-relation') o.withRelation = true;
+    else if (a === '--defer-fks') o.deferFks = true;
     else if (a === '--allow-drop') o.allowDrop = true;
     else if (a === '--type') o.type = need();
     else if (a.startsWith('--')) fail(`unknown option: ${a}`, 2);
@@ -259,7 +261,7 @@ async function readLive(client, schema, cfg) {
   const cols = await q(
     `select c.table_name, c.column_name, c.data_type, c.udt_name, c.character_maximum_length,
             c.numeric_precision, c.numeric_scale, c.is_nullable, c.column_default,
-            c.is_identity, c.identity_generation, c.is_generated, c.generation_expression
+            c.is_identity, c.identity_generation, c.is_generated, c.generation_expression, c.ordinal_position
        from information_schema.columns c
        join information_schema.tables t
          on t.table_schema = c.table_schema and t.table_name = c.table_name and t.table_type = 'BASE TABLE'
@@ -284,6 +286,14 @@ async function readLive(client, schema, cfg) {
         generated: c.is_generated === 'ALWAYS' ? stripSchema(c.generation_expression, schema) : null,
       });
     });
+
+  // source column order (ordinal_position) so apply can CREATE TABLE faithfully; not part of the diff
+  const orderMap = new Map();
+  for (const c of [...cols].filter((x) => keep(x.table_name)).sort((x, y) => cmp(x.table_name, y.table_name) || x.ordinal_position - y.ordinal_position)) {
+    if (!orderMap.has(c.table_name)) orderMap.set(c.table_name, []);
+    orderMap.get(c.table_name).push(c.column_name);
+  }
+  data.pg_column_order = [...orderMap.entries()].map(([table, columns]) => ({ table, columns }));
 
   const cons = await q(
     `select cl.relname as table_name, con.conname, con.contype, pg_get_constraintdef(con.oid) as def
@@ -398,6 +408,10 @@ function writeSnapshot(dir, data, meta) {
         : '[]\n';
     fs.writeFileSync(path.join(dir, s.file), body);
   }
+  if (data.pg_column_order) {
+    const rows = data.pg_column_order;
+    fs.writeFileSync(path.join(dir, 'pg_column_order.json'), rows.length ? '[\n' + rows.map((r) => '  ' + JSON.stringify(r)).join(',\n') + '\n]\n' : '[]\n');
+  }
   const counts = Object.fromEntries(SECTIONS.filter((s) => !(s.auth && data.no_auth)).map((s) => [s.name, data[s.name].length]));
   const tables = new Set(data.pg_columns.map((c) => c.table)).size;
   fs.writeFileSync(
@@ -420,6 +434,8 @@ function readSnapshot(dir) {
     if (!fs.existsSync(f)) fail(`snapshot file missing: ${f}\nRun 'export' first (or check --snapshot).`, 2);
     data[s.name] = JSON.parse(fs.readFileSync(f, 'utf8'));
   }
+  const of = path.join(abs, 'pg_column_order.json');
+  data.pg_column_order = fs.existsSync(of) ? JSON.parse(fs.readFileSync(of, 'utf8')) : null;
   return data;
 }
 
@@ -716,13 +732,70 @@ function buildPlan(A, B) {
       if (c.type === 'constraint' && c.kind === 'add' && c.a.table === f.a.collection && c.a.type === 'foreign key' && fkRe.test(c.a.def)) f.covers.push(c);
     }
   }
+  // a missing table carries its collection row (fields/columns/constraints/indexes are suppressed in the diff)
+  const missing = new Set(items.filter((i) => i.type === 'table' && i.kind === 'add').map((i) => i.key));
+  const deps = tableDeps(A, missing);
+  for (const t of items.filter((i) => i.type === 'table' && i.kind === 'add')) {
+    const coll = byId.get(`collection:${t.key}`);
+    if (coll && coll.kind === 'add') t.covers.push(coll);
+    const cols = A.pg_columns.filter((c) => c.table === t.key).length;
+    const fks = A.pg_constraints.filter((c) => c.table === t.key && c.type === 'foreign key').length;
+    const idx = A.pg_indexes.filter((c) => c.table === t.key).length;
+    const fields = A.directus_fields.filter((f) => f.collection === t.key).length;
+    const need = [...(deps.get(t.key) || [])].sort().map((x) => `table:${x}`);
+    t.deps = need;
+    t.extra = [`${cols} column(s), ${fks} FK, ${idx} index(es)`, coll ? `collection + ${fields} field(s)` : `${fields} field(s)`, need.length ? `needs ${need.join(', ')}` : ''].filter(Boolean).join('; ');
+  }
   const covered = new Set(items.flatMap((i) => i.covers.map((c) => c.id)));
   for (const i of items) i.summary = summarize(i);
   const out = items.filter((i) => !covered.has(i.id));
   out.dupes = d.dupes;
   out.authSkipped = d.authSkipped;
   out.sort((x, y) => TYPE_ORDER.indexOf(x.type) - TYPE_ORDER.indexOf(y.type) || cmp(x.id, y.id));
+  // tables that depend on each other: show them in apply order
+  const tIdx = out.map((i, n) => (i.type === 'table' && i.kind === 'add' ? n : -1)).filter((n) => n >= 0);
+  if (tIdx.length > 1) {
+    const { order, cyclic } = depOrder(tIdx.map((n) => out[n].key), A, true);
+    const byKey = new Map(tIdx.map((n) => [out[n].key, out[n]]));
+    tIdx.forEach((n, k) => (out[n] = byKey.get(order[k])));
+    for (const key of cyclic) {
+      const it = byKey.get(key);
+      it.summary += '; circular FK (needs --defer-fks)';
+    }
+  }
   return out;
+}
+
+// FK dependencies between tables (tables in `set` only; self references ignored)
+function tableDeps(A, set) {
+  const deps = new Map();
+  for (const c of A.pg_constraints) {
+    if (c.type !== 'foreign key' || !set.has(c.table)) continue;
+    const ref = fkRefTable(c.def);
+    if (!ref || ref === c.table || !set.has(ref)) continue;
+    if (!deps.has(c.table)) deps.set(c.table, new Set());
+    deps.get(c.table).add(ref);
+  }
+  return deps;
+}
+
+// dependency order (referenced tables first); ties alphabetical. cyclic = tables left in a cycle.
+function depOrder(tables, A, allowCycle) {
+  const set = new Set(tables);
+  const deps = tableDeps(A, set);
+  const done = [];
+  const left = new Set(tables);
+  for (;;) {
+    const ready = [...left].filter((t) => [...(deps.get(t) || [])].every((d) => !left.has(d))).sort();
+    if (!ready.length) break;
+    for (const t of ready) {
+      done.push(t);
+      left.delete(t);
+    }
+  }
+  const cyclic = [...left].sort();
+  if (cyclic.length && !allowCycle) throw new Error(`circular FK dependency between: ${cyclic.join(', ')}; use --defer-fks (FKs to not-yet-created tables are then applied later as constraint: items)`);
+  return { order: [...done, ...cyclic], cyclic };
 }
 
 function summarize(i) {
@@ -730,7 +803,7 @@ function summarize(i) {
   const extra = () => i.covers.map((c) => (c.type === 'column' ? `+ column ${colDesc(c.a)}` : `+ FK ${c.a.def.replace(/^FOREIGN KEY \([^)]*\) /, '')}`)).join('; ');
   switch (i.type) {
     case 'table':
-      return i.kind === 'add' ? 'table missing in dest' : 'table only in dest';
+      return i.kind === 'add' ? i.extra || 'table missing in dest' : 'table only in dest';
     case 'collection':
       return i.kind === 'change' ? ch() : i.kind === 'add' ? `collection meta${i.a.group ? ` (group ${i.a.group})` : ''}` : 'collection only in dest';
     case 'column':
@@ -827,7 +900,7 @@ function printPlan(items, labels, opts) {
   console.log(`\n${items.length} item(s): ${n('add')} add, ${n('change')} change, ${n('only-in-dest')} only-in-dest`);
   notes();
   console.log('permission/fields: "+x" = apply adds x to dest, "-x" = apply removes x from dest. [ADMIN] = touches an admin_access policy.');
-  console.log('apply handles add/change only. only-in-dest (drops) and table/collection creation are refused.');
+  console.log('apply handles add/change only (table:X creates the table). only-in-dest (drops) are refused.');
   console.log('Next: ./scripts/sync.sh apply <id>   (dry-run first; --approve to execute)');
 }
 
@@ -971,11 +1044,12 @@ function genItem(item, A, B, schema, o = {}) {
   const a = item.a;
   switch (item.type) {
     case 'table':
-      throw new Error(`creating table "${item.key}" is not supported; create it first (Directus UI or a migration), then re-run plan`);
+      genTable(item, A, B, schema, st, warnings, covers, o);
+      break;
     case 'collection': {
       if (item.kind === 'add') {
         if (hasTable(A, a.collection) && !hasTable(B, a.collection)) {
-          throw new Error(`table "${a.collection}" does not exist in dest; creating tables is not supported (create it first)`);
+          throw new Error(`table "${a.collection}" does not exist in dest; apply table:${a.collection} first (it also creates this collection row)`);
         }
         if (a.group && !hasCollection(B, a.group)) throw new Error(`parent group "${a.group}" is missing in dest; apply collection:${a.group} first`);
         st.push(insertSql(schema, 'directus_collections', a));
@@ -1183,11 +1257,132 @@ function genAuth(item, A, B, schema, st, warnings) {
   }
 }
 
-function checkRelation(r, B, pendingFields) {
-  if (!hasTable(B, r.many_collection) && !hasCollection(B, r.many_collection)) throw new Error(`collection "${r.many_collection}" is missing in dest`);
+// ---- create table (table:X also carries the collection row, all its fields, constraints and indexes)
+function orderedColumns(A, table, warnings) {
+  const rows = A.pg_columns.filter((c) => c.table === table);
+  const ord = A.pg_column_order && A.pg_column_order.find((r) => r.table === table);
+  if (!ord) {
+    warnings.push(`snapshot has no column order for ${table} (columns created alphabetically); re-run export to record the source order`);
+    return rows;
+  }
+  const pos = (c) => {
+    const i = ord.columns.indexOf(c.column);
+    return i < 0 ? 1e9 : i;
+  };
+  return [...rows].sort((x, y) => pos(x) - pos(y) || cmp(x.column, y.column));
+}
+
+function genTable(item, A, B, schema, st, warnings, covers, o) {
+  const X = item.key;
+  if (hasTable(B, X)) throw new Error(`table "${X}" already exists in dest`);
+  const cols = orderedColumns(A, X, warnings);
+  if (!cols.length) throw new Error(`source has no columns for table "${X}"`);
+
+  // 1) CREATE TABLE (serial when the sequence has the default name, otherwise explicit sequence OWNED BY the column)
+  const defs = [];
+  const post = [];
+  for (const c of cols) {
+    const m = c.default != null ? /^nextval\('([^']+)'::regclass\)$/.exec(c.default) : null;
+    if (m) {
+      if (!SERIAL[c.data_type]) throw new Error(`column ${X}.${c.column}: default ${c.default} on type ${c.data_type} is not supported`);
+      const seq = m[1].replace(/^"|"$/g, '');
+      if (seq === `${X}_${c.column}_seq`) {
+        defs.push(`${qi(c.column)} ${SERIAL[c.data_type]}`);
+      } else {
+        defs.push(`${qi(c.column)} ${colType(c)}${c.nullable ? '' : ' NOT NULL'}`);
+        post.push(`CREATE SEQUENCE ${qt(schema, seq)} AS ${colType(c)} OWNED BY ${qt(schema, X)}.${qi(c.column)};`);
+        post.push(`ALTER TABLE ${qt(schema, X)} ALTER COLUMN ${qi(c.column)} SET DEFAULT ${c.default};`);
+      }
+    } else {
+      defs.push(`${qi(c.column)} ${colDefinition(c, [])}`);
+    }
+  }
+  st.push(`CREATE TABLE ${qt(schema, X)} (\n  ${defs.join(',\n  ')}\n);`);
+  st.push(...post);
+  covers.push(...cols.map((c) => ({ id: `column:${X}.${c.column}`, type: 'column', section: 'pg_columns', a: c, covers: [] })));
+
+  // 2) constraints: PK, unique, check first, FKs last
+  const cons = A.pg_constraints.filter((c) => c.table === X);
+  const rank = { 'primary key': 0, unique: 1, check: 2, 'foreign key': 3 };
+  cons.sort((x, y) => rank[x.type] - rank[y.type] || cmp(x.name, y.name));
+  const deferred = [];
+  for (const c of cons) {
+    if (c.type === 'foreign key') {
+      const ref = fkRefTable(c.def);
+      if (ref === X) {
+        st.push(`ALTER TABLE ${qt(schema, X)} ADD CONSTRAINT ${qi(c.name)} ${c.def};`);
+      } else if (ref && !hasTable(B, ref) && o.deferFks) {
+        deferred.push(c);
+        continue;
+      } else if (ref && !hasTable(B, ref)) {
+        throw new Error(`${c.name} references table ${ref}, which dest does not have; apply table:${ref} first (or use --defer-fks to create ${X} without this FK)`);
+      } else {
+        const m = /FOREIGN KEY\s*\(([^)]+)\)/.exec(c.def);
+        const lc = m ? m[1].split(',').map((x) => x.replace(/"/g, '').trim()) : [];
+        st.push(addConstraintSql(schema, c, B, lc.length === 1 ? cols.find((x) => x.column === lc[0]) : null));
+      }
+    } else {
+      st.push(`ALTER TABLE ${qt(schema, X)} ADD CONSTRAINT ${qi(c.name)} ${c.def};`);
+    }
+    covers.push({ id: `constraint:${X}.${c.name}`, type: 'constraint', section: 'pg_constraints', a: c, covers: [] });
+  }
+  if (deferred.length) warnings.push(`--defer-fks: ${deferred.length} FK(s) skipped, they remain as items: ${deferred.map((c) => `constraint:${X}.${c.name}`).join(', ')}`);
+
+  // 3) indexes
+  for (const ix of A.pg_indexes.filter((i) => i.table === X)) {
+    st.push(`${ix.def};`);
+    covers.push({ id: `index:${ix.name}`, type: 'index', section: 'pg_indexes', a: ix, covers: [] });
+  }
+
+  // 4) Directus: collection row + every field (including alias fields without a column)
+  const collRow = A.directus_collections.find((r) => r.collection === X);
+  if (collRow && !hasCollectionRow(B, X)) {
+    if (collRow.group && !hasCollection(B, collRow.group)) throw new Error(`parent group "${collRow.group}" is missing in dest; apply collection:${collRow.group} first`);
+    st.push(insertSql(schema, 'directus_collections', collRow));
+    covers.push({ id: `collection:${X}`, type: 'collection', section: 'directus_collections', a: collRow, covers: [] });
+  } else if (collRow) {
+    warnings.push(`dest already has a directus_collections row for "${X}"; it is left as is`);
+  }
+  const newFields = A.directus_fields.filter((f) => f.collection === X && !B.directus_fields.some((b) => b.collection === X && b.field === f.field));
+  for (const f of newFields) {
+    st.push(insertSql(schema, 'directus_fields', f));
+    covers.push({ id: `field:${X}.${f.field}`, type: 'field', section: 'directus_fields', a: f, covers: [] });
+  }
+  if (!collRow) warnings.push(`source has no directus_collections row for "${X}" (table only; Directus will not show it)`);
+
+  // 5) relations that mention this table
+  const rels = A.directus_relations.filter(
+    (r) => (r.many_collection === X || r.one_collection === X) && !B.directus_relations.some((b) => b.many_collection === r.many_collection && b.many_field === r.many_field),
+  );
+  if (rels.length) {
+    const ids = rels.map((r) => `relation:${r.many_collection}.${r.many_field}`);
+    if (o.withRelation) {
+      for (const r of rels) {
+        try {
+          checkRelation(r, B, newFields.map((f) => ({ collection: f.collection, field: f.field })).concat(cols.map((c) => ({ collection: X, field: c.column }))), [X]);
+        } catch (e) {
+          const later = r.many_collection !== X && hasTable(A, r.many_collection) && !hasTable(B, r.many_collection);
+          warnings.push(`relation:${r.many_collection}.${r.many_field} not inserted now (${later ? `comes with table:${r.many_collection}, apply it too` : e.message}); ${later ? 'use --with-relation there' : 'apply it later'}`);
+          continue;
+        }
+        st.push(insertSql(schema, 'directus_relations', r));
+        covers.push({ id: `relation:${r.many_collection}.${r.many_field}`, type: 'relation', section: 'directus_relations', a: r, covers: [] });
+      }
+    } else {
+      warnings.push(`${rels.length} relation(s) mention this table and stay separate items: ${listCap(ids, 6)}. Add --with-relation to insert them now, or apply them after (see plan).`);
+    }
+  }
+  const perms = A.directus_permissions.filter((p) => p.collection === X).length;
+  warnings.push(perms ? `${perms} permission(s) for "${X}" exist in source; they are separate permission: items (see plan after this) - apply them next if needed` : `no permissions for "${X}" in source`);
+}
+
+const hasCollectionRow = (M, c) => (M.directus_collections || []).some((r) => r.collection === c) || !!(M.catalog && M.catalog.collections && M.catalog.collections.includes(c));
+
+function checkRelation(r, B, pendingFields, pendingCollections = []) {
+  if (!hasTable(B, r.many_collection) && !hasCollection(B, r.many_collection) && !pendingCollections.includes(r.many_collection)) throw new Error(`collection "${r.many_collection}" is missing in dest`);
   const pend = pendingFields.some((f) => f.collection === r.many_collection && f.field === r.many_field);
   if (!pend && !hasColumn(B, r.many_collection, r.many_field)) throw new Error(`column ${r.many_collection}.${r.many_field} is missing in dest; apply field:${r.many_collection}.${r.many_field} first`);
-  if (r.one_collection && !hasCollection(B, r.one_collection) && !hasTable(B, r.one_collection)) throw new Error(`related collection "${r.one_collection}" is missing in dest`);
+  if (r.one_collection && !hasCollection(B, r.one_collection) && !hasTable(B, r.one_collection) && !pendingCollections.includes(r.one_collection)) throw new Error(`related collection "${r.one_collection}" is missing in dest`);
 }
 
 // put the source rows of an applied item into an in-memory dest model (dry-run chaining)
@@ -1253,7 +1448,7 @@ async function backupItem(client, schema, item, B, stamp, n, statements) {
     indexes: B.pg_indexes.filter((c) => c.table === table),
   };
   const base = `${String(n).padStart(2, '0')}-${item.id.replace(/[^A-Za-z0-9._-]+/g, '_')}`;
-  fs.writeFileSync(path.join(dir, `${base}.json`), JSON.stringify({ item: item.id, kind: item.kind, table, dest_rows: rows, dest_structure: pgm, statements }, null, 2) + '\n');
+  fs.writeFileSync(path.join(dir, `${base}.json`), JSON.stringify({ item: item.id, kind: item.kind, table, dest_rows: rows, dest_structure: pgm, table_exists_in_dest: pgm.columns.length > 0, statements }, null, 2) + '\n');
   const ddl = [`-- dest structure of ${schema}.${table} before ${item.id} (best effort, for reference)`];
   if (pgm.columns.length) {
     ddl.push(`CREATE TABLE ${qt(schema, table)} (`);
@@ -1308,7 +1503,7 @@ async function confirm(msg) {
 }
 
 async function cmdApply(opts, cfg, snapDir) {
-  const ids = opts.rest.map((x) => x.replace('->', '→'));
+  let ids = opts.rest.map((x) => x.replace('->', '→'));
   if (!ids.length) fail('usage: apply <id> [<id>...]  (ids come from `plan`)', 2);
   if (opts.allowDrop) fail('--allow-drop is not implemented: drops are never executed by this tool', 2);
   if (!cfg.dest || !cfg.dest.databaseUrl) fail('config.dest.databaseUrl is missing', 2);
@@ -1326,11 +1521,36 @@ async function cmdApply(opts, cfg, snapDir) {
       fail(`${id} is ambiguous: ${x.section} key appears ${x.count}x in ${x.side}; names must be unique to sync by name. Fix the duplicate first.`, 2);
     }
   }
+  // collection:X of a missing table is part of table:X
+  ids = [
+    ...new Set(
+      ids.map((id) => {
+        if (plan0.some((i) => i.id === id)) return id;
+        const owner = plan0.find((i) => i.type === 'table' && i.covers.some((c) => c.id === id && c.type === 'collection'));
+        if (!owner) return id;
+        console.log(`Note: ${id} is part of ${owner.id}; applying ${owner.id} (creates the table and the collection row).`);
+        return owner.id;
+      }),
+    ),
+  ];
   const unknown = ids.filter((id) => !allIds.has(id));
   if (unknown.length) fail(`not in the plan (already in sync, or typo): ${unknown.join(', ')}\nRun \`plan\` to see current ids.`, 2);
   for (const id of ids) {
     const top = plan0.find((i) => i.id === id);
     if (!top) fail(`${id} is folded into another item (the new field that owns the column/FK); apply that field instead`, 2);
+  }
+
+  // several tables in one run: referenced tables first
+  const tableIds = ids.filter((id) => plan0.some((i) => i.id === id && i.type === 'table'));
+  if (tableIds.length > 1) {
+    let sorted;
+    try {
+      sorted = depOrder(tableIds.map((id) => id.slice(6)), A, opts.deferFks).order.map((t) => `table:${t}`);
+    } catch (e) {
+      fail(e.message, 2);
+    }
+    const slots = ids.map((id, n) => (tableIds.includes(id) ? n : -1)).filter((n) => n >= 0);
+    slots.forEach((n, k) => (ids[n] = sorted[k]));
   }
 
   console.log(`Dest: ${describeTarget(cfg.dest.databaseUrl)} (schema ${schema})`);
@@ -1350,7 +1570,7 @@ async function cmdApply(opts, cfg, snapDir) {
     console.log(`-- ${item.kind}: ${item.summary}`);
     let g;
     try {
-      g = genItem(item, A, V, schema, { withRelation: opts.withRelation });
+      g = genItem(item, A, V, schema, { withRelation: opts.withRelation, deferFks: opts.deferFks });
     } catch (e) {
       console.log(`REFUSED: ${e.message}`);
       refused = true;
@@ -1364,7 +1584,7 @@ async function cmdApply(opts, cfg, snapDir) {
     gens.push({ id, g });
     applyToModel(V, g.covers);
   }
-  const postNote = () => console.log('\nREMINDER: Directus caches the schema and permissions. Restart Directus (or clear its cache) after applying.\nUser-level access (directus_access.user) is not synced.');
+  const postNote = () => console.log('\nREMINDER: Directus caches the schema and permissions. Restart Directus (or clear its cache) after applying.\nUser-level access (directus_access.user) is not synced.\nNew table/collection: its permissions are separate permission: items; check plan and apply them if needed.');
   if (refused) {
     console.log('\nStopped: nothing was executed. Fix the refused item (or apply its prerequisites first).');
     process.exit(1);
@@ -1392,7 +1612,7 @@ async function cmdApply(opts, cfg, snapDir) {
     }
     let g;
     try {
-      g = genItem(item, A, Bnow, schema, { withRelation: opts.withRelation });
+      g = genItem(item, A, Bnow, schema, { withRelation: opts.withRelation, deferFks: opts.deferFks });
     } catch (e) {
       console.error(`\n[${id}] REFUSED at execution time: ${e.message}`);
       process.exit(1);
