@@ -318,6 +318,20 @@ async function readLive(client, schema, cfg) {
       .map((i) => normRow({ table: i.tablename, name: i.indexname, def: stripSchema(i.indexdef, schema) }));
   }
 
+  // Unfiltered dest catalog (includes directus_* system tables). Used only for
+  // existence/type checks during apply — excludeTables still hides them from the snapshot/diff.
+  data.catalog = {
+    tables: [...new Set(cols.map((c) => c.table_name))].sort(),
+    columns: cols.map((c) => ({
+      table: c.table_name,
+      column: c.column_name,
+      data_type: c.data_type,
+      udt_name: c.udt_name,
+      nullable: c.is_nullable === 'YES',
+    })),
+    collections: directus.directus_collections.map((r) => r.collection),
+  };
+
   for (const n of AUTH_SECTIONS) data[n] = [];
   if (cfg.includePermissions === false) {
     data.no_auth = true;
@@ -843,9 +857,28 @@ function colDefinition(c, warnings) {
   return s;
 }
 
-const hasTable = (M, t) => M.pg_columns.some((c) => c.table === t);
-const hasCollection = (M, c) => M.directus_collections.some((r) => r.collection === c);
-const hasColumn = (M, t, c) => M.pg_columns.some((r) => r.table === t && r.column === c);
+function getColumn(M, table, column) {
+  const cat = M.catalog && M.catalog.columns && M.catalog.columns.find((c) => c.table === table && c.column === column);
+  if (cat) return cat;
+  return (M.pg_columns || []).find((c) => c.table === table && c.column === column) || null;
+}
+const hasTable = (M, t) =>
+  (M.catalog && M.catalog.tables && M.catalog.tables.includes(t)) || (M.pg_columns || []).some((c) => c.table === t);
+const hasColumn = (M, t, c) => !!getColumn(M, t, c);
+// System collections (directus_users, directus_files, …) are excluded from the snapshot but exist as tables.
+const hasCollection = (M, c) =>
+  (M.directus_collections || []).some((r) => r.collection === c) ||
+  (M.catalog && M.catalog.collections && M.catalog.collections.includes(c)) ||
+  hasTable(M, c);
+
+function noteCatalogColumn(M, col) {
+  if (!M.catalog) M.catalog = { tables: [], columns: [], collections: [] };
+  if (!M.catalog.tables.includes(col.table)) M.catalog.tables.push(col.table);
+  const i = M.catalog.columns.findIndex((c) => c.table === col.table && c.column === col.column);
+  const row = { table: col.table, column: col.column, data_type: col.data_type, udt_name: col.udt_name, nullable: col.nullable };
+  if (i >= 0) M.catalog.columns[i] = { ...M.catalog.columns[i], ...row };
+  else M.catalog.columns.push(row);
+}
 
 function insertSql(schema, table, row) {
   const keys = Object.keys(row);
@@ -869,9 +902,61 @@ function fkRefTable(def) {
   return m ? m[1] : null;
 }
 
-function addConstraintSql(schema, c, B) {
-  const ref = c.type === 'foreign key' ? fkRefTable(c.def) : null;
-  if (ref && !hasTable(B, ref)) throw new Error(`${c.name} references table ${ref}, which dest does not have (create it first)`);
+function fkRefColumn(def) {
+  const m = /REFERENCES\s+"?[\w]+"?\s*\(\s*"?([\w]+)"?\s*\)/.exec(def);
+  return m ? m[1] : null;
+}
+
+function typeKey(c) {
+  if (!c) return '';
+  if (c.data_type === 'ARRAY' || (c.udt_name && String(c.udt_name).startsWith('_'))) return `${String(c.udt_name).replace(/^_/, '')}[]`;
+  if (c.data_type === 'USER-DEFINED' && c.udt_name) return c.udt_name;
+  const aliases = {
+    'character varying': 'varchar',
+    varchar: 'varchar',
+    character: 'char',
+    'timestamp without time zone': 'timestamp',
+    'timestamp with time zone': 'timestamptz',
+    'time without time zone': 'time',
+    integer: 'int4',
+    int4: 'int4',
+    bigint: 'int8',
+    int8: 'int8',
+    smallint: 'int2',
+    boolean: 'bool',
+    bool: 'bool',
+  };
+  const t = (c.data_type || c.udt_name || '').toLowerCase();
+  return aliases[t] || t;
+}
+
+function typesCompatible(a, b) {
+  return typeKey(a) === typeKey(b);
+}
+
+function checkFk(c, B, localCol) {
+  if (c.type && c.type !== 'foreign key') return;
+  const refTable = fkRefTable(c.def);
+  if (!refTable) return;
+  const refCol = fkRefColumn(c.def);
+  if (!hasTable(B, refTable)) {
+    throw new Error(`${c.name} references table ${refTable}, which dest does not have (create it first)`);
+  }
+  if (refCol && !hasColumn(B, refTable, refCol)) {
+    throw new Error(`${c.name} references ${refTable}.${refCol}, which dest does not have`);
+  }
+  if (localCol && refCol) {
+    const destCol = getColumn(B, refTable, refCol);
+    if (destCol && !typesCompatible(localCol, destCol)) {
+      throw new Error(
+        `${c.name}: column type ${typeKey(localCol) || colType(localCol)} is not compatible with ${refTable}.${refCol} (${typeKey(destCol) || destCol.data_type})`,
+      );
+    }
+  }
+}
+
+function addConstraintSql(schema, c, B, localCol) {
+  if (c.type === 'foreign key') checkFk(c, B, localCol);
   return `ALTER TABLE ${qt(schema, c.table)} ADD CONSTRAINT ${qi(c.name)} ${c.def};`;
 }
 
@@ -939,7 +1024,12 @@ function genItem(item, A, B, schema, o = {}) {
         warnings.push(`constraint ${a.name} is dropped and re-added (validates existing rows)`);
         st.push(`ALTER TABLE ${qt(schema, a.table)} DROP CONSTRAINT ${qi(a.name)};`);
       }
-      st.push(addConstraintSql(schema, a, B));
+      {
+        const m = /FOREIGN KEY\s*\(([^)]+)\)/.exec(a.def || '');
+        const cols = m ? m[1].split(',').map((x) => x.replace(/"/g, '').trim()).filter(Boolean) : [];
+        const localCol = cols.length === 1 ? getColumn(A, a.table, cols[0]) || getColumn(B, a.table, cols[0]) : null;
+        st.push(addConstraintSql(schema, a, B, localCol));
+      }
       break;
     }
     case 'index': {
@@ -961,7 +1051,7 @@ function genItem(item, A, B, schema, o = {}) {
       if (srcCol && !hasColumn(B, a.collection, a.field)) {
         if (!hasTable(B, a.collection)) throw new Error(`table "${a.collection}" does not exist in dest (create it first)`);
         st.push(addColumnSql(schema, srcCol, warnings));
-        for (const c of item.covers.filter((x) => x.type === 'constraint')) st.push(addConstraintSql(schema, c.a, B));
+        for (const c of item.covers.filter((x) => x.type === 'constraint')) st.push(addConstraintSql(schema, c.a, B, srcCol));
       }
       st.push(insertSql(schema, 'directus_fields', a));
       // relations that mention this field
@@ -1076,7 +1166,7 @@ function genAuth(item, A, B, schema, st, warnings) {
     case 'permission': {
       needNamed('policy', 'directus_policies', a.policy, A, B);
       adminWarn(a.policy, A, B, warnings, `permission ${a.collection}/${a.action}`);
-      if (!a.collection.startsWith('directus_') && !hasCollection(B, a.collection) && !hasTable(B, a.collection)) {
+      if (!hasCollection(B, a.collection) && !hasTable(B, a.collection)) {
         warnings.push(`collection "${a.collection}" does not exist in dest yet; the permission would point at nothing`);
       }
       const dbVal = (k, v) => (k === 'fields' ? (Array.isArray(v) ? v.join(',') : v == null ? null : v) : v);
@@ -1111,6 +1201,10 @@ function applyToModel(B, covers) {
     const idx = arr.findIndex((r) => s.key(r) === k);
     if (idx >= 0) arr[idx] = c.a;
     else arr.push(c.a);
+    if (c.section === 'pg_columns') noteCatalogColumn(B, c.a);
+    if (c.section === 'directus_collections' && B.catalog) {
+      if (!B.catalog.collections.includes(c.a.collection)) B.catalog.collections.push(c.a.collection);
+    }
   }
 }
 

@@ -141,7 +141,7 @@ id ที่มีเว้นวรรคต้องใส่เครื่�
 ## หมายเหตุ
 
 - ใช้ Node + `pg` ต่อ DB ตรง ไม่ต้องมี `psql`, `jq` หรือ Docker ถ้า Postgres อยู่ใน Docker แล้ว publish พอร์ต 5432 ชี้ `127.0.0.1` ได้เลย
-- `directus_*` (ตารางระบบ) ไม่ถูกเทียบ ปรับได้ที่ `excludeTables`
+- `directus_*` (ตารางระบบ) ไม่ถูกเทียบใน snapshot ปรับได้ที่ `excludeTables` แต่ตอน `apply` จะเช็คว่าตาราง/คอลัมน์ที่ FK อ้างถึง (เช่น `directus_users(id)`, `directus_files(id)`) มีอยู่ใน dest จริงจาก catalog ไม่ใช้รายการที่ถูกกรอง
 - `sort` ของ field/collection และ `id` ของ field/relation ถูกข้าม เพราะต่างกันตาม environment อยู่แล้ว ปรับได้ที่ `ignoreKeys`
 - Password ที่มี `@` ใส่ใน URL ตรง ๆ ได้ แต่ถ้ามี `%` ให้ encode
 - compare / plan ไม่ได้ดูข้อมูลในตาราง (ยกเว้น row ของ roles / policies / permissions ข้างบน) และไม่ได้เทียบ flows (ใช้ `directus-flows-sync/`)
