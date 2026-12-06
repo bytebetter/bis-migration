@@ -29,7 +29,7 @@
 | `source.*` | ใช้ตอน `export` และ `compare --live` |
 | `dest.*` | ใช้ตอน `compare`, `plan`, `apply` |
 | `schema` | Postgres schema ที่ Directus ใช้ (dev Supabase = `bis_dev`, prod = `public`) ชื่อ schema ถูกตัดออกจาก snapshot จึงเทียบข้าม schema ได้ |
-| `excludeTables` | glob ชื่อ table/collection ที่ข้าม (default ข้ามตารางระบบ `directus_*`) |
+| `excludeTables` | glob ชื่อ table/collection ที่ข้ามจาก snapshot/compare (default ข้ามตารางระบบ `directus_*`) ตอน apply ยังเช็ค catalog ของ dest โดยตรงว่าตาราง/คอลัมน์ที่ FK อ้างถึง (เช่น `directus_users(id)`) มีอยู่และ type เข้ากัน |
 | `includeIndexes` | `false` = ไม่เทียบ index |
 | `ignoreKeys` | property ของแต่ละ section ที่ไม่เอามาเทียบ |
 | `includePermissions` | `false` = ไม่อ่าน/ไม่เทียบ roles, policies, access, permissions (ต้องเป็น Directus 11) |
