@@ -102,6 +102,7 @@ COMMIT;
 | column แบบ generated / identity (เปลี่ยน) | refuse |
 | default เป็น sequence (`nextval`) | ตอน add column แปลงเป็น `serial` ให้ ส่วน change refuse |
 | cache ของ Directus (schema + permission) | ต้อง restart Directus / clear cache เอง |
+| คอลัมน์บนตารางระบบที่มีแค่ใน source (เช่น `directus_policies.policy_code`) | ข้ามตอน apply + เตือน, ไม่ถือว่า fail ถ้าไม่เหลือ change อื่น |
 
 ## สร้าง table ใหม่
 
