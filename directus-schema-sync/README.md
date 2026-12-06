@@ -7,7 +7,7 @@
 - Directus: `directus_collections`, `directus_fields`, `directus_relations`
 - Postgres จริง: table, column (type, nullable, default, ความยาว), constraint (PK / unique / FK / check) และ index
 
-**อ่านอย่างเดียว** ไม่มีคำสั่งไหนเขียน DB (ทุก query รันใน `READ ONLY` transaction) ยังไม่มี `apply`
+`export`, `compare`, `diff` และ `plan` **อ่านอย่างเดียว** (รันใน `READ ONLY` transaction) มีแค่ `apply --approve` ที่เขียน และเขียนเฉพาะ `dest` ทีละ item เท่านั้น
 
 ## Layout
 
@@ -18,6 +18,7 @@
 | `schema.config.example.json` | commit | ตัวอย่าง config |
 | `schema.config.json` | **ignore** | secrets (connection string) |
 | `exports/` | **commit** | snapshot จาก source (dev) |
+| `backups/` | **ignore** | backup ของ dest ก่อน `apply` |
 | `docs/runbook.md` | commit | รายละเอียดเพิ่มเติม |
 
 ## Quick start
@@ -39,6 +40,57 @@ git pull
 ./scripts/sync.sh compare --live         # source (live) เทียบ dest (live) ต้องมีทั้งสองฝั่ง
 ./scripts/sync.sh diff exports other/    # เทียบ snapshot สองโฟลเดอร์ (offline)
 ```
+
+## ทยอย sync ทีละ item (`plan` / `apply`)
+
+```bash
+./scripts/sync.sh plan                                  # รายการ drift พร้อม id
+./scripts/sync.sh apply field:appointment.mobile_location               # dry-run: แค่พิมพ์ SQL
+./scripts/sync.sh apply field:appointment.mobile_location --approve     # รันจริง
+# restart Directus (หรือ clear cache) แล้ว
+./scripts/sync.sh plan                                  # ตรวจอีกรอบว่า item หายไปแล้ว
+```
+
+`plan` แสดง id ที่คงที่ทุกครั้ง kind (`add` / `change` / `only-in-dest`) และสรุปหนึ่งบรรทัด
+
+| id | ตัวอย่าง |
+|----|---------|
+| `field:<collection>.<field>` | `field:appointment.mobile_location` |
+| `relation:<many_collection>.<many_field>` | `relation:appointment.mobile_location` |
+| `collection:<name>` | `collection:mobile_location` |
+| `column:<table>.<column>` | `column:address.patient_info` |
+| `constraint:<table>.<name>` | `constraint:address.address_patient_info_foreign` |
+| `index:<name>` | `index:idx_address_patient_info` |
+| `table:<name>` | `table:foo` (ไว้ดูอย่างเดียว) |
+
+`apply <id> [<id>...]` ทำให้ dest ตรงกับ source เฉพาะ item ที่ระบุ
+
+1. พิมพ์ SQL ที่จะรันก่อนเสมอ แล้วหยุดแค่นั้น (dry-run) ถ้าไม่ใส่ `--approve` และรันใน terminal จะถามให้พิมพ์ `yes`
+2. ทุก id ถูกตรวจ (dry-run) ให้ผ่านหมดก่อนเริ่มรันตัวแรก ถ้ามีตัวไหนถูก refuse จะไม่รันอะไรเลย
+3. รันทีละ item ใน transaction ของตัวเอง ถ้า error จะ rollback แล้วหยุด id ที่เหลือไม่ถูกรัน
+4. ก่อนเขียน backup แถวของ collection นั้นใน `directus_collections/fields/relations` และโครงสร้าง table (column, constraint, index) ของ dest ลง `backups/<เวลา>/` (gitignore)
+5. หลังรันเทียบใหม่ แล้วบอกว่า item หายจาก plan หรือยัง
+
+สิ่งที่ `apply` ทำให้
+
+| item | SQL |
+|------|-----|
+| `field` add | `ALTER TABLE ADD COLUMN` (type / nullable / default ตาม source) + FK ของ column นั้น (ถ้า source มี) + `INSERT directus_fields` |
+| `field` / `collection` / `relation` change | `UPDATE` เฉพาะ property ที่ต่าง |
+| `collection` / `relation` add | `INSERT` แถว meta (table ต้องมีอยู่ใน dest แล้ว) |
+| `column` add / change | `ADD COLUMN` / `ALTER COLUMN` (type, nullable, default) |
+| `constraint` / `index` add / change | `ADD CONSTRAINT` / `CREATE INDEX` (แบบ change คือ drop แล้วสร้างใหม่) |
+
+ข้อควรรู้:
+
+- field แบบ m2o: `relation:X` เป็นอีก item แยก ถ้า apply `field:X` เฉยๆ จะเตือนไว้ ใส่ `--with-relation` เพื่อ insert relation ไปพร้อมกัน (ไม่ใส่ก็ apply `relation:X` ตามทีหลังได้)
+- `column:` และ FK ของ field ที่เพิ่มใหม่ จะถูกรวมเข้า `field:` ตัวนั้น ไม่โผล่ซ้ำใน plan
+- เปลี่ยน type ของ column จะเตือนแรงๆ (rewrite table, อาจ fail หรือตัดข้อมูล) ควร backup DB ก่อน
+- **ไม่ทำ drop** item แบบ `only-in-dest` อยู่ใน plan ให้ดู แต่ `apply` ปฏิเสธเสมอ (`--allow-drop` ยังไม่ implement)
+- **ไม่สร้าง table/collection ใหม่** (`table:X` และ collection ที่ table ยังไม่มีใน dest ถูก refuse) ให้สร้าง table ก่อน แล้ว plan ใหม่
+- Directus cache schema ไว้ **ต้อง restart Directus (หรือ clear cache) หลัง apply**
+- **Permission ไม่ถูก sync** (`directus_permissions` / policies) ต้องไปให้สิทธิ์เอง เช่น role Front ต้องเข้าถึง `appointment.mobile_location` ได้
+- `apply` ไม่ยอมรันถ้า `source` กับ `dest` ใน config ชี้ที่เดียวกัน
 
 ต้องการ JSON แทนรายงาน: `--json` / ใช้ config อื่น: `--config PATH` / snapshot อื่น: `--snapshot DIR`
 
@@ -62,6 +114,6 @@ git pull
 - `directus_*` (ตารางระบบ) ไม่ถูกเทียบ ปรับได้ที่ `excludeTables`
 - `sort` ของ field/collection และ `id` ของ field/relation ถูกข้าม เพราะต่างกันตาม environment อยู่แล้ว ปรับได้ที่ `ignoreKeys`
 - Password ที่มี `@` ใส่ใน URL ตรง ๆ ได้ แต่ถ้ามี `%` ให้ encode
-- compare ไม่ได้ดูข้อมูลในตาราง และไม่ได้เทียบ flows (ใช้ `directus-flows-sync/`)
+- compare / plan ไม่ได้ดูข้อมูลในตาราง และไม่ได้เทียบ flows (ใช้ `directus-flows-sync/`)
 
 รายละเอียดเพิ่ม: [docs/runbook.md](docs/runbook.md)

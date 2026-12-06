@@ -1,14 +1,17 @@
 #!/usr/bin/env node
 /**
- * Directus schema sync (read-only): compare Directus metadata + real Postgres
+ * Directus schema sync: compare Directus metadata + real Postgres
  * schema between a source (dev) and a dest (prod) via a git-mediated snapshot.
  *
  *   export    live source  -> exports/            (commit these files)
  *   compare   snapshot     vs live dest           (default)
  *   compare --live         live source vs live dest
  *   diff A B               two snapshot dirs, offline
+ *   plan                   list drift items with stable ids (snapshot or --live source vs dest)
+ *   apply <id>...          make dest match source for those items only (dry-run unless --approve)
  *
- * Never writes to any database. All reads run inside a READ ONLY transaction.
+ * export/compare/diff/plan never write to any database (READ ONLY transactions).
+ * Only `apply --approve` (or typing yes) writes, and only to config.dest.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -40,20 +43,28 @@ const SECTIONS = [
 function usage() {
   console.log(`schema-sync — Directus schema (collections/fields/relations + Postgres columns)
 
-Package: directus-schema-sync/ (read-only, never writes to a DB)
+Package: directus-schema-sync/ (only 'apply --approve' writes, and only to dest)
 
 Commands:
   export               Read source DB -> exports/ (commit these files)
   compare              Diff committed snapshot vs live dest (default)
   compare --live       Diff live source vs live dest (needs both)
   diff <dirA> <dirB>   Diff two snapshot directories (offline)
+  plan                 List every drift item with a stable id (add / change / only-in-dest)
+  apply <id>...        Print the SQL that makes dest match source for those items (dry-run);
+                       executes only with --approve or typing yes. One transaction per item,
+                       dest rows/DDL backed up to backups/<stamp>/ first. Add/change only.
   help                 Show this help
 
 Options:
   --config PATH        JSON config (default: schema.config.json)
   --snapshot DIR       Snapshot directory (default: exports); alias --out for export
   --strict             Exit 1 if drift is found
-  --json               Print the diff as JSON instead of the text report
+  --json               Print the diff/plan as JSON instead of the text report
+  --live               compare/plan/apply: read source live instead of the snapshot
+  --type a,b           plan: only these item types (table,collection,column,constraint,index,field,relation)
+  --approve            apply: execute without prompting (still prints the SQL first)
+  --with-relation      apply field:X: also insert the Directus relation row(s) of that field
 
 Legend:  - only in source/snapshot   + only in dest   ~ differs (source -> dest)
 
@@ -63,7 +74,7 @@ Docs:   README.md, docs/runbook.md`);
 
 // ---------------------------------------------------------------- args/config
 function parseArgs(argv) {
-  const o = { cmd: '', config: null, snapshot: null, strict: false, json: false, live: false, rest: [] };
+  const o = { cmd: '', config: null, snapshot: null, strict: false, json: false, live: false, approve: false, withRelation: false, allowDrop: false, type: null, rest: [] };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     const need = () => {
@@ -76,6 +87,10 @@ function parseArgs(argv) {
     else if (a === '--strict') o.strict = true;
     else if (a === '--json') o.json = true;
     else if (a === '--live') o.live = true;
+    else if (a === '--approve') o.approve = true;
+    else if (a === '--with-relation') o.withRelation = true;
+    else if (a === '--allow-drop') o.allowDrop = true;
+    else if (a === '--type') o.type = need();
     else if (a.startsWith('--')) fail(`unknown option: ${a}`, 2);
     else if (!o.cmd) o.cmd = a;
     else o.rest.push(a);
@@ -485,6 +500,510 @@ function emit(d, labels, opts) {
   if (opts.strict && d.drift > 0) process.exit(1);
 }
 
+// ------------------------------------------------------------------ plan/apply
+const TYPE_ORDER = ['table', 'collection', 'column', 'constraint', 'index', 'field', 'relation'];
+const SECTION_OF = {
+  column: 'pg_columns',
+  constraint: 'pg_constraints',
+  index: 'pg_indexes',
+  collection: 'directus_collections',
+  field: 'directus_fields',
+  relation: 'directus_relations',
+};
+const SEC = Object.fromEntries(SECTIONS.map((s) => [s.name, s]));
+
+const qi = (x) => `"${String(x).replace(/"/g, '""')}"`;
+const qt = (schema, t) => `${qi(schema)}.${qi(t)}`;
+const ql = (s) => `'${String(s).replace(/'/g, "''")}'`;
+function lit(v) {
+  if (v === null || v === undefined) return 'NULL';
+  if (typeof v === 'boolean') return v ? 'true' : 'false';
+  if (typeof v === 'number') return String(v);
+  if (typeof v === 'object') return ql(JSON.stringify(v));
+  return ql(v);
+}
+
+function itemId(type, key, row) {
+  return type === 'index' ? `index:${row.name}` : `${type}:${key}`;
+}
+
+function buildPlan(A, B) {
+  const d = diffAll(A, B);
+  const items = [];
+  const push = (type, kind, row, other, changes) => {
+    const key = SEC[SECTION_OF[type]].key(row);
+    items.push({ id: itemId(type, key, row), type, kind, key, section: SECTION_OF[type], a: kind === 'only-in-dest' ? null : row, b: kind === 'only-in-dest' ? row : other || null, changes: changes || [], covers: [] });
+  };
+  for (const t of d.tables.onlyA) items.push({ id: `table:${t}`, type: 'table', kind: 'add', key: t, a: null, b: null, changes: [], covers: [] });
+  for (const t of d.tables.onlyB) items.push({ id: `table:${t}`, type: 'table', kind: 'only-in-dest', key: t, a: null, b: null, changes: [], covers: [] });
+  const groups = [
+    ['collection', d.directusCollections],
+    ['column', d.columns],
+    ['constraint', d.constraints],
+    ['index', d.indexes],
+    ['field', d.fields],
+    ['relation', d.relations],
+  ];
+  for (const [type, g] of groups) {
+    g.onlyA.forEach((r) => push(type, 'add', r));
+    g.onlyB.forEach((r) => push(type, 'only-in-dest', r));
+    g.changed.forEach((c) => push(type, 'change', c.a, c.b, c.changes));
+  }
+  const byId = new Map(items.map((i) => [i.id, i]));
+  // a new field already carries its column and single-column FK: fold those into it
+  for (const f of items.filter((i) => i.type === 'field' && i.kind === 'add')) {
+    const colItem = byId.get(`column:${f.key}`);
+    if (colItem && colItem.kind === 'add') f.covers.push(colItem);
+    const fkRe = new RegExp(`^FOREIGN KEY \\("?${f.a.field}"?\\) REFERENCES `);
+    for (const c of items) {
+      if (c.type === 'constraint' && c.kind === 'add' && c.a.table === f.a.collection && c.a.type === 'foreign key' && fkRe.test(c.a.def)) f.covers.push(c);
+    }
+  }
+  const covered = new Set(items.flatMap((i) => i.covers.map((c) => c.id)));
+  for (const i of items) i.summary = summarize(i);
+  const out = items.filter((i) => !covered.has(i.id));
+  out.sort((x, y) => TYPE_ORDER.indexOf(x.type) - TYPE_ORDER.indexOf(y.type) || cmp(x.id, y.id));
+  return out;
+}
+
+function summarize(i) {
+  const ch = () => i.changes.map(changeLine).join('; ');
+  const extra = () => i.covers.map((c) => (c.type === 'column' ? `+ column ${colDesc(c.a)}` : `+ FK ${c.a.def.replace(/^FOREIGN KEY \([^)]*\) /, '')}`)).join('; ');
+  switch (i.type) {
+    case 'table':
+      return i.kind === 'add' ? 'table missing in dest' : 'table only in dest';
+    case 'collection':
+      return i.kind === 'change' ? ch() : i.kind === 'add' ? `collection meta${i.a.group ? ` (group ${i.a.group})` : ''}` : 'collection only in dest';
+    case 'column':
+      return i.kind === 'change' ? ch() : colDesc(i.kind === 'add' ? i.a : i.b);
+    case 'constraint': {
+      const r = i.kind === 'only-in-dest' ? i.b : i.a;
+      return i.kind === 'change' ? ch() : `${r.type}: ${r.def}`;
+    }
+    case 'index':
+      return i.kind === 'change' ? ch() : (i.kind === 'add' ? i.a : i.b).def;
+    case 'field': {
+      if (i.kind === 'change') return ch();
+      const r = i.kind === 'add' ? i.a : i.b;
+      const base = [r.special, r.interface ? `[${r.interface}]` : ''].filter(Boolean).join(' ') || 'field meta';
+      return i.kind === 'add' && i.covers.length ? `${base}; ${extra()}` : base;
+    }
+    case 'relation': {
+      if (i.kind === 'change') return ch();
+      const r = i.kind === 'add' ? i.a : i.b;
+      return `-> ${r.one_collection ?? '?'}${r.one_field ? ` (o2m ${r.one_field})` : ''}`;
+    }
+  }
+  return '';
+}
+
+function printPlan(items, labels, opts) {
+  if (opts.json) {
+    console.log(JSON.stringify(items.map(({ id, type, kind, summary, covers }) => ({ id, type, kind, summary, includes: covers.map((c) => c.id) })), null, 2));
+    return;
+  }
+  console.log(`Plan   source: ${labels.a}   dest: ${labels.b}`);
+  if (!items.length) {
+    console.log('\nNothing to do: dest matches source.');
+    return;
+  }
+  const w1 = Math.max(2, ...items.map((i) => i.id.length));
+  console.log(`\n${'ID'.padEnd(w1)}  ${'KIND'.padEnd(12)}  SUMMARY`);
+  for (const i of items) console.log(`${i.id.padEnd(w1)}  ${i.kind.padEnd(12)}  ${i.summary}`);
+  const n = (k) => items.filter((i) => i.kind === k).length;
+  console.log(`\n${items.length} item(s): ${n('add')} add, ${n('change')} change, ${n('only-in-dest')} only-in-dest`);
+  console.log('apply handles add/change only. only-in-dest (drops) and table/collection creation are refused.');
+  console.log('Next: ./scripts/sync.sh apply <id>   (dry-run first; --approve to execute)');
+}
+
+// ---- SQL generation
+function colType(c) {
+  if (c.data_type === 'USER-DEFINED') return qi(c.udt_name);
+  if (c.data_type === 'ARRAY') return `${c.udt_name.replace(/^_/, '')}[]`;
+  if (c.max_length != null && /char/.test(c.data_type)) return `${c.data_type}(${c.max_length})`;
+  if (c.data_type === 'numeric' && c.precision != null) return `numeric(${c.precision},${c.scale ?? 0})`;
+  return c.data_type;
+}
+
+const SERIAL = { smallint: 'smallserial', integer: 'serial', bigint: 'bigserial' };
+
+function colDefinition(c, warnings) {
+  const m = c.default != null ? /^nextval\('[^']+'::regclass\)$/.exec(c.default) : null;
+  if (m && SERIAL[c.data_type]) {
+    warnings.push(`default ${c.default} -> created as ${SERIAL[c.data_type]} (new sequence <table>_<col>_seq)`);
+    return SERIAL[c.data_type];
+  }
+  if (m) throw new Error(`column default ${c.default} (sequence) on type ${c.data_type} is not supported`);
+  let s = colType(c);
+  if (c.generated) s += ` GENERATED ALWAYS AS (${c.generated}) STORED`;
+  else if (c.identity) s += ` GENERATED ${c.identity} AS IDENTITY`;
+  if (!c.nullable) s += ' NOT NULL';
+  if (c.default != null && !c.generated && !c.identity) s += ` DEFAULT ${c.default}`;
+  return s;
+}
+
+const hasTable = (M, t) => M.pg_columns.some((c) => c.table === t);
+const hasCollection = (M, c) => M.directus_collections.some((r) => r.collection === c);
+const hasColumn = (M, t, c) => M.pg_columns.some((r) => r.table === t && r.column === c);
+
+function insertSql(schema, table, row) {
+  const keys = Object.keys(row);
+  return `INSERT INTO ${qt(schema, table)} (${keys.map(qi).join(', ')})\nVALUES (${keys.map((k) => lit(row[k])).join(', ')});`;
+}
+
+function updateSql(schema, table, changes, where) {
+  const sets = changes.map((c) => `${qi(c.prop)} = ${lit(c.from)}`).join(', ');
+  return `UPDATE ${qt(schema, table)} SET ${sets}\nWHERE ${where};`;
+}
+
+function addColumnSql(schema, c, warnings) {
+  if (!c.nullable && c.default == null && !c.identity && !c.generated) {
+    warnings.push(`${c.table}.${c.column} is NOT NULL without default: fails if ${c.table} already has rows`);
+  }
+  return `ALTER TABLE ${qt(schema, c.table)} ADD COLUMN ${qi(c.column)} ${colDefinition(c, warnings)};`;
+}
+
+function fkRefTable(def) {
+  const m = /REFERENCES\s+"?([\w]+)"?\s*\(/.exec(def);
+  return m ? m[1] : null;
+}
+
+function addConstraintSql(schema, c, B) {
+  const ref = c.type === 'foreign key' ? fkRefTable(c.def) : null;
+  if (ref && !hasTable(B, ref)) throw new Error(`${c.name} references table ${ref}, which dest does not have (create it first)`);
+  return `ALTER TABLE ${qt(schema, c.table)} ADD CONSTRAINT ${qi(c.name)} ${c.def};`;
+}
+
+// Returns { statements, warnings, covers }; throws Error('...') to refuse the item.
+function genItem(item, A, B, schema, o = {}) {
+  const st = [];
+  const warnings = [];
+  const covers = [item, ...item.covers];
+  if (item.kind === 'only-in-dest') {
+    throw new Error('drops (only-in-dest) are not implemented; remove it in dest manually if you really want it gone');
+  }
+  const a = item.a;
+  switch (item.type) {
+    case 'table':
+      throw new Error(`creating table "${item.key}" is not supported; create it first (Directus UI or a migration), then re-run plan`);
+    case 'collection': {
+      if (item.kind === 'add') {
+        if (hasTable(A, a.collection) && !hasTable(B, a.collection)) {
+          throw new Error(`table "${a.collection}" does not exist in dest; creating tables is not supported (create it first)`);
+        }
+        if (a.group && !hasCollection(B, a.group)) throw new Error(`parent group "${a.group}" is missing in dest; apply collection:${a.group} first`);
+        st.push(insertSql(schema, 'directus_collections', a));
+      } else {
+        st.push(updateSql(schema, 'directus_collections', item.changes, `collection = ${ql(a.collection)}`));
+      }
+      break;
+    }
+    case 'column': {
+      if (item.kind === 'add') {
+        if (!hasTable(B, a.table)) throw new Error(`table "${a.table}" does not exist in dest (create it first)`);
+        st.push(addColumnSql(schema, a, warnings));
+      } else {
+        const b = item.b;
+        const props = new Set(item.changes.map((c) => c.prop));
+        if (props.has('identity') || props.has('generated')) throw new Error('changing identity/generated columns is not supported');
+        const target = `ALTER TABLE ${qt(schema, a.table)} ALTER COLUMN ${qi(a.column)}`;
+        const typeProps = ['data_type', 'udt_name', 'max_length', 'precision', 'scale'];
+        const typeChanged = typeProps.some((p) => props.has(p));
+        if (typeChanged) {
+          warnings.push(`!! TYPE CHANGE ${a.table}.${a.column}: ${colType(b)} -> ${colType(a)}. This rewrites the table, can fail or truncate data, and takes a lock. Check the data and take a DB backup first.`);
+          if (b.default != null) st.push(`${target} DROP DEFAULT;`);
+          st.push(`${target} TYPE ${colType(a)} USING ${qi(a.column)}::${colType(a)};`);
+          if (a.default != null) {
+            if (/nextval\(/.test(a.default)) throw new Error('default nextval(...) is not supported in a change');
+            st.push(`${target} SET DEFAULT ${a.default};`);
+          }
+        } else if (props.has('default')) {
+          if (a.default == null) st.push(`${target} DROP DEFAULT;`);
+          else if (/nextval\(/.test(a.default)) throw new Error('default nextval(...) is not supported in a change');
+          else st.push(`${target} SET DEFAULT ${a.default};`);
+        }
+        if (props.has('nullable')) {
+          if (a.nullable) st.push(`${target} DROP NOT NULL;`);
+          else {
+            warnings.push(`SET NOT NULL on ${a.table}.${a.column} fails if there are NULL rows`);
+            st.push(`${target} SET NOT NULL;`);
+          }
+        }
+      }
+      break;
+    }
+    case 'constraint': {
+      if (!hasTable(B, a.table)) throw new Error(`table "${a.table}" does not exist in dest`);
+      if (item.kind === 'change') {
+        warnings.push(`constraint ${a.name} is dropped and re-added (validates existing rows)`);
+        st.push(`ALTER TABLE ${qt(schema, a.table)} DROP CONSTRAINT ${qi(a.name)};`);
+      }
+      st.push(addConstraintSql(schema, a, B));
+      break;
+    }
+    case 'index': {
+      if (!hasTable(B, a.table)) throw new Error(`table "${a.table}" does not exist in dest`);
+      if (item.kind === 'change') {
+        warnings.push(`index ${a.name} is dropped and rebuilt (takes a lock on ${a.table})`);
+        st.push(`DROP INDEX ${qt(schema, a.name)};`);
+      }
+      st.push(`${a.def};`);
+      break;
+    }
+    case 'field': {
+      if (item.kind === 'change') {
+        st.push(updateSql(schema, 'directus_fields', item.changes, `collection = ${ql(a.collection)} AND field = ${ql(a.field)}`));
+        break;
+      }
+      if (!hasCollection(B, a.collection) && hasCollection(A, a.collection)) throw new Error(`collection "${a.collection}" is missing in dest; apply collection:${a.collection} first`);
+      const srcCol = A.pg_columns.find((c) => c.table === a.collection && c.column === a.field);
+      if (srcCol && !hasColumn(B, a.collection, a.field)) {
+        if (!hasTable(B, a.collection)) throw new Error(`table "${a.collection}" does not exist in dest (create it first)`);
+        st.push(addColumnSql(schema, srcCol, warnings));
+        for (const c of item.covers.filter((x) => x.type === 'constraint')) st.push(addConstraintSql(schema, c.a, B));
+      }
+      st.push(insertSql(schema, 'directus_fields', a));
+      // relations that mention this field
+      const rels = A.directus_relations.filter(
+        (r) => (r.many_collection === a.collection && r.many_field === a.field) || (r.one_collection === a.collection && r.one_field === a.field),
+      );
+      const missing = rels.filter((r) => !B.directus_relations.some((x) => x.many_collection === r.many_collection && x.many_field === r.many_field));
+      if (missing.length) {
+        const ids = missing.map((r) => `relation:${r.many_collection}.${r.many_field}`);
+        if (o.withRelation) {
+          for (const r of missing) {
+            checkRelation(r, B, [a]);
+            st.push(insertSql(schema, 'directus_relations', r));
+            covers.push({ type: 'relation', section: 'directus_relations', a: r, id: `relation:${r.many_collection}.${r.many_field}`, covers: [] });
+          }
+        } else {
+          warnings.push(`this field has relation(s) in source: ${ids.join(', ')} (separate item). Add --with-relation to include now, or apply them next.`);
+        }
+      }
+      break;
+    }
+    case 'relation': {
+      if (item.kind === 'change') {
+        st.push(updateSql(schema, 'directus_relations', item.changes, `many_collection = ${ql(a.many_collection)} AND many_field = ${ql(a.many_field)}`));
+      } else {
+        checkRelation(a, B, []);
+        st.push(insertSql(schema, 'directus_relations', a));
+        const fk = A.pg_constraints.find((c) => c.table === a.many_collection && c.type === 'foreign key' && new RegExp(`^FOREIGN KEY \\("?${a.many_field}"?\\) `).test(c.def));
+        if (fk && !B.pg_constraints.some((c) => c.table === fk.table && c.name === fk.name)) {
+          warnings.push(`source has FK ${fk.name} but dest does not; this item only inserts the Directus relation row (see constraint:${fk.table}.${fk.name})`);
+        }
+      }
+      break;
+    }
+  }
+  return { statements: st, warnings, covers };
+}
+
+function checkRelation(r, B, pendingFields) {
+  if (!hasTable(B, r.many_collection) && !hasCollection(B, r.many_collection)) throw new Error(`collection "${r.many_collection}" is missing in dest`);
+  const pend = pendingFields.some((f) => f.collection === r.many_collection && f.field === r.many_field);
+  if (!pend && !hasColumn(B, r.many_collection, r.many_field)) throw new Error(`column ${r.many_collection}.${r.many_field} is missing in dest; apply field:${r.many_collection}.${r.many_field} first`);
+  if (r.one_collection && !hasCollection(B, r.one_collection) && !hasTable(B, r.one_collection)) throw new Error(`related collection "${r.one_collection}" is missing in dest`);
+}
+
+// put the source rows of an applied item into an in-memory dest model (dry-run chaining)
+function applyToModel(B, covers) {
+  for (const c of covers) {
+    if (!c.section || !c.a) continue;
+    const s = SEC[c.section];
+    const k = s.key(c.a);
+    const arr = B[c.section];
+    const idx = arr.findIndex((r) => s.key(r) === k);
+    if (idx >= 0) arr[idx] = c.a;
+    else arr.push(c.a);
+  }
+}
+
+// ---- backup
+async function backupItem(client, schema, item, B, stamp, n, statements) {
+  const dir = path.resolve(PKG_DIR, 'backups', stamp);
+  fs.mkdirSync(dir, { recursive: true });
+  const t = item.type === 'collection' ? item.key : item.type === 'relation' ? item.a?.many_collection : item.key.split('.')[0];
+  const table = item.type === 'index' ? item.a.table : item.type === 'constraint' ? item.a.table : t;
+  const q = (sql, p) => client.query(sql, p).then((r) => r.rows);
+  const rows = {
+    directus_collections: await q(`select * from ${qt(schema, 'directus_collections')} where collection = $1`, [table]),
+    directus_fields: await q(`select * from ${qt(schema, 'directus_fields')} where collection = $1`, [table]),
+    directus_relations: await q(`select * from ${qt(schema, 'directus_relations')} where many_collection = $1 or one_collection = $1`, [table]),
+  };
+  const pgm = {
+    columns: B.pg_columns.filter((c) => c.table === table),
+    constraints: B.pg_constraints.filter((c) => c.table === table),
+    indexes: B.pg_indexes.filter((c) => c.table === table),
+  };
+  const base = `${String(n).padStart(2, '0')}-${item.id.replace(/[^A-Za-z0-9._-]+/g, '_')}`;
+  fs.writeFileSync(path.join(dir, `${base}.json`), JSON.stringify({ item: item.id, kind: item.kind, table, dest_rows: rows, dest_structure: pgm, statements }, null, 2) + '\n');
+  const ddl = [`-- dest structure of ${schema}.${table} before ${item.id} (best effort, for reference)`];
+  if (pgm.columns.length) {
+    ddl.push(`CREATE TABLE ${qt(schema, table)} (`);
+    ddl.push(pgm.columns.map((c) => `  ${qi(c.column)} ${colType(c)}${c.nullable ? '' : ' NOT NULL'}${c.default != null ? ` DEFAULT ${c.default}` : ''}`).join(',\n'));
+    ddl.push(');');
+  } else ddl.push('-- (table does not exist in dest)');
+  pgm.constraints.forEach((c) => ddl.push(`ALTER TABLE ${qt(schema, table)} ADD CONSTRAINT ${qi(c.name)} ${c.def};`));
+  pgm.indexes.forEach((c) => ddl.push(`${c.def};`));
+  fs.writeFileSync(path.join(dir, `${base}.ddl.sql`), ddl.join('\n') + '\n');
+  return path.join(dir, `${base}.json`);
+}
+
+// ---- commands
+const targetKey = (c) => (c && c.databaseUrl ? `${describeTarget(c.databaseUrl)}#${c.schema || 'public'}` : '');
+
+async function loadSource(opts, cfg, snapDir) {
+  if (opts.live) {
+    const A = await withReadOnlyClient('source', cfg.source, (c, s) => readLive(c, s, cfg));
+    return { A, label: `live ${describeTarget(cfg.source.databaseUrl)}` };
+  }
+  return { A: readSnapshot(snapDir), label: `snapshot ${snapDir}` };
+}
+
+const readDest = (cfg) => withReadOnlyClient('dest', cfg.dest, (c, s) => readLive(c, s, cfg));
+
+async function cmdPlan(opts, cfg, snapDir) {
+  const { A, label } = await loadSource(opts, cfg, snapDir);
+  const B = await readDest(cfg);
+  let items = buildPlan(A, B);
+  if (opts.type) {
+    const types = opts.type.split(',');
+    items = items.filter((i) => types.includes(i.type));
+  }
+  printPlan(items, { a: label, b: `live ${describeTarget(cfg.dest.databaseUrl)}` }, opts);
+  if (opts.strict && items.length) process.exit(1);
+}
+
+async function confirm(msg) {
+  if (!process.stdin.isTTY) return false;
+  const rl = (await import('node:readline/promises')).createInterface({ input: process.stdin, output: process.stdout });
+  let ans = '';
+  try {
+    ans = await rl.question(`${msg} (type yes): `);
+  } catch {
+    /* EOF / Ctrl+D counts as no */
+  }
+  rl.close();
+  return ans.trim().toLowerCase() === 'yes';
+}
+
+async function cmdApply(opts, cfg, snapDir) {
+  const ids = opts.rest;
+  if (!ids.length) fail('usage: apply <id> [<id>...]  (ids come from `plan`)', 2);
+  if (opts.allowDrop) fail('--allow-drop is not implemented: drops are never executed by this tool', 2);
+  if (!cfg.dest || !cfg.dest.databaseUrl) fail('config.dest.databaseUrl is missing', 2);
+  if (targetKey(cfg.source) && targetKey(cfg.source) === targetKey(cfg.dest)) fail('source and dest point at the same database/schema; refusing to apply', 2);
+  const schema = cfg.dest.schema || 'public';
+
+  const { A } = await loadSource(opts, cfg, snapDir);
+  const B0 = await readDest(cfg);
+  const plan0 = buildPlan(A, B0);
+  const allIds = new Set(plan0.flatMap((i) => [i.id, ...i.covers.map((c) => c.id)]));
+  const unknown = ids.filter((id) => !allIds.has(id));
+  if (unknown.length) fail(`not in the plan (already in sync, or typo): ${unknown.join(', ')}\nRun \`plan\` to see current ids.`, 2);
+  for (const id of ids) {
+    const top = plan0.find((i) => i.id === id);
+    if (!top) fail(`${id} is folded into another item (the new field that owns the column/FK); apply that field instead`, 2);
+  }
+
+  console.log(`Dest: ${describeTarget(cfg.dest.databaseUrl)} (schema ${schema})`);
+  console.log(opts.approve ? 'Mode: APPROVED (will execute after the dry-run below)' : 'Mode: DRY-RUN (nothing is executed)');
+
+  // pass 1: dry-run against a virtual dest, so chained ids (field then relation) validate
+  const V = JSON.parse(JSON.stringify(B0));
+  const gens = [];
+  let refused = false;
+  for (const id of ids) {
+    const item = buildPlan(A, V).find((i) => i.id === id);
+    console.log(`\n## ${id}`);
+    if (!item) {
+      console.log('-- already satisfied by an earlier item in this run; skipped');
+      continue;
+    }
+    console.log(`-- ${item.kind}: ${item.summary}`);
+    let g;
+    try {
+      g = genItem(item, A, V, schema, { withRelation: opts.withRelation });
+    } catch (e) {
+      console.log(`REFUSED: ${e.message}`);
+      refused = true;
+      break;
+    }
+    g.warnings.forEach((w) => console.log(`WARNING: ${w}`));
+    console.log('BEGIN;');
+    console.log(`SET LOCAL search_path TO ${qi(schema)};`);
+    g.statements.forEach((s) => console.log(s));
+    console.log('COMMIT;');
+    gens.push({ id, g });
+    applyToModel(V, g.covers);
+  }
+  const postNote = () => console.log('\nREMINDER: Directus caches the schema. Restart Directus (or clear its cache) after applying.\nPermissions (directus_permissions/policies) are NOT synced; grant roles access to new collections/fields yourself.');
+  if (refused) {
+    console.log('\nStopped: nothing was executed. Fix the refused item (or apply its prerequisites first).');
+    process.exit(1);
+  }
+  if (!gens.length) return console.log('\nNothing to apply.');
+  if (!opts.approve) {
+    if (!(await confirm(`\nExecute ${gens.length} item(s) on ${describeTarget(cfg.dest.databaseUrl)}, each in its own transaction?`))) {
+      console.log('\nDRY-RUN only: nothing was executed. Re-run with --approve to execute.');
+      return postNote();
+    }
+  }
+
+  // pass 2: execute, one transaction per item, re-reading dest each time
+  const now = new Date();
+  const p2 = (x) => String(x).padStart(2, '0');
+  const stamp = `${now.getFullYear()}${p2(now.getMonth() + 1)}${p2(now.getDate())}_${p2(now.getHours())}${p2(now.getMinutes())}${p2(now.getSeconds())}`;
+  let n = 0;
+  for (const { id } of gens) {
+    n++;
+    const Bnow = await readDest(cfg);
+    const item = buildPlan(A, Bnow).find((i) => i.id === id);
+    if (!item) {
+      console.log(`\n[${id}] already in sync now; skipped`);
+      continue;
+    }
+    let g;
+    try {
+      g = genItem(item, A, Bnow, schema, { withRelation: opts.withRelation });
+    } catch (e) {
+      console.error(`\n[${id}] REFUSED at execution time: ${e.message}`);
+      process.exit(1);
+    }
+    const client = new pg.Client({ ...parseDbUrl(cfg.dest.databaseUrl), connectionTimeoutMillis: 15000 });
+    await client.connect();
+    try {
+      const file = await backupItem(client, schema, item, Bnow, stamp, n, g.statements);
+      console.log(`\n[${id}] backup: ${path.relative(process.cwd(), file)}`);
+      await client.query('BEGIN');
+      await client.query(`SET LOCAL search_path TO ${qi(schema)}`);
+      for (const s of g.statements) {
+        const r = await client.query(s);
+        console.log(`  ok: ${s.split('\n')[0].slice(0, 110)}${r.rowCount != null && /^(INSERT|UPDATE)/.test(s) ? `  (${r.rowCount} row)` : ''}`);
+      }
+      await client.query('COMMIT');
+    } catch (e) {
+      try {
+        await client.query('ROLLBACK');
+      } catch {
+        /* ignore */
+      }
+      console.error(`[${id}] FAILED, rolled back: ${e.message}`);
+      console.error('Stopped; later ids were not applied.');
+      await client.end();
+      process.exit(1);
+    }
+    await client.end();
+    const after = buildPlan(A, await readDest(cfg));
+    const left = [...new Set([id, ...g.covers.map((c) => c.id)])].filter((x) => after.some((i) => i.id === x || i.covers.some((c) => c.id === x)));
+    console.log(left.length ? `[${id}] committed, but still differs: ${left.join(', ')} (run plan)` : `[${id}] committed; no longer in plan`);
+  }
+  console.log(`\nBackups: backups/${stamp}/`);
+  postNote();
+  console.log('Next: restart Directus, then run `plan` again.');
+}
+
 // ------------------------------------------------------------------- commands
 async function main() {
   const opts = parseArgs(process.argv.slice(2));
@@ -523,6 +1042,9 @@ async function main() {
     const B = await withReadOnlyClient('dest', cfg.dest, (c, s) => readLive(c, s, cfg));
     return emit(diffAll(A, B), { a: labelA, b: `live ${describeTarget(cfg.dest.databaseUrl)}` }, opts);
   }
+
+  if (cmd === 'plan') return cmdPlan(opts, cfg, snapDir);
+  if (cmd === 'apply') return cmdApply(opts, cfg, snapDir);
 
   fail(`unknown command: ${cmd}`, 2);
 }
