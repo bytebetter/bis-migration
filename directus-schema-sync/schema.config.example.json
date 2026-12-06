@@ -1,0 +1,18 @@
+{
+  "source": {
+    "databaseUrl": "postgresql://postgres:YOUR_PASSWORD@db.<project-ref>.supabase.co:5432/postgres?sslmode=require",
+    "schema": "bis_dev"
+  },
+  "dest": {
+    "databaseUrl": "postgresql://bis:YOUR_PASSWORD@127.0.0.1:5432/bisinfo",
+    "schema": "public"
+  },
+  "snapshotDir": "exports",
+  "excludeTables": ["directus_*"],
+  "includeIndexes": true,
+  "ignoreKeys": {
+    "directus_collections": ["sort"],
+    "directus_fields": ["id", "sort"],
+    "directus_relations": ["id"]
+  }
+}
