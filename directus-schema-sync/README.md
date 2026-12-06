@@ -6,6 +6,7 @@
 
 - Directus: `directus_collections`, `directus_fields`, `directus_relations`
 - Postgres จริง: table, column (type, nullable, default, ความยาว), constraint (PK / unique / FK / check) และ index
+- สิทธิ์: `directus_roles`, `directus_policies`, link role → policy (`directus_access`) และ `directus_permissions` เทียบด้วย **ชื่อ** (role name, policy name, policy + collection + action) ไม่ใช้ id เพราะ id ต่างกันทุก environment
 
 `export`, `compare`, `diff` และ `plan` **อ่านอย่างเดียว** (รันใน `READ ONLY` transaction) มีแค่ `apply --approve` ที่เขียน และเขียนเฉพาะ `dest` ทีละ item เท่านั้น
 
@@ -62,6 +63,12 @@ git pull
 | `constraint:<table>.<name>` | `constraint:address.address_patient_info_foreign` |
 | `index:<name>` | `index:idx_address_patient_info` |
 | `table:<name>` | `table:foo` (ไว้ดูอย่างเดียว) |
+| `role:<name>` | `role:Office Front` |
+| `policy:<name>` | `policy:Office Front` |
+| `access:<role>→<policy>` | `access:Office Front→Office General` (พิมพ์ `->` แทน `→` ได้) |
+| `permission:<policy>/<collection>/<action>` | `permission:Office Front/appointment/read` |
+
+id ที่มีเว้นวรรคต้องใส่เครื่องหมายคำพูด เช่น `apply "permission:Office Front/appointment/read"` กรองประเภทได้ด้วย `plan --type permission,policy,access`
 
 `apply <id> [<id>...]` ทำให้ dest ตรงกับ source เฉพาะ item ที่ระบุ
 
@@ -80,6 +87,9 @@ git pull
 | `collection` / `relation` add | `INSERT` แถว meta (table ต้องมีอยู่ใน dest แล้ว) |
 | `column` add / change | `ADD COLUMN` / `ALTER COLUMN` (type, nullable, default) |
 | `constraint` / `index` add / change | `ADD CONSTRAINT` / `CREATE INDEX` (แบบ change คือ drop แล้วสร้างใหม่) |
+| `role` / `policy` add / change | `INSERT` / `UPDATE` (id ใหม่สร้างด้วย `gen_random_uuid()`, parent ของ role หาจากชื่อ) |
+| `access` add | `INSERT directus_access` (role และ policy หา id จากชื่อใน dest) |
+| `permission` add / change | `INSERT` / `UPDATE directus_permissions` (หา policy id จากชื่อ) |
 
 ข้อควรรู้:
 
@@ -88,9 +98,29 @@ git pull
 - เปลี่ยน type ของ column จะเตือนแรงๆ (rewrite table, อาจ fail หรือตัดข้อมูล) ควร backup DB ก่อน
 - **ไม่ทำ drop** item แบบ `only-in-dest` อยู่ใน plan ให้ดู แต่ `apply` ปฏิเสธเสมอ (`--allow-drop` ยังไม่ implement)
 - **ไม่สร้าง table/collection ใหม่** (`table:X` และ collection ที่ table ยังไม่มีใน dest ถูก refuse) ให้สร้าง table ก่อน แล้ว plan ใหม่
-- Directus cache schema ไว้ **ต้อง restart Directus (หรือ clear cache) หลัง apply**
-- **Permission ไม่ถูก sync** (`directus_permissions` / policies) ต้องไปให้สิทธิ์เอง เช่น role Front ต้องเข้าถึง `appointment.mobile_location` ได้
+- Directus cache schema และ permission ไว้ **ต้อง restart Directus (หรือ clear cache) หลัง apply**
 - `apply` ไม่ยอมรันถ้า `source` กับ `dest` ใน config ชี้ที่เดียวกัน
+
+### สิทธิ์ (role / policy / permission)
+
+- เทียบด้วยชื่อ ถ้า role / policy ชื่อซ้ำใน source หรือ dest (หรือ permission key ซ้ำ) จะไม่เอาเข้า diff แต่แจ้งเตือนในรายงาน และ `apply` ปฏิเสธ item ที่เกี่ยวกับชื่อนั้น
+- `apply` ปฏิเสธถ้า policy / role ที่อ้างถึงยังไม่มีใน dest ให้ apply `policy:X` หรือ `role:X` ก่อน (ถ้า policy ใหม่ ทั้ง permission และ access ของมันจะโผล่ใน plan หลังจากนั้น)
+- `permission` change แสดงว่า fields ถูกเพิ่ม (`+x`) หรือลบ (`-x`) และ filter / validation / presets เปลี่ยนหรือไม่ (ไม่โชว์ JSON เต็ม)
+- policy ที่มี `admin_access = true` ติดป้าย `[ADMIN]` ใน plan และ `apply` เตือนแรงๆ การเปลี่ยน `admin_access`, `app_access`, `enforce_tfa`, `ip_access` ก็เตือนด้วย
+- **ไม่ sync user-level access** (`directus_access.user`) เพราะ user ต่างกันแต่ละ environment เอาเฉพาะ link ของ role และ public
+- ถ้า snapshot เก่าไม่มีไฟล์สิทธิ์ จะข้ามส่วนนี้และบอกให้ `export` ใหม่ ปิดได้ด้วย `"includePermissions": false`
+
+ตัวอย่าง: ให้ role Front เข้าถึง field `mobile_location` ของ `appointment`
+
+```bash
+./scripts/sync.sh plan --type field,relation,permission
+# field:appointment.mobile_location                       add     m2o ...
+# permission:Office Front/appointment/read                change  fields +* -an,appointment_no,...
+./scripts/sync.sh apply field:appointment.mobile_location --with-relation --approve
+./scripts/sync.sh apply "permission:Office Front/appointment/read"            # dry-run ดู SQL
+./scripts/sync.sh apply "permission:Office Front/appointment/read" --approve
+# restart Directus แล้ว plan อีกรอบ
+```
 
 ต้องการ JSON แทนรายงาน: `--json` / ใช้ config อื่น: `--config PATH` / snapshot อื่น: `--snapshot DIR`
 
@@ -114,6 +144,6 @@ git pull
 - `directus_*` (ตารางระบบ) ไม่ถูกเทียบ ปรับได้ที่ `excludeTables`
 - `sort` ของ field/collection และ `id` ของ field/relation ถูกข้าม เพราะต่างกันตาม environment อยู่แล้ว ปรับได้ที่ `ignoreKeys`
 - Password ที่มี `@` ใส่ใน URL ตรง ๆ ได้ แต่ถ้ามี `%` ให้ encode
-- compare / plan ไม่ได้ดูข้อมูลในตาราง และไม่ได้เทียบ flows (ใช้ `directus-flows-sync/`)
+- compare / plan ไม่ได้ดูข้อมูลในตาราง (ยกเว้น row ของ roles / policies / permissions ข้างบน) และไม่ได้เทียบ flows (ใช้ `directus-flows-sync/`)
 
 รายละเอียดเพิ่ม: [docs/runbook.md](docs/runbook.md)
