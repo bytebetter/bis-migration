@@ -70,7 +70,15 @@ git pull
 
 id ที่มีเว้นวรรคต้องใส่เครื่องหมายคำพูด เช่น `apply "permission:Office Front/appointment/read"` กรองประเภทได้ด้วย `plan --type permission,policy,access`
 
-`apply <id> [<id>...]` ทำให้ dest ตรงกับ source เฉพาะ item ที่ระบุ
+`apply` รับได้ทั้ง id ตรงๆ และ pattern ที่มี `*` ผสมกันได้ ระบบขยายจากรายการใน `plan` ณ ตอนนั้น ของที่เป็น only-in-dest จะถูกข้าม (แล้วบอกจำนวนที่ข้าม) ถ้าไม่ตรงเลยจะ error ตอน dry-run จะพิมพ์รายการที่ขยายได้และจำนวนก่อน SQL ถ้าใส่ `*` เปล่าๆ จะเตือนว่าครอบคลุมทุกประเภท ให้ดูรายการก่อน
+
+```bash
+./scripts/sync.sh apply 'field:appointment.*'
+./scripts/sync.sh apply 'permission:Office Front/*'
+./scripts/sync.sh apply 'table:billing_*' 'field:exam.*'
+```
+
+`apply <id|pattern> [<id|pattern>...]` ทำให้ dest ตรงกับ source เฉพาะ item ที่ระบุ
 
 1. พิมพ์ SQL ที่จะรันก่อนเสมอ แล้วหยุดแค่นั้น (dry-run) ถ้าไม่ใส่ `--approve` และรันใน terminal จะถามให้พิมพ์ `yes`
 2. ทุก id ถูกตรวจ (dry-run) ให้ผ่านหมดก่อนเริ่มรันตัวแรก ถ้ามีตัวไหนถูก refuse จะไม่รันอะไรเลย

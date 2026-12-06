@@ -8,7 +8,8 @@
  *   compare --live         live source vs live dest
  *   diff A B               two snapshot dirs, offline
  *   plan                   list drift items with stable ids (snapshot or --live source vs dest)
- *   apply <id>...          make dest match source for those items only (dry-run unless --approve)
+ *   apply <id|pattern>...  make dest match source for those items only (dry-run unless --approve;
+ *                           * in an id is a glob against the current plan)
  *
  * export/compare/diff/plan never write to any database (READ ONLY transactions).
  * Only `apply --approve` (or typing yes) writes, and only to config.dest.
@@ -59,9 +60,13 @@ Commands:
   compare --live       Diff live source vs live dest (needs both)
   diff <dirA> <dirB>   Diff two snapshot directories (offline)
   plan                 List every drift item with a stable id (add / change / only-in-dest)
-  apply <id>...        Print the SQL that makes dest match source for those items (dry-run);
+  apply <id|pattern>... Print the SQL that makes dest match source for those items (dry-run);
                        executes only with --approve or typing yes. One transaction per item,
                        dest rows/DDL backed up to backups/<stamp>/ first. Add/change only.
+                       A * in an id is a glob against the current plan
+                       (field:appointment.*, permission:Office Front/*, table:billing_*, or *).
+                       only-in-dest (drops) are skipped; a pattern that matches nothing is an error.
+                       Dry-run prints the expanded id list first. A bare * matches every type — review it.
   help                 Show this help
 
 Options:
@@ -653,6 +658,91 @@ function emit(d, labels, opts) {
 
 // ------------------------------------------------------------------ plan/apply
 const TYPE_ORDER = ['table', 'collection', 'column', 'constraint', 'index', 'field', 'relation', 'role', 'policy', 'access', 'permission'];
+// apply glob expansion uses this when a pattern spans types (permission before access)
+const APPLY_TYPE_ORDER = ['table', 'collection', 'column', 'constraint', 'index', 'field', 'relation', 'role', 'policy', 'permission', 'access'];
+
+function isGlob(s) {
+  return s.includes('*');
+}
+
+function globToRegExp(pat) {
+  let out = '^';
+  for (const ch of pat) {
+    if (ch === '*') out += '.*';
+    else if (/[.+^${}()|[\]\\]/.test(ch)) out += `\\${ch}`;
+    else out += ch;
+  }
+  return new RegExp(out + '$');
+}
+
+function applyTypeRank(type) {
+  const n = APPLY_TYPE_ORDER.indexOf(type);
+  return n < 0 ? APPLY_TYPE_ORDER.length : n;
+}
+
+function sortApplyIds(ids, plan0) {
+  return [...ids].sort((a, b) => {
+    const ia = plan0.find((i) => i.id === a);
+    const ib = plan0.find((i) => i.id === b);
+    return applyTypeRank(ia && ia.type) - applyTypeRank(ib && ib.type) || cmp(a, b);
+  });
+}
+
+function expandApplyIds(args, plan0) {
+  const usedGlob = args.some(isGlob);
+  const expanded = [];
+  const seen = new Set();
+  let skippedDrops = 0;
+  const reports = [];
+  for (const raw of args) {
+    if (!isGlob(raw)) {
+      if (!seen.has(raw)) {
+        seen.add(raw);
+        expanded.push(raw);
+      }
+      continue;
+    }
+    const re = globToRegExp(raw);
+    const hits = plan0.filter((i) => re.test(i.id));
+    const drops = hits.filter((i) => i.kind === 'only-in-dest');
+    const keep = hits
+      .filter((i) => i.kind !== 'only-in-dest')
+      .sort((a, b) => applyTypeRank(a.type) - applyTypeRank(b.type) || cmp(a.id, b.id));
+    if (!keep.length) {
+      if (drops.length) {
+        throw new Error(
+          `pattern ${raw} matched only ${drops.length} only-in-dest (drop) item(s), which apply never executes.\nRun \`plan\` to see current ids.`,
+        );
+      }
+      throw new Error(`pattern ${raw} matched nothing in the plan.\nRun \`plan\` to see current ids.`);
+    }
+    skippedDrops += drops.length;
+    for (const i of keep) {
+      if (seen.has(i.id)) continue;
+      seen.add(i.id);
+      expanded.push(i.id);
+    }
+    const types = [...new Set(keep.map((i) => i.type))];
+    reports.push({ pattern: raw, count: keep.length, types, skipped: drops.length });
+  }
+  return { ids: expanded, usedGlob, skippedDrops, reports };
+}
+
+function printExpansion(ids, skippedDrops, reports) {
+  const dropNote = skippedDrops ? ` (skipped ${skippedDrops} only-in-dest)` : '';
+  console.log(`\nExpanded to ${ids.length} item(s)${dropNote}:`);
+  ids.forEach((id) => console.log(`  ${id}`));
+  for (const r of reports) {
+    if (r.pattern === '*') {
+      console.log(
+        `\nWARNING: pattern '*' matches every type in the plan (${r.types.join(', ')}; ${r.count} item(s)). Review the list above before approving.`,
+      );
+    } else if (r.types.length > 1) {
+      console.log(`\nWARNING: pattern '${r.pattern}' spans types: ${r.types.join(', ')} (${r.count} item(s)).`);
+    }
+  }
+}
+
 const SECTION_OF = {
   column: 'pg_columns',
   constraint: 'pg_constraints',
@@ -1503,8 +1593,8 @@ async function confirm(msg) {
 }
 
 async function cmdApply(opts, cfg, snapDir) {
-  let ids = opts.rest.map((x) => x.replace('->', '→'));
-  if (!ids.length) fail('usage: apply <id> [<id>...]  (ids come from `plan`)', 2);
+  let ids = opts.rest.map((x) => x.replaceAll('->', '→'));
+  if (!ids.length) fail('usage: apply <id|pattern> [<id|pattern>...]  (ids come from `plan`; * is a glob)', 2);
   if (opts.allowDrop) fail('--allow-drop is not implemented: drops are never executed by this tool', 2);
   if (!cfg.dest || !cfg.dest.databaseUrl) fail('config.dest.databaseUrl is missing', 2);
   if (targetKey(cfg.source) && targetKey(cfg.source) === targetKey(cfg.dest)) fail('source and dest point at the same database/schema; refusing to apply', 2);
@@ -1516,10 +1606,22 @@ async function cmdApply(opts, cfg, snapDir) {
   const allIds = new Set(plan0.flatMap((i) => [i.id, ...i.covers.map((c) => c.id)]));
   const dupIds = new Map((plan0.dupes || []).map((x) => [`${Object.keys(SECTION_OF).find((t) => SECTION_OF[t] === x.section)}:${x.key}`, x]));
   for (const id of ids) {
-    if (dupIds.has(id)) {
+    if (!isGlob(id) && dupIds.has(id)) {
       const x = dupIds.get(id);
       fail(`${id} is ambiguous: ${x.section} key appears ${x.count}x in ${x.side}; names must be unique to sync by name. Fix the duplicate first.`, 2);
     }
+  }
+  let usedGlob = false;
+  let skippedDrops = 0;
+  let reports = [];
+  try {
+    const exp = expandApplyIds(ids, plan0);
+    ids = exp.ids;
+    usedGlob = exp.usedGlob;
+    skippedDrops = exp.skippedDrops;
+    reports = exp.reports;
+  } catch (e) {
+    fail(e.message, 2);
   }
   // collection:X of a missing table is part of table:X
   ids = [
@@ -1540,6 +1642,8 @@ async function cmdApply(opts, cfg, snapDir) {
     if (!top) fail(`${id} is folded into another item (the new field that owns the column/FK); apply that field instead`, 2);
   }
 
+  if (usedGlob) ids = sortApplyIds(ids, plan0);
+
   // several tables in one run: referenced tables first
   const tableIds = ids.filter((id) => plan0.some((i) => i.id === id && i.type === 'table'));
   if (tableIds.length > 1) {
@@ -1555,6 +1659,7 @@ async function cmdApply(opts, cfg, snapDir) {
 
   console.log(`Dest: ${describeTarget(cfg.dest.databaseUrl)} (schema ${schema})`);
   console.log(opts.approve ? 'Mode: APPROVED (will execute after the dry-run below)' : 'Mode: DRY-RUN (nothing is executed)');
+  if (usedGlob) printExpansion(ids, skippedDrops, reports);
 
   // pass 1: dry-run against a virtual dest, so chained ids (field then relation) validate
   const V = JSON.parse(JSON.stringify(B0));
@@ -1698,7 +1803,12 @@ async function main() {
   fail(`unknown command: ${cmd}`, 2);
 }
 
-main().catch((e) => {
-  console.error(`ERROR: ${e.message}`);
-  process.exit(1);
-});
+export { isGlob, globToRegExp, expandApplyIds, sortApplyIds, applyTypeRank, APPLY_TYPE_ORDER };
+
+const invokedAsCli = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (invokedAsCli) {
+  main().catch((e) => {
+    console.error(`ERROR: ${e.message}`);
+    process.exit(1);
+  });
+}
