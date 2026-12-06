@@ -1,6 +1,6 @@
 {
   "tool": "directus-schema-sync",
-  "exportedAt": "2026-12-06T13:49:17.913Z",
+  "exportedAt": "2026-12-06T14:50:12.379Z",
   "schema": "bis_dev",
   "counts": {
     "directus_collections": 138,
