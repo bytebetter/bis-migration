@@ -8,11 +8,24 @@
     "schema": "public"
   },
   "snapshotDir": "exports",
-  "excludeTables": ["directus_*"],
+  "excludeTables": [
+    "directus_*"
+  ],
   "includeIndexes": true,
   "ignoreKeys": {
-    "directus_collections": ["sort"],
-    "directus_fields": ["id", "sort"],
-    "directus_relations": ["id"]
-  }
+    "directus_collections": [
+      "sort"
+    ],
+    "directus_fields": [
+      "id",
+      "sort"
+    ],
+    "directus_relations": [
+      "id"
+    ],
+    "directus_access": [
+      "sort"
+    ]
+  },
+  "includePermissions": true
 }

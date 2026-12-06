@@ -24,10 +24,12 @@ const DEFAULTS = {
   snapshotDir: 'exports',
   excludeTables: ['directus_*'],
   includeIndexes: true,
+  includePermissions: true,
   ignoreKeys: {
     directus_collections: ['sort'],
     directus_fields: ['id', 'sort'],
     directus_relations: ['id'],
+    directus_access: ['sort'],
   },
 };
 
@@ -38,7 +40,13 @@ const SECTIONS = [
   { name: 'pg_columns', file: 'pg_columns.json', key: (r) => `${r.table}.${r.column}` },
   { name: 'pg_constraints', file: 'pg_constraints.json', key: (r) => `${r.table}.${r.name}` },
   { name: 'pg_indexes', file: 'pg_indexes.json', key: (r) => `${r.table}.${r.name}` },
+  // roles / policies / permissions are matched by NAME (ids differ per environment)
+  { name: 'directus_roles', file: 'directus_roles.json', pretty: true, auth: true, key: (r) => r.name },
+  { name: 'directus_policies', file: 'directus_policies.json', pretty: true, auth: true, key: (r) => r.name },
+  { name: 'directus_access', file: 'directus_access.json', auth: true, key: (r) => `${r.role ?? '(public)'}→${r.policy}` },
+  { name: 'directus_permissions', file: 'directus_permissions.json', auth: true, key: (r) => `${r.policy}/${r.collection}/${r.action}` },
 ];
+const AUTH_SECTIONS = SECTIONS.filter((s) => s.auth).map((s) => s.name);
 
 function usage() {
   console.log(`schema-sync — Directus schema (collections/fields/relations + Postgres columns)
@@ -62,7 +70,7 @@ Options:
   --strict             Exit 1 if drift is found
   --json               Print the diff/plan as JSON instead of the text report
   --live               compare/plan/apply: read source live instead of the snapshot
-  --type a,b           plan: only these item types (table,collection,column,constraint,index,field,relation)
+  --type a,b           plan: only these item types (table,collection,column,constraint,index,field,relation,role,policy,access,permission)
   --approve            apply: execute without prompting (still prints the SQL first)
   --with-relation      apply field:X: also insert the Directus relation row(s) of that field
 
@@ -310,14 +318,64 @@ async function readLive(client, schema, cfg) {
       .map((i) => normRow({ table: i.tablename, name: i.indexname, def: stripSchema(i.indexdef, schema) }));
   }
 
-  for (const s of SECTIONS) data[s.name].sort((a, b) => cmp(s.key(a), s.key(b)));
+  for (const n of AUTH_SECTIONS) data[n] = [];
+  if (cfg.includePermissions === false) {
+    data.no_auth = true;
+  } else {
+    await readAuth(q, schema, ign, data);
+  }
+
+  for (const s of SECTIONS) data[s.name].sort((a, b) => cmp(s.key(a), s.key(b)) || cmp(JSON.stringify(a), JSON.stringify(b)));
   return data;
+}
+
+const emptyToNull = (v) => (v && typeof v === 'object' && !Array.isArray(v) && !Object.keys(v).length ? null : v);
+
+async function readAuth(q, schema, ign, data) {
+  const T = (n) => qt(schema, n);
+  let roles, policies, access, perms;
+  try {
+    roles = await q(`select r.*, pr.name as __parent_name from ${T('directus_roles')} r left join ${T('directus_roles')} pr on pr.id = r.parent`);
+    policies = await q(`select * from ${T('directus_policies')}`);
+    // role/public links only; user-level access differs per environment and is skipped
+    access = await q(
+      `select a.*, r.name as __role_name, p.name as __policy_name from ${T('directus_access')} a
+         left join ${T('directus_roles')} r on r.id = a.role
+         left join ${T('directus_policies')} p on p.id = a.policy
+        where a."user" is null`,
+    );
+    perms = await q(`select pm.*, p.name as __policy_name from ${T('directus_permissions')} pm left join ${T('directus_policies')} p on p.id = pm.policy`);
+  } catch (e) {
+    throw new Error(`cannot read Directus roles/policies/permissions (Directus 11 model needed; set "includePermissions": false to skip): ${e.message}`);
+  }
+  data.directus_roles = roles.map((r) => {
+    const { id, parent, __parent_name, ...rest } = r;
+    return normRow({ ...rest, parent: __parent_name }, ign.directus_roles);
+  });
+  data.directus_policies = policies.map((r) => {
+    const { id, ...rest } = r;
+    return normRow(rest, ign.directus_policies);
+  });
+  data.directus_access = access
+    .filter((r) => r.__policy_name != null)
+    .map((r) => normRow({ role: r.__role_name, policy: r.__policy_name, sort: r.sort }, ign.directus_access));
+  data.directus_permissions = perms
+    .filter((r) => r.__policy_name != null)
+    .map((r) => {
+      const { id, policy, __policy_name, fields, permissions, validation, presets, ...rest } = r;
+      const f = typeof fields === 'string' ? [...new Set(fields.split(',').map((x) => x.trim()).filter(Boolean))].sort() : null;
+      return normRow(
+        { ...rest, policy: __policy_name, fields: f && f.length ? f : null, permissions: emptyToNull(permissions), validation: emptyToNull(validation), presets: emptyToNull(presets) },
+        ign.directus_permissions,
+      );
+    });
 }
 
 // ------------------------------------------------------------ snapshot files
 function writeSnapshot(dir, data, meta) {
   fs.mkdirSync(dir, { recursive: true });
   for (const s of SECTIONS) {
+    if (s.auth && data.no_auth) continue;
     const rows = data[s.name];
     const body = s.pretty
       ? JSON.stringify(rows, null, 2) + '\n'
@@ -326,7 +384,7 @@ function writeSnapshot(dir, data, meta) {
         : '[]\n';
     fs.writeFileSync(path.join(dir, s.file), body);
   }
-  const counts = Object.fromEntries(SECTIONS.map((s) => [s.name, data[s.name].length]));
+  const counts = Object.fromEntries(SECTIONS.filter((s) => !(s.auth && data.no_auth)).map((s) => [s.name, data[s.name].length]));
   const tables = new Set(data.pg_columns.map((c) => c.table)).size;
   fs.writeFileSync(
     path.join(dir, 'MANIFEST.json'),
@@ -340,6 +398,11 @@ function readSnapshot(dir) {
   const data = {};
   for (const s of SECTIONS) {
     const f = path.join(abs, s.file);
+    if (s.auth && !fs.existsSync(f)) {
+      data[s.name] = [];
+      data.no_auth = true;
+      continue;
+    }
     if (!fs.existsSync(f)) fail(`snapshot file missing: ${f}\nRun 'export' first (or check --snapshot).`, 2);
     data[s.name] = JSON.parse(fs.readFileSync(f, 'utf8'));
   }
@@ -399,13 +462,55 @@ function diffAll(A, B) {
   out.directusCollections = diffSection(bySec.directus_collections, A.directus_collections, B.directus_collections);
   out.fields = diffSection(bySec.directus_fields, A.directus_fields, B.directus_fields, cSkipA, cSkipB);
   out.relations = diffSection(bySec.directus_relations, A.directus_relations, B.directus_relations, cSkipA, cSkipB);
+  Object.assign(out, diffAuth(A, B, bySec));
   out.drift = countDrift(out);
   return out;
 }
 
+const EMPTY_DIFF = () => ({ onlyA: [], onlyB: [], changed: [] });
+
+function diffAuth(A, B, bySec) {
+  const out = { roles: EMPTY_DIFF(), policies: EMPTY_DIFF(), access: EMPTY_DIFF(), permissions: EMPTY_DIFF(), dupes: [], authSkipped: !!(A.no_auth || B.no_auth) };
+  if (out.authSkipped) return out;
+  // a key that appears twice on either side is ambiguous: report it and leave it out of the diff on both sides
+  const dupKeys = {};
+  for (const name of AUTH_SECTIONS) {
+    dupKeys[name] = new Set();
+    for (const [side, M] of [['source', A], ['dest', B]]) {
+      const n = new Map();
+      for (const r of M[name]) n.set(bySec[name].key(r), (n.get(bySec[name].key(r)) || 0) + 1);
+      for (const [key, count] of n) {
+        if (count > 1) {
+          out.dupes.push({ section: name, side, key, count });
+          dupKeys[name].add(key);
+        }
+      }
+    }
+  }
+  const uniq = (name, rows) => rows.filter((r) => !dupKeys[name].has(bySec[name].key(r)));
+  const names = (M, sec) => new Set(M[sec].map((r) => r.name));
+  const polA = names(A, 'directus_policies');
+  const polB = names(B, 'directus_policies');
+  const roleA = names(A, 'directus_roles');
+  const roleB = names(B, 'directus_roles');
+  // rows under a policy/role that exists on one side only are covered by that policy/role item
+  const accSkipA = (r) => !polB.has(r.policy) || (r.role != null && !roleB.has(r.role));
+  const accSkipB = (r) => !polA.has(r.policy) || (r.role != null && !roleA.has(r.role));
+  const permSkipA = (r) => !polB.has(r.policy);
+  const permSkipB = (r) => !polA.has(r.policy);
+  const u = (n) => [uniq(n, A[n]), uniq(n, B[n])];
+  out.roles = diffSection(bySec.directus_roles, ...u('directus_roles'));
+  out.policies = diffSection(bySec.directus_policies, ...u('directus_policies'));
+  out.access = diffSection(bySec.directus_access, ...u('directus_access'), accSkipA, accSkipB);
+  out.permissions = diffSection(bySec.directus_permissions, ...u('directus_permissions'), permSkipA, permSkipB);
+  return out;
+}
+
+const DIFF_KEYS = ['columns', 'constraints', 'indexes', 'directusCollections', 'fields', 'relations', 'roles', 'policies', 'access', 'permissions'];
+
 function countDrift(d) {
   let n = d.tables.onlyA.length + d.tables.onlyB.length;
-  for (const k of ['columns', 'constraints', 'indexes', 'directusCollections', 'fields', 'relations']) {
+  for (const k of DIFF_KEYS) {
     n += d[k].onlyA.length + d[k].onlyB.length + d[k].changed.length;
   }
   return n;
@@ -483,6 +588,22 @@ function report(d, labels) {
     d.relations.changed.forEach((r) => L.push(`~ ${r.key}  ${r.changes.map(changeLine).join('; ')}`));
   }
 
+  for (const [type, key, title] of [
+    ['role', 'roles', 'Roles'],
+    ['policy', 'policies', 'Policies'],
+    ['access', 'access', 'Access (role → policy)'],
+    ['permission', 'permissions', 'Permissions'],
+  ]) {
+    if (!rowsOf(d[key])) continue;
+    section(title, rowsOf(d[key]));
+    for (const i of itemsOfGroup(type, d[key])) {
+      const sym = i.kind === 'add' ? '-' : i.kind === 'only-in-dest' ? '+' : '~';
+      L.push(`${sym} ${i.key}  ${i.summary}`);
+    }
+  }
+  if (d.authSkipped) L.push('', 'Note: roles/policies/permissions not compared (snapshot or dest has none; re-run export).');
+  for (const x of d.dupes) L.push(`! duplicate ${x.section} key in ${x.side}: ${x.key} (x${x.count}); skipped, apply refuses it`);
+
   L.push('');
   L.push(d.drift === 0 ? 'No drift: source and dest match.' : `Drift: ${d.drift} difference(s).`);
   return L.join('\n');
@@ -492,7 +613,7 @@ function emit(d, labels, opts) {
   if (opts.json) {
     const strip = (x) => (x && x.changed ? { ...x, changed: x.changed.map(({ key, changes }) => ({ key, changes })) } : x);
     const o = { ...d };
-    for (const k of ['columns', 'constraints', 'indexes', 'directusCollections', 'fields', 'relations']) o[k] = strip(d[k]);
+    for (const k of DIFF_KEYS) o[k] = strip(d[k]);
     console.log(JSON.stringify(o, null, 2));
   } else {
     console.log(report(d, labels));
@@ -501,7 +622,7 @@ function emit(d, labels, opts) {
 }
 
 // ------------------------------------------------------------------ plan/apply
-const TYPE_ORDER = ['table', 'collection', 'column', 'constraint', 'index', 'field', 'relation'];
+const TYPE_ORDER = ['table', 'collection', 'column', 'constraint', 'index', 'field', 'relation', 'role', 'policy', 'access', 'permission'];
 const SECTION_OF = {
   column: 'pg_columns',
   constraint: 'pg_constraints',
@@ -509,13 +630,19 @@ const SECTION_OF = {
   collection: 'directus_collections',
   field: 'directus_fields',
   relation: 'directus_relations',
+  role: 'directus_roles',
+  policy: 'directus_policies',
+  access: 'directus_access',
+  permission: 'directus_permissions',
 };
 const SEC = Object.fromEntries(SECTIONS.map((s) => [s.name, s]));
 
 const qi = (x) => `"${String(x).replace(/"/g, '""')}"`;
 const qt = (schema, t) => `${qi(schema)}.${qi(t)}`;
 const ql = (s) => `'${String(s).replace(/'/g, "''")}'`;
+const raw = (sql) => ({ __sql: sql });
 function lit(v) {
+  if (v && typeof v === 'object' && v.__sql) return v.__sql;
   if (v === null || v === undefined) return 'NULL';
   if (typeof v === 'boolean') return v ? 'true' : 'false';
   if (typeof v === 'number') return String(v);
@@ -527,13 +654,23 @@ function itemId(type, key, row) {
   return type === 'index' ? `index:${row.name}` : `${type}:${key}`;
 }
 
+function makeItem(type, kind, row, other, changes) {
+  const key = SEC[SECTION_OF[type]].key(row);
+  return { id: itemId(type, key, row), type, kind, key, section: SECTION_OF[type], a: kind === 'only-in-dest' ? null : row, b: kind === 'only-in-dest' ? row : other || null, changes: changes || [], covers: [] };
+}
+
+function itemsOfGroup(type, g) {
+  const out = [];
+  g.onlyA.forEach((r) => out.push(makeItem(type, 'add', r)));
+  g.onlyB.forEach((r) => out.push(makeItem(type, 'only-in-dest', r)));
+  g.changed.forEach((c) => out.push(makeItem(type, 'change', c.a, c.b, c.changes)));
+  out.forEach((i) => (i.summary = summarize(i)));
+  return out;
+}
+
 function buildPlan(A, B) {
   const d = diffAll(A, B);
   const items = [];
-  const push = (type, kind, row, other, changes) => {
-    const key = SEC[SECTION_OF[type]].key(row);
-    items.push({ id: itemId(type, key, row), type, kind, key, section: SECTION_OF[type], a: kind === 'only-in-dest' ? null : row, b: kind === 'only-in-dest' ? row : other || null, changes: changes || [], covers: [] });
-  };
   for (const t of d.tables.onlyA) items.push({ id: `table:${t}`, type: 'table', kind: 'add', key: t, a: null, b: null, changes: [], covers: [] });
   for (const t of d.tables.onlyB) items.push({ id: `table:${t}`, type: 'table', kind: 'only-in-dest', key: t, a: null, b: null, changes: [], covers: [] });
   const groups = [
@@ -543,11 +680,17 @@ function buildPlan(A, B) {
     ['index', d.indexes],
     ['field', d.fields],
     ['relation', d.relations],
+    ['role', d.roles],
+    ['policy', d.policies],
+    ['access', d.access],
+    ['permission', d.permissions],
   ];
-  for (const [type, g] of groups) {
-    g.onlyA.forEach((r) => push(type, 'add', r));
-    g.onlyB.forEach((r) => push(type, 'only-in-dest', r));
-    g.changed.forEach((c) => push(type, 'change', c.a, c.b, c.changes));
+  for (const [type, g] of groups) items.push(...itemsOfGroup(type, g));
+  // a new role/policy brings rows that are listed once it exists in dest
+  for (const i of items) {
+    if (i.kind !== 'add') continue;
+    if (i.type === 'policy') i.extra = `${A.directus_permissions.filter((r) => r.policy === i.key).length} permission(s), ${A.directus_access.filter((r) => r.policy === i.key).length} access link(s) follow`;
+    if (i.type === 'role') i.extra = `${A.directus_access.filter((r) => r.role === i.key).length} access link(s) follow`;
   }
   const byId = new Map(items.map((i) => [i.id, i]));
   // a new field already carries its column and single-column FK: fold those into it
@@ -562,6 +705,8 @@ function buildPlan(A, B) {
   const covered = new Set(items.flatMap((i) => i.covers.map((c) => c.id)));
   for (const i of items) i.summary = summarize(i);
   const out = items.filter((i) => !covered.has(i.id));
+  out.dupes = d.dupes;
+  out.authSkipped = d.authSkipped;
   out.sort((x, y) => TYPE_ORDER.indexOf(x.type) - TYPE_ORDER.indexOf(y.type) || cmp(x.id, y.id));
   return out;
 }
@@ -593,8 +738,57 @@ function summarize(i) {
       const r = i.kind === 'add' ? i.a : i.b;
       return `-> ${r.one_collection ?? '?'}${r.one_field ? ` (o2m ${r.one_field})` : ''}`;
     }
+    case 'role': {
+      if (i.kind === 'change') return ch();
+      const r = i.kind === 'add' ? i.a : i.b;
+      return [r.icon ? `icon ${r.icon}` : '', r.parent ? `parent ${r.parent}` : '', i.extra].filter(Boolean).join('; ') || (i.kind === 'add' ? 'role missing in dest' : 'role only in dest');
+    }
+    case 'policy': {
+      const r = i.kind === 'add' ? i.a : i.kind === 'only-in-dest' ? i.b : i.a;
+      const admin = r.admin_access || (i.b && i.b.admin_access) ? '[ADMIN] ' : '';
+      if (i.kind === 'change') return admin + ch();
+      const flags = ['admin_access', 'app_access', 'enforce_tfa'].filter((f) => r[f]).concat(r.ip_access ? ['ip_access'] : []);
+      return admin + [flags.join(', ') || 'no flags', i.extra].filter(Boolean).join('; ');
+    }
+    case 'access': {
+      const r = i.kind === 'only-in-dest' ? i.b : i.a;
+      return i.kind === 'change' ? ch() : `${r.role ? `role "${r.role}"` : 'public'} <- policy "${r.policy}"`;
+    }
+    case 'permission': {
+      const r = i.kind === 'only-in-dest' ? i.b : i.a;
+      if (i.kind !== 'change') return permDesc(r);
+      return permChange(i);
+    }
   }
   return '';
+}
+
+const listCap = (arr, n = 8) => (arr.length > n ? `${arr.slice(0, n).join(',')},+${arr.length - n} more` : arr.join(','));
+
+function permDesc(r) {
+  const bits = [r.fields ? `fields ${listCap(r.fields)}` : 'fields none'];
+  if (r.permissions) bits.push('filter');
+  if (r.validation) bits.push('validation');
+  if (r.presets) bits.push('presets');
+  return bits.join('; ');
+}
+
+// what apply will do to dest: + added, - removed
+function permChange(i) {
+  const bits = [];
+  for (const c of i.changes) {
+    if (c.prop === 'fields') {
+      const from = c.from || [];
+      const to = c.to || [];
+      const add = from.filter((x) => !to.includes(x));
+      const rem = to.filter((x) => !from.includes(x));
+      bits.push(`fields ${[add.length ? `+${listCap(add)}` : '', rem.length ? `-${listCap(rem)}` : ''].filter(Boolean).join(' ')}`);
+    } else if (['permissions', 'validation', 'presets'].includes(c.prop)) {
+      const name = c.prop === 'permissions' ? 'filter(permissions)' : c.prop;
+      bits.push(c.from === undefined ? `${name} JSON cleared` : c.to === undefined ? `${name} JSON set` : `${name} JSON changed`);
+    } else bits.push(changeLine(c));
+  }
+  return bits.join('; ');
 }
 
 function printPlan(items, labels, opts) {
@@ -603,8 +797,13 @@ function printPlan(items, labels, opts) {
     return;
   }
   console.log(`Plan   source: ${labels.a}   dest: ${labels.b}`);
+  const notes = () => {
+    if (items.authSkipped) console.log('\nNote: roles/policies/permissions not compared (snapshot or dest has none; re-run export).');
+    for (const x of items.dupes || []) console.log(`! duplicate ${x.section} key in ${x.side}: ${x.key} (x${x.count}); skipped, apply refuses it`);
+  };
   if (!items.length) {
     console.log('\nNothing to do: dest matches source.');
+    notes();
     return;
   }
   const w1 = Math.max(2, ...items.map((i) => i.id.length));
@@ -612,6 +811,8 @@ function printPlan(items, labels, opts) {
   for (const i of items) console.log(`${i.id.padEnd(w1)}  ${i.kind.padEnd(12)}  ${i.summary}`);
   const n = (k) => items.filter((i) => i.kind === k).length;
   console.log(`\n${items.length} item(s): ${n('add')} add, ${n('change')} change, ${n('only-in-dest')} only-in-dest`);
+  notes();
+  console.log('permission/fields: "+x" = apply adds x to dest, "-x" = apply removes x from dest. [ADMIN] = touches an admin_access policy.');
   console.log('apply handles add/change only. only-in-dest (drops) and table/collection creation are refused.');
   console.log('Next: ./scripts/sync.sh apply <id>   (dry-run first; --approve to execute)');
 }
@@ -651,8 +852,8 @@ function insertSql(schema, table, row) {
   return `INSERT INTO ${qt(schema, table)} (${keys.map(qi).join(', ')})\nVALUES (${keys.map((k) => lit(row[k])).join(', ')});`;
 }
 
-function updateSql(schema, table, changes, where) {
-  const sets = changes.map((c) => `${qi(c.prop)} = ${lit(c.from)}`).join(', ');
+function updateSql(schema, table, changes, where, valFn = (c) => lit(c.from)) {
+  const sets = changes.map((c) => `${qi(c.prop)} = ${valFn(c)}`).join(', ');
   return `UPDATE ${qt(schema, table)} SET ${sets}\nWHERE ${where};`;
 }
 
@@ -782,6 +983,12 @@ function genItem(item, A, B, schema, o = {}) {
       }
       break;
     }
+    case 'role':
+    case 'policy':
+    case 'access':
+    case 'permission':
+      genAuth(item, A, B, schema, st, warnings);
+      break;
     case 'relation': {
       if (item.kind === 'change') {
         st.push(updateSql(schema, 'directus_relations', item.changes, `many_collection = ${ql(a.many_collection)} AND many_field = ${ql(a.many_field)}`));
@@ -799,6 +1006,93 @@ function genItem(item, A, B, schema, o = {}) {
   return { statements: st, warnings, covers };
 }
 
+// ---- roles / policies / access / permissions (matched by name; ids resolved by sub-select)
+const GEN_UUID = raw('gen_random_uuid()');
+const countName = (M, sec, name) => M[sec].filter((r) => r.name === name).length;
+const subPolicy = (schema, name) => raw(`(SELECT id FROM ${qt(schema, 'directus_policies')} WHERE name = ${ql(name)})`);
+const subRole = (schema, name) => raw(`(SELECT id FROM ${qt(schema, 'directus_roles')} WHERE name = ${ql(name)})`);
+
+function needNamed(kind, sec, name, A, B) {
+  if (countName(A, sec, name) > 1) throw new Error(`${kind} name "${name}" is duplicated in source; names must be unique to sync by name`);
+  if (countName(B, sec, name) > 1) throw new Error(`${kind} name "${name}" is duplicated in dest; names must be unique to sync by name`);
+  if (countName(B, sec, name) === 0) {
+    const inSrc = countName(A, sec, name) === 1;
+    throw new Error(`${kind} "${name}" does not exist in dest${inSrc ? `; apply ${kind}:${name} first` : ''}`);
+  }
+}
+
+const isAdminPolicy = (name, A, B) => [...A.directus_policies, ...B.directus_policies].some((p) => p.name === name && p.admin_access === true);
+
+function adminWarn(name, A, B, warnings, what) {
+  if (isAdminPolicy(name, A, B)) warnings.push(`!! ADMIN POLICY "${name}" (admin_access = true): ${what}. This can change what full-admin users can do; double-check before --approve.`);
+}
+
+function genAuth(item, A, B, schema, st, warnings) {
+  const a = item.a;
+  const T = (n) => qt(schema, n);
+  switch (item.type) {
+    case 'role': {
+      if (a.parent) needNamed('role', 'directus_roles', a.parent, A, B);
+      const val = (c) => (c.prop === 'parent' ? (c.from == null ? 'NULL' : lit(subRole(schema, c.from))) : lit(c.from));
+      if (item.kind === 'add') {
+        const row = { id: GEN_UUID, ...a, ...(a.parent ? { parent: subRole(schema, a.parent) } : {}) };
+        st.push(insertSql(schema, 'directus_roles', row));
+      } else {
+        needNamed('role', 'directus_roles', a.name, A, B);
+        st.push(updateSql(schema, 'directus_roles', item.changes, `name = ${ql(a.name)}`, val));
+      }
+      break;
+    }
+    case 'policy': {
+      const dangerous = (props) => props.some((p) => ['admin_access', 'app_access', 'enforce_tfa', 'ip_access'].includes(p));
+      if (item.kind === 'add') {
+        if (countName(B, 'directus_policies', a.name) > 0) throw new Error(`policy "${a.name}" already exists in dest`);
+        if (a.admin_access) warnings.push(`!! ADMIN POLICY "${a.name}": creating a policy with admin_access = true`);
+        st.push(insertSql(schema, 'directus_policies', { id: GEN_UUID, ...a }));
+      } else {
+        needNamed('policy', 'directus_policies', a.name, A, B);
+        const flip = item.changes.find((c) => c.prop === 'admin_access');
+        if (flip) warnings.push(`!! admin_access on "${a.name}" will become ${flip.from === undefined ? 'false' : flip.from}. This grants or removes FULL ADMIN rights.`);
+        else adminWarn(a.name, A, B, warnings, 'changing an admin policy');
+        if (dangerous(item.changes.map((c) => c.prop))) warnings.push(`security-related flag(s) change on policy "${a.name}" (${item.changes.map((c) => c.prop).join(', ')})`);
+        st.push(updateSql(schema, 'directus_policies', item.changes, `name = ${ql(a.name)}`));
+      }
+      break;
+    }
+    case 'access': {
+      needNamed('policy', 'directus_policies', a.policy, A, B);
+      if (a.role) needNamed('role', 'directus_roles', a.role, A, B);
+      adminWarn(a.policy, A, B, warnings, `${a.role ? `role "${a.role}"` : 'public'} would be linked to it`);
+      if (!a.role) warnings.push(`public (unauthenticated) access gets policy "${a.policy}"`);
+      const where = `${a.role ? `role = ${lit(subRole(schema, a.role))}` : 'role IS NULL'} AND policy = ${lit(subPolicy(schema, a.policy))} AND "user" IS NULL`;
+      if (item.kind === 'add') {
+        const { role, policy, ...rest } = a;
+        st.push(insertSql(schema, 'directus_access', { id: GEN_UUID, ...(role ? { role: subRole(schema, role) } : {}), policy: subPolicy(schema, policy), ...rest }));
+      } else {
+        st.push(updateSql(schema, 'directus_access', item.changes, where));
+      }
+      break;
+    }
+    case 'permission': {
+      needNamed('policy', 'directus_policies', a.policy, A, B);
+      adminWarn(a.policy, A, B, warnings, `permission ${a.collection}/${a.action}`);
+      if (!a.collection.startsWith('directus_') && !hasCollection(B, a.collection) && !hasTable(B, a.collection)) {
+        warnings.push(`collection "${a.collection}" does not exist in dest yet; the permission would point at nothing`);
+      }
+      const dbVal = (k, v) => (k === 'fields' ? (Array.isArray(v) ? v.join(',') : v == null ? null : v) : v);
+      const where = `policy = ${lit(subPolicy(schema, a.policy))} AND collection = ${ql(a.collection)} AND action = ${ql(a.action)}`;
+      if (item.kind === 'add') {
+        const row = {};
+        for (const [k, v] of Object.entries(a)) row[k] = k === 'policy' ? subPolicy(schema, v) : dbVal(k, v);
+        st.push(insertSql(schema, 'directus_permissions', row));
+      } else {
+        st.push(updateSql(schema, 'directus_permissions', item.changes, where, (c) => lit(dbVal(c.prop, c.from))));
+      }
+      break;
+    }
+  }
+}
+
 function checkRelation(r, B, pendingFields) {
   if (!hasTable(B, r.many_collection) && !hasCollection(B, r.many_collection)) throw new Error(`collection "${r.many_collection}" is missing in dest`);
   const pend = pendingFields.some((f) => f.collection === r.many_collection && f.field === r.many_field);
@@ -812,6 +1106,7 @@ function applyToModel(B, covers) {
     if (!c.section || !c.a) continue;
     const s = SEC[c.section];
     const k = s.key(c.a);
+    B[c.section] ||= [];
     const arr = B[c.section];
     const idx = arr.findIndex((r) => s.key(r) === k);
     if (idx >= 0) arr[idx] = c.a;
@@ -820,7 +1115,34 @@ function applyToModel(B, covers) {
 }
 
 // ---- backup
+async function backupAuthItem(client, schema, item, stamp, n, statements) {
+  const dir = path.resolve(PKG_DIR, 'backups', stamp);
+  fs.mkdirSync(dir, { recursive: true });
+  const row = item.a || item.b;
+  const policy = item.type === 'role' ? null : item.type === 'policy' ? row.name : row.policy;
+  const role = item.type === 'role' ? row.name : item.type === 'access' ? row.role || null : null;
+  const q = (sql, p) => client.query(sql, p).then((r) => r.rows);
+  const T = (x) => qt(schema, x);
+  const rows = { directus_roles: [], directus_policies: [], directus_access: [], directus_permissions: [] };
+  if (policy != null) {
+    const sub = `(select id from ${T('directus_policies')} where name = $1)`;
+    rows.directus_policies = await q(`select * from ${T('directus_policies')} where name = $1`, [policy]);
+    rows.directus_permissions = await q(`select * from ${T('directus_permissions')} where policy in ${sub}`, [policy]);
+    rows.directus_access = await q(`select * from ${T('directus_access')} where policy in ${sub}`, [policy]);
+  }
+  if (role != null) {
+    rows.directus_roles = await q(`select * from ${T('directus_roles')} where name = $1`, [role]);
+    const acc = await q(`select * from ${T('directus_access')} where role in (select id from ${T('directus_roles')} where name = $1)`, [role]);
+    rows.directus_access = [...rows.directus_access, ...acc.filter((x) => !rows.directus_access.some((y) => y.id === x.id))];
+  }
+  const base = `${String(n).padStart(2, '0')}-${item.id.replace(/[^A-Za-z0-9._-]+/g, '_')}`;
+  const file = path.join(dir, `${base}.json`);
+  fs.writeFileSync(file, JSON.stringify({ item: item.id, kind: item.kind, scope: { policy, role }, dest_rows: rows, statements }, null, 2) + '\n');
+  return file;
+}
+
 async function backupItem(client, schema, item, B, stamp, n, statements) {
+  if (['role', 'policy', 'access', 'permission'].includes(item.type)) return backupAuthItem(client, schema, item, stamp, n, statements);
   const dir = path.resolve(PKG_DIR, 'backups', stamp);
   fs.mkdirSync(dir, { recursive: true });
   const t = item.type === 'collection' ? item.key : item.type === 'relation' ? item.a?.many_collection : item.key.split('.')[0];
@@ -869,7 +1191,10 @@ async function cmdPlan(opts, cfg, snapDir) {
   let items = buildPlan(A, B);
   if (opts.type) {
     const types = opts.type.split(',');
+    const { dupes, authSkipped } = items;
     items = items.filter((i) => types.includes(i.type));
+    items.dupes = (dupes || []).filter((x) => types.some((t) => x.section === SECTION_OF[t]));
+    items.authSkipped = authSkipped;
   }
   printPlan(items, { a: label, b: `live ${describeTarget(cfg.dest.databaseUrl)}` }, opts);
   if (opts.strict && items.length) process.exit(1);
@@ -889,7 +1214,7 @@ async function confirm(msg) {
 }
 
 async function cmdApply(opts, cfg, snapDir) {
-  const ids = opts.rest;
+  const ids = opts.rest.map((x) => x.replace('->', '→'));
   if (!ids.length) fail('usage: apply <id> [<id>...]  (ids come from `plan`)', 2);
   if (opts.allowDrop) fail('--allow-drop is not implemented: drops are never executed by this tool', 2);
   if (!cfg.dest || !cfg.dest.databaseUrl) fail('config.dest.databaseUrl is missing', 2);
@@ -900,6 +1225,13 @@ async function cmdApply(opts, cfg, snapDir) {
   const B0 = await readDest(cfg);
   const plan0 = buildPlan(A, B0);
   const allIds = new Set(plan0.flatMap((i) => [i.id, ...i.covers.map((c) => c.id)]));
+  const dupIds = new Map((plan0.dupes || []).map((x) => [`${Object.keys(SECTION_OF).find((t) => SECTION_OF[t] === x.section)}:${x.key}`, x]));
+  for (const id of ids) {
+    if (dupIds.has(id)) {
+      const x = dupIds.get(id);
+      fail(`${id} is ambiguous: ${x.section} key appears ${x.count}x in ${x.side}; names must be unique to sync by name. Fix the duplicate first.`, 2);
+    }
+  }
   const unknown = ids.filter((id) => !allIds.has(id));
   if (unknown.length) fail(`not in the plan (already in sync, or typo): ${unknown.join(', ')}\nRun \`plan\` to see current ids.`, 2);
   for (const id of ids) {
@@ -938,7 +1270,7 @@ async function cmdApply(opts, cfg, snapDir) {
     gens.push({ id, g });
     applyToModel(V, g.covers);
   }
-  const postNote = () => console.log('\nREMINDER: Directus caches the schema. Restart Directus (or clear its cache) after applying.\nPermissions (directus_permissions/policies) are NOT synced; grant roles access to new collections/fields yourself.');
+  const postNote = () => console.log('\nREMINDER: Directus caches the schema and permissions. Restart Directus (or clear its cache) after applying.\nUser-level access (directus_access.user) is not synced.');
   if (refused) {
     console.log('\nStopped: nothing was executed. Fix the refused item (or apply its prerequisites first).');
     process.exit(1);
@@ -980,6 +1312,7 @@ async function cmdApply(opts, cfg, snapDir) {
       await client.query(`SET LOCAL search_path TO ${qi(schema)}`);
       for (const s of g.statements) {
         const r = await client.query(s);
+        if (/^(INSERT|UPDATE)/.test(s) && r.rowCount !== 1) throw new Error(`expected 1 row affected, got ${r.rowCount}`);
         console.log(`  ok: ${s.split('\n')[0].slice(0, 110)}${r.rowCount != null && /^(INSERT|UPDATE)/.test(s) ? `  (${r.rowCount} row)` : ''}`);
       }
       await client.query('COMMIT');
@@ -1026,6 +1359,8 @@ async function main() {
     console.log(`Exported to ${abs}`);
     console.log(`  tables=${tables} columns=${counts.pg_columns} constraints=${counts.pg_constraints} indexes=${counts.pg_indexes}`);
     console.log(`  directus: collections=${counts.directus_collections} fields=${counts.directus_fields} relations=${counts.directus_relations}`);
+    if (data.no_auth) console.log('  permissions: skipped (includePermissions=false)');
+    else console.log(`  access control: roles=${counts.directus_roles} policies=${counts.directus_policies} access(role/public links)=${counts.directus_access} permissions=${counts.directus_permissions}`);
     console.log('Next: review `git diff exports/`, then git add + commit + push.');
     return;
   }

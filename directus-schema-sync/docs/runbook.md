@@ -32,6 +32,7 @@
 | `excludeTables` | glob ชื่อ table/collection ที่ข้าม (default ข้ามตารางระบบ `directus_*`) |
 | `includeIndexes` | `false` = ไม่เทียบ index |
 | `ignoreKeys` | property ของแต่ละ section ที่ไม่เอามาเทียบ |
+| `includePermissions` | `false` = ไม่อ่าน/ไม่เทียบ roles, policies, access, permissions (ต้องเป็น Directus 11) |
 
 `sslmode=require` ใน URL จะต่อแบบ SSL โดยไม่ verify cert (เหมือน psql) ส่วน `verify-ca` / `verify-full` จะ verify
 
@@ -45,6 +46,10 @@
 | `pg_columns.json` | column จาก `information_schema` หนึ่งบรรทัดต่อ column |
 | `pg_constraints.json` | PK / unique / FK / check |
 | `pg_indexes.json` | index (ไม่รวมตัวที่เป็นของ PK/unique) |
+| `directus_roles.json` | role (parent เก็บเป็นชื่อ) ไม่มี id |
+| `directus_policies.json` | policy และ flag (`admin_access`, `app_access`, `enforce_tfa`, `ip_access`) ไม่มี id |
+| `directus_access.json` | link role/public → policy เก็บเป็นชื่อ (ไม่เอา user-level, ตัด `sort`) |
+| `directus_permissions.json` | permission หนึ่งบรรทัดต่อแถว policy เป็นชื่อ, `fields` เรียงเป็น array, filter/validation/presets เรียง key (`{}` = ไม่มี) |
 | `MANIFEST.json` | จำนวนแถว, schema, เวลา export |
 
 เรียงตาม key และ key ใน JSON เรียงตัวอักษร export ซ้ำโดย schema ไม่เปลี่ยนจะได้ไฟล์เดิมทุกไบต์ (ยกเว้นเวลาใน `MANIFEST.json`) git diff จึงอ่านง่าย snapshot ไม่เก็บข้อมูลในตาราง และไม่มี credential
@@ -91,10 +96,31 @@ COMMIT;
 |--------|--------|
 | drop (`only-in-dest`) | ไม่ implement, `apply` refuse, `--allow-drop` ใช้ไม่ได้ |
 | สร้าง table / collection ใหม่ | refuse ให้สร้างก่อนด้วย Directus/migration แล้ว plan ใหม่ |
-| permissions / policies | ไม่ sync ต้องให้สิทธิ์ role เอง เช่น Front -> `appointment.mobile_location` |
+| user-level access (`directus_access.user`) | ไม่ sync (user ต่างกันแต่ละ environment) |
+| role/policy/permission ชื่อซ้ำ | ไม่เทียบ + เตือน, `apply` refuse |
 | column แบบ generated / identity (เปลี่ยน) | refuse |
 | default เป็น sequence (`nextval`) | ตอน add column แปลงเป็น `serial` ให้ ส่วน change refuse |
-| cache ของ Directus | ต้อง restart Directus / clear cache เอง |
+| cache ของ Directus (schema + permission) | ต้อง restart Directus / clear cache เอง |
+
+## สิทธิ์ (permissions)
+
+เทียบด้วยชื่อทั้งหมด (id ต่างกันแต่ละ environment): role = ชื่อ, policy = ชื่อ, access = `role→policy`, permission = `policy/collection/action` ตอน `apply` จะหา id ใน dest จากชื่อด้วย sub-select เช่น
+
+```sql
+INSERT INTO "public"."directus_permissions" ("action", "collection", "fields", "policy")
+VALUES ('read', 'appointment', '*', (SELECT id FROM "public"."directus_policies" WHERE name = 'Office Front'));
+```
+
+ตัวอย่าง: ให้ Front เห็น `appointment.mobile_location`
+
+1. `plan --type field,relation,permission` ดูว่าขาดอะไร (ปกติ field ก่อน แล้วค่อย permission)
+2. `apply field:appointment.mobile_location --with-relation` (dry-run) แล้วใส่ `--approve`
+3. `apply "permission:Office Front/appointment/read"` (dry-run) ดู SQL ว่า fields เปลี่ยนเป็นอะไร แล้วใส่ `--approve`
+4. restart Directus (หรือ clear cache) แล้ว `plan` ซ้ำ
+
+กติกา: policy / role ที่ไม่มีใน dest จะ refuse ให้ apply `policy:X` / `role:X` ก่อน, ชื่อซ้ำใน source หรือ dest = ไม่เทียบและ refuse, policy ที่ `admin_access = true` ติดป้าย `[ADMIN]` และเตือนแรง (เช่นเปลี่ยน flag ของ policy Administrator), id ใน `access:` พิมพ์ `->` แทน `→` ได้ และต้องใส่เครื่องหมายคำพูดเมื่อมีเว้นวรรค
+
+backup ของ item กลุ่มนี้ (`backups/<stamp>/NN-<id>.json`) เก็บแถว policy นั้น + permission + access ทั้งหมดของมัน (และ role ถ้ามี) จาก dest ก่อนเขียน
 
 ## Exit code
 
@@ -112,4 +138,4 @@ COMMIT;
 
 ## Future work
 
-สร้าง table/collection ใหม่, drop แบบมี `--allow-drop`, restore จาก `backups/`, sync permissions
+สร้าง table/collection ใหม่, drop แบบมี `--allow-drop`, restore จาก `backups/`, sync user-level access

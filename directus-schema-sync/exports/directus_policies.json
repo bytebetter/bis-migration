@@ -1,0 +1,291 @@
+[
+  {
+    "admin_access": false,
+    "app_access": false,
+    "description": "$t:public_description",
+    "enforce_tfa": false,
+    "icon": "public",
+    "name": "$t:public_label",
+    "policy_code": "public"
+  },
+  {
+    "admin_access": false,
+    "app_access": true,
+    "description": "Policy สำหรับเรียกใช้ api-pacs-sync",
+    "enforce_tfa": false,
+    "icon": "cloud_sync",
+    "name": "API-Pacs-Sync",
+    "policy_code": "pacs_sync"
+  },
+  {
+    "admin_access": false,
+    "app_access": false,
+    "enforce_tfa": false,
+    "icon": "api",
+    "name": "API-Sign-To-Pacs",
+    "policy_code": "pacs_sign"
+  },
+  {
+    "admin_access": true,
+    "app_access": true,
+    "description": "$t:admin_description",
+    "enforce_tfa": false,
+    "icon": "verified",
+    "name": "Administrator",
+    "policy_code": "super_admin"
+  },
+  {
+    "admin_access": false,
+    "app_access": true,
+    "description": "เจ้าหน้าที่ผู้มีอำนาจในการลบข้อมูล",
+    "enforce_tfa": false,
+    "icon": "badge",
+    "name": "Data Deletion Officer",
+    "policy_code": "admin_delete"
+  },
+  {
+    "admin_access": false,
+    "app_access": true,
+    "description": "ใช้สำหรับการสร้าง component ใหม่ ๆ",
+    "enforce_tfa": false,
+    "icon": "computer",
+    "name": "Developer",
+    "policy_code": "dev"
+  },
+  {
+    "admin_access": false,
+    "app_access": true,
+    "description": "เลขานุการแพทย์",
+    "enforce_tfa": false,
+    "icon": "badge",
+    "name": "Doctor Secretary (Case Server)",
+    "policy_code": "doctor_secretary"
+  },
+  {
+    "admin_access": false,
+    "app_access": false,
+    "enforce_tfa": false,
+    "icon": "badge",
+    "name": "Doctor-Cosign",
+    "policy_code": "doctor_cosign"
+  },
+  {
+    "admin_access": false,
+    "app_access": true,
+    "description": "Mobile Unit",
+    "enforce_tfa": false,
+    "icon": "badge",
+    "name": "Mobile Unit",
+    "policy_code": "mobile"
+  },
+  {
+    "admin_access": false,
+    "app_access": true,
+    "description": "เจ้าหน้าที่วิชาการ",
+    "enforce_tfa": false,
+    "icon": "badge",
+    "name": "Office Academic",
+    "policy_code": "academic"
+  },
+  {
+    "admin_access": false,
+    "app_access": true,
+    "description": "เจ้าหน้าที่บัญชี",
+    "enforce_tfa": false,
+    "icon": "badge",
+    "name": "Office Accounting",
+    "policy_code": "accountant"
+  },
+  {
+    "admin_access": false,
+    "app_access": true,
+    "description": "เจ้าหน้าที่ธุรการ",
+    "enforce_tfa": false,
+    "icon": "badge",
+    "name": "Office Admin",
+    "policy_code": "admin"
+  },
+  {
+    "admin_access": false,
+    "app_access": true,
+    "description": "เจ้าหน้าที่บัญชีและธุรการ",
+    "enforce_tfa": false,
+    "icon": "badge",
+    "name": "Office Admin & Accounting",
+    "policy_code": "admin_accounting"
+  },
+  {
+    "admin_access": false,
+    "app_access": true,
+    "description": "เจ้าหน้าที่แคชเชียร์",
+    "enforce_tfa": false,
+    "icon": "badge",
+    "name": "Office Cashier",
+    "policy_code": "cashier"
+  },
+  {
+    "admin_access": false,
+    "app_access": true,
+    "enforce_tfa": false,
+    "icon": "badge",
+    "name": "Office Center Income",
+    "policy_code": "center_income"
+  },
+  {
+    "admin_access": false,
+    "app_access": true,
+    "description": "แพทย์ประจำศูนย์",
+    "enforce_tfa": false,
+    "icon": "badge",
+    "name": "Office Doctor",
+    "policy_code": "doctor"
+  },
+  {
+    "admin_access": false,
+    "app_access": true,
+    "description": "เจ้าหน้าที่งานฟิล์มและผล",
+    "enforce_tfa": false,
+    "icon": "badge",
+    "name": "Office Film and Report",
+    "policy_code": "film_reporter"
+  },
+  {
+    "admin_access": false,
+    "app_access": true,
+    "description": "เจ้าหน้าที่ต้อนรับ",
+    "enforce_tfa": false,
+    "icon": "badge",
+    "name": "Office Front",
+    "policy_code": "front"
+  },
+  {
+    "admin_access": false,
+    "app_access": true,
+    "description": "* สำหรับผู้ใช้งานทุกคน",
+    "enforce_tfa": false,
+    "icon": "public",
+    "name": "Office General",
+    "policy_code": "general"
+  },
+  {
+    "admin_access": false,
+    "app_access": true,
+    "enforce_tfa": false,
+    "icon": "badge",
+    "name": "Office MAM",
+    "policy_code": "mammo"
+  },
+  {
+    "admin_access": false,
+    "app_access": true,
+    "description": "ผู้จัดการศูนย์",
+    "enforce_tfa": false,
+    "icon": "badge",
+    "name": "Office Manager",
+    "policy_code": "manager"
+  },
+  {
+    "admin_access": false,
+    "app_access": true,
+    "description": "พยาบาล",
+    "enforce_tfa": false,
+    "icon": "badge",
+    "name": "Office Nurse",
+    "policy_code": "nurse"
+  },
+  {
+    "admin_access": false,
+    "app_access": true,
+    "enforce_tfa": false,
+    "icon": "badge",
+    "name": "Office Queue",
+    "policy_code": "queue"
+  },
+  {
+    "admin_access": false,
+    "app_access": true,
+    "description": "เจ้าหน้าที่ Technique",
+    "enforce_tfa": false,
+    "icon": "badge",
+    "name": "Office Tech",
+    "policy_code": "tech"
+  },
+  {
+    "admin_access": false,
+    "app_access": true,
+    "description": "เจ้าหน้าที่อัลตร้าซาวน์",
+    "enforce_tfa": false,
+    "icon": "badge",
+    "name": "Office Ultrasound",
+    "policy_code": "us"
+  },
+  {
+    "admin_access": false,
+    "app_access": true,
+    "description": "รังสีแพทย์",
+    "enforce_tfa": false,
+    "icon": "badge",
+    "name": "Radiologist",
+    "policy_code": "radiologist"
+  },
+  {
+    "admin_access": false,
+    "app_access": false,
+    "enforce_tfa": false,
+    "icon": "badge",
+    "name": "Siriraj",
+    "policy_code": "si"
+  },
+  {
+    "admin_access": false,
+    "app_access": true,
+    "description": "Super Mobile",
+    "enforce_tfa": false,
+    "icon": "badge",
+    "name": "Super Mobile",
+    "policy_code": "mobile_admin"
+  },
+  {
+    "admin_access": false,
+    "app_access": true,
+    "description": "Super User 2",
+    "enforce_tfa": false,
+    "icon": "badge",
+    "name": "Super User 2",
+    "policy_code": "super_user"
+  },
+  {
+    "admin_access": false,
+    "app_access": false,
+    "enforce_tfa": false,
+    "icon": "badge",
+    "name": "TYR",
+    "policy_code": "tyr"
+  },
+  {
+    "admin_access": false,
+    "app_access": true,
+    "description": "สำหรับเจ้าหน้าที่ tech ที่รันงาน stereotactic biopsy (ST.BX)",
+    "enforce_tfa": false,
+    "icon": "surgical",
+    "name": "Tech Circulate",
+    "policy_code": "tech_circulate"
+  },
+  {
+    "admin_access": false,
+    "app_access": false,
+    "description": "สำหรับ user กลางแผนก tech",
+    "enforce_tfa": false,
+    "icon": "groups",
+    "name": "Tech General",
+    "policy_code": "tech_general"
+  },
+  {
+    "admin_access": false,
+    "app_access": true,
+    "enforce_tfa": false,
+    "icon": "search",
+    "name": "Testnaja",
+    "policy_code": "test"
+  }
+]
