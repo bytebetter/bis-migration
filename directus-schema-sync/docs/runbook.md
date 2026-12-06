@@ -95,12 +95,51 @@ COMMIT;
 | เรื่อง | สถานะ |
 |--------|--------|
 | drop (`only-in-dest`) | ไม่ implement, `apply` refuse, `--allow-drop` ใช้ไม่ได้ |
-| สร้าง table / collection ใหม่ | refuse ให้สร้างก่อนด้วย Directus/migration แล้ว plan ใหม่ |
+| สร้าง table ใหม่ | ทำได้ด้วย `apply table:X` (ดูหัวข้อ "สร้าง table ใหม่") column แบบ identity / generated สร้างให้ตาม source ส่วน trigger, partition, ข้อมูลในตาราง ไม่ได้ทำ |
 | user-level access (`directus_access.user`) | ไม่ sync (user ต่างกันแต่ละ environment) |
 | role/policy/permission ชื่อซ้ำ | ไม่เทียบ + เตือน, `apply` refuse |
 | column แบบ generated / identity (เปลี่ยน) | refuse |
 | default เป็น sequence (`nextval`) | ตอน add column แปลงเป็น `serial` ให้ ส่วน change refuse |
 | cache ของ Directus (schema + permission) | ต้อง restart Directus / clear cache เอง |
+
+## สร้าง table ใหม่
+
+`plan` จะโชว์ `table:X` สำหรับ table ที่มีใน source แต่ไม่มีใน dest (รวม collection / field ของมันในแถวเดียว) และบอก `needs table:Y` ถ้ามี FK ไปหา table อื่นที่ก็ยังไม่มี
+
+```bash
+./scripts/sync.sh apply table:X                 # dry-run อ่าน SQL
+./scripts/sync.sh apply table:X --approve
+```
+
+SQL ใน transaction เดียว: `CREATE TABLE` (column เรียงตาม source) -> sequence ของ serial -> PK / unique / check -> FK -> index -> `INSERT` `directus_collections` / `directus_fields` (ใส่ `--with-relation` เพื่อ insert `directus_relations` ด้วย)
+
+```sql
+BEGIN;
+SET LOCAL search_path TO "public";
+CREATE TABLE "public"."billing_discount" (
+  "id" serial,
+  "user_created" uuid,
+  ...
+  "discount_amount" numeric(10,5)
+);
+ALTER TABLE "public"."billing_discount" ADD CONSTRAINT "billing_discount_pkey" PRIMARY KEY (id);
+ALTER TABLE "public"."billing_discount" ADD CONSTRAINT "billing_discount_user_created_foreign" FOREIGN KEY (user_created) REFERENCES directus_users(id);
+INSERT INTO "public"."directus_collections" (...) VALUES ('all', true, 'open', 'billing_discount', 'Finance', ...);
+INSERT INTO "public"."directus_fields" (...) VALUES ('billing_discount', 'id', ...);
+...
+COMMIT;
+```
+
+เรื่องที่ต้องรู้:
+
+- `collection:X` ของ table ที่ยังไม่มีใน dest ใช้แทน `table:X` ได้ ส่วน folder (ไม่มี table) apply เป็น `collection:X` แล้ว insert แถวเดียว
+- FK ไป table ที่ยังไม่มี: refuse ให้ `apply table:Y` ก่อน หรือใส่หลาย table พร้อมกัน ระบบเรียงตาม FK ให้ ถ้า FK วนกัน ใช้ `--defer-fks` แล้ว apply `constraint:` ที่เหลือตามมา
+- FK จาก table อื่นที่มีอยู่แล้ว และ `relation:` ที่ไม่ได้ใส่ `--with-relation` เป็น item แยก
+- permission ของ collection ใหม่เป็น `permission:` แยก ต้องดู `plan --type permission` แล้ว apply ต่อ
+- sequence: ถ้าชื่อไม่ใช่ `<table>_<col>_seq` จะสร้างด้วยชื่อเดิม ถ้าใน dest มีชื่อนี้อยู่แล้วจะ fail แล้ว rollback ทั้ง table
+- backup: `NN-table_X.json` มี `table_exists_in_dest: false` และแถว directus เดิมของ collection นั้น ยังไม่มีคำสั่ง restore ถ้าต้องย้อนให้ `DROP TABLE` เองและลบแถว directus ของ collection นั้น
+- ลำดับ column มาจาก `exports/pg_column_order.json` ถ้า snapshot ไม่มีไฟล์นี้ให้ `export` ใหม่
+- ไม่ได้สร้าง: trigger, partition, ข้อมูลในตาราง
 
 ## สิทธิ์ (permissions)
 
@@ -138,4 +177,4 @@ backup ของ item กลุ่มนี้ (`backups/<stamp>/NN-<id>.json`) 
 
 ## Future work
 
-สร้าง table/collection ใหม่, drop แบบมี `--allow-drop`, restore จาก `backups/`, sync user-level access
+drop แบบมี `--allow-drop`, restore จาก `backups/`, sync user-level access

@@ -62,7 +62,7 @@ git pull
 | `column:<table>.<column>` | `column:address.patient_info` |
 | `constraint:<table>.<name>` | `constraint:address.address_patient_info_foreign` |
 | `index:<name>` | `index:idx_address_patient_info` |
-| `table:<name>` | `table:foo` (ไว้ดูอย่างเดียว) |
+| `table:<name>` | `table:underlying_diseases` (table ที่ยังไม่มีใน dest) |
 | `role:<name>` | `role:Office Front` |
 | `policy:<name>` | `policy:Office Front` |
 | `access:<role>→<policy>` | `access:Office Front→Office General` (พิมพ์ `->` แทน `→` ได้) |
@@ -84,7 +84,8 @@ id ที่มีเว้นวรรคต้องใส่เครื่�
 |------|-----|
 | `field` add | `ALTER TABLE ADD COLUMN` (type / nullable / default ตาม source) + FK ของ column นั้น (ถ้า source มี) + `INSERT directus_fields` |
 | `field` / `collection` / `relation` change | `UPDATE` เฉพาะ property ที่ต่าง |
-| `collection` / `relation` add | `INSERT` แถว meta (table ต้องมีอยู่ใน dest แล้ว) |
+| `table` add | `CREATE TABLE` ครบทุก column + PK/unique/check + index + FK + `INSERT directus_collections` / `directus_fields` (ดู "สร้าง table ใหม่") |
+| `collection` / `relation` add | `INSERT` แถว meta (table ต้องมีอยู่ใน dest แล้ว ถ้า collection เป็น folder ที่ไม่มี table จะ insert แค่แถวเดียว) |
 | `column` add / change | `ADD COLUMN` / `ALTER COLUMN` (type, nullable, default) |
 | `constraint` / `index` add / change | `ADD CONSTRAINT` / `CREATE INDEX` (แบบ change คือ drop แล้วสร้างใหม่) |
 | `role` / `policy` add / change | `INSERT` / `UPDATE` (id ใหม่สร้างด้วย `gen_random_uuid()`, parent ของ role หาจากชื่อ) |
@@ -97,9 +98,38 @@ id ที่มีเว้นวรรคต้องใส่เครื่�
 - `column:` และ FK ของ field ที่เพิ่มใหม่ จะถูกรวมเข้า `field:` ตัวนั้น ไม่โผล่ซ้ำใน plan
 - เปลี่ยน type ของ column จะเตือนแรงๆ (rewrite table, อาจ fail หรือตัดข้อมูล) ควร backup DB ก่อน
 - **ไม่ทำ drop** item แบบ `only-in-dest` อยู่ใน plan ให้ดู แต่ `apply` ปฏิเสธเสมอ (`--allow-drop` ยังไม่ implement)
-- **ไม่สร้าง table/collection ใหม่** (`table:X` และ collection ที่ table ยังไม่มีใน dest ถูก refuse) ให้สร้าง table ก่อน แล้ว plan ใหม่
 - Directus cache schema และ permission ไว้ **ต้อง restart Directus (หรือ clear cache) หลัง apply**
 - `apply` ไม่ยอมรันถ้า `source` กับ `dest` ใน config ชี้ที่เดียวกัน
+
+### สร้าง table ใหม่
+
+table ที่มีใน source แต่ไม่มีใน dest จะเป็น `table:X` ใน plan (แถวเดียว รวม collection / field ของมันไว้แล้ว) `apply table:X` ทำใน transaction เดียว:
+
+- `CREATE TABLE` ครบทุก column ตามลำดับเดิมของ source, type / nullable / default ตาม source, column แบบ `serial` สร้าง sequence ให้ (identity / generated ก็สร้างตาม source)และผูก `OWNED BY` (ใช้ `serial` ตรงๆ ถ้าชื่อ sequence เป็นแบบมาตรฐาน ไม่งั้น `CREATE SEQUENCE` ชื่อเดิม + `SET DEFAULT nextval`)
+- PK / unique / check และ index ตาม snapshot
+- FK ไปหา table ที่มีอยู่ใน dest (รวม `directus_users` ฯลฯ ตรวจจาก catalog จริง) สร้างพร้อมกัน
+- `INSERT` แถว `directus_collections` (ถ้า source มี) และ `directus_fields` ทุกแถว รวม field แบบ alias (o2m / m2m / presentation) ที่ไม่มี column
+- `collection:X` ของ table ที่ยังไม่มีใน dest ใช้แทน `table:X` ได้ (ถูกรวมเข้า `table:X`) ส่วน collection ที่เป็น folder (ไม่มี table) เป็น `collection:X` แยก insert แค่แถวเดียว
+
+กติกา:
+
+- FK ไปหา table ที่ยังไม่มีใน dest ถูก refuse ด้วยข้อความ `apply table:Y first` ใส่หลาย table ในคำสั่งเดียวได้ `apply table:A table:B` จะเรียงตาม FK ให้เอง (`plan` ก็แสดง `needs table:Y`)
+- table ที่ FK วนหากัน (A ↔ B) ต้องใส่ `--defer-fks` FK ที่ชี้ไป table ที่ยังไม่ถูกสร้างจะถูกข้าม แล้วเหลือเป็น `constraint:` ใน plan ให้ apply ทีหลัง
+- relation: ไม่ใส่ `--with-relation` แถว `directus_relations` จะเป็น `relation:` แยก (มีคำเตือน) ใส่แล้วจะ insert relation ที่เกี่ยวกับ table นี้ไปด้วย เท่าที่ฝั่งตรงข้ามมีใน dest แล้ว
+- FK จาก table อื่นที่มีอยู่แล้วมาหา table ใหม่ เป็น `constraint:` แยก
+- **permission ของ collection ใหม่เป็น `permission:` แยก** หลัง apply `table:X` ต้องดู plan แล้ว apply ต่อ ไม่งั้น role ยังเข้าไม่ได้
+- backup บันทึกว่า table ยังไม่มีใน dest และเก็บแถว directus เดิมของ collection นั้น (ถ้ามี)
+
+ตัวอย่าง:
+
+```bash
+./scripts/sync.sh plan                                          # table:billing_discount ... needs ...
+./scripts/sync.sh apply table:billing_discount table:exam_costs table:billing_discount_exam_costs --with-relation
+./scripts/sync.sh apply table:billing_discount table:exam_costs table:billing_discount_exam_costs --with-relation --approve
+./scripts/sync.sh plan --type permission                        # แล้วค่อย apply permission: ที่โผล่มา
+```
+
+ลำดับ column มาจาก `exports/pg_column_order.json` ถ้า snapshot เก่าไม่มีไฟล์นี้ ให้ `export` ใหม่ก่อน ไม่งั้น column จะเรียงตามชื่อ
 
 ### สิทธิ์ (role / policy / permission)
 
