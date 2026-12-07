@@ -583,6 +583,7 @@
 9d23418f-4e5c-45ae-89df-3ac0e00ab14a	อ่านข้อมูล patient_info
 9d9b114d-a29f-4ea6-a5d0-448a05f1216e	Trigger Flow
 9da8aec5-9cf5-44d5-924b-d180391029d2	check_queue_s
+9ddd2d1b-c31d-4b78-b47d-c1f207848e38	ข้ามเปลี่ยนเจ้าของเคสถ้า [ถ่ายเพิ่ม-E]
 9e092224-7141-4251-b8af-7bbe9b4bdb21		Compute next corrected
 9e154126-47a8-4692-982d-3ffd7ec5d792	เช็คว่า front_note_1 มี รับผลตรวจวันนี้, รับผลเป็น CD หรือไม่
 9e7dc062-9503-4bef-a177-17058c1ede7e	เช็คเงื่อนไขสร้าง nurse_work (tech)
