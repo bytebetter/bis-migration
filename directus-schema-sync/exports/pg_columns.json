@@ -91,6 +91,7 @@
   {"column":"requested_doctor","data_type":"uuid","nullable":true,"table":"appointment"},
   {"column":"right_id","data_type":"integer","nullable":true,"table":"appointment"},
   {"column":"room","data_type":"character varying","default":"NULL::character varying","max_length":255,"nullable":true,"table":"appointment"},
+  {"column":"source_coordinate","data_type":"integer","nullable":true,"table":"appointment"},
   {"column":"surgeon_appointment","data_type":"character varying","default":"NULL::character varying","max_length":255,"nullable":true,"table":"appointment"},
   {"column":"teaching_case","data_type":"boolean","default":"false","nullable":false,"table":"appointment"},
   {"column":"telephone","data_type":"character varying","default":"NULL::character varying","max_length":255,"nullable":true,"table":"appointment"},

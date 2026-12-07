@@ -1427,6 +1427,16 @@
   },
   {
     "collection": "appointment",
+    "field": "source_coordinate",
+    "hidden": true,
+    "interface": "select-dropdown-m2o",
+    "readonly": false,
+    "required": false,
+    "special": "m2o",
+    "width": "full"
+  },
+  {
+    "collection": "appointment",
     "field": "surgeon_appointment",
     "hidden": false,
     "interface": "select-dropdown",

@@ -75,6 +75,12 @@
   },
   {
     "many_collection": "appointment",
+    "many_field": "source_coordinate",
+    "one_collection": "coordinate",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "appointment",
     "many_field": "time_slot",
     "one_collection": "time_slot",
     "one_deselect_action": "nullify"
