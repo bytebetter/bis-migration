@@ -179,6 +179,7 @@
 2f5ac5b4-9eca-4bb8-b97c-698ceaec3260	อ่านข้อมูล patient_result ที่ผูกอยู่กับ queue
 2f635067-7335-4aff-beaf-1129a764de71	อัพเดทสถานะนัดหมายทั้งหมดให้เป็น ไม่มาตามนัด
 30d36054-8b51-42fb-8666-fd41defdcf99	อ่านค่า ultrasound_work ตัวล่าสุด
+312976a3-7fb9-4a90-9dc4-048d207b0eaa	check_queue_status_4
 3163ab61-acbf-417b-84fd-7c66cc831f3d	อ่าน ultrasound ที่ส่งเข้ามา
 3164af1a-52b6-4710-8004-e0b70dad1748	Log to Console
 318742c6-3dd8-490b-a5a5-f2e208602021	อ่าน ultrasound_work ของวันนี้
