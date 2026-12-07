@@ -14,6 +14,7 @@
   {"def":"PRIMARY KEY (id)","name":"appointment_pkey","table":"appointment","type":"primary key"},
   {"def":"FOREIGN KEY (previous_result_uploaded_by) REFERENCES directus_users(id) ON DELETE SET NULL","name":"appointment_previous_result_uploaded_by_foreign","table":"appointment","type":"foreign key"},
   {"def":"FOREIGN KEY (requested_doctor) REFERENCES directus_users(id) ON DELETE SET NULL","name":"appointment_requested_doctor_foreign","table":"appointment","type":"foreign key"},
+  {"def":"FOREIGN KEY (source_coordinate) REFERENCES coordinate(id) ON DELETE SET NULL","name":"appointment_source_coordinate_foreign","table":"appointment","type":"foreign key"},
   {"def":"FOREIGN KEY (time_slot) REFERENCES time_slot(id) ON DELETE SET NULL","name":"appointment_time_slot_foreign","table":"appointment","type":"foreign key"},
   {"def":"FOREIGN KEY (user_created) REFERENCES directus_users(id)","name":"appointment_user_created_foreign","table":"appointment","type":"foreign key"},
   {"def":"FOREIGN KEY (user_updated) REFERENCES directus_users(id)","name":"appointment_user_updated_foreign","table":"appointment","type":"foreign key"},
