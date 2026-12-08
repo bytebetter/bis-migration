@@ -1,7 +1,7 @@
 {
   "tool": "master-data-sync",
   "format": 1,
-  "exportedAt": "2026-12-08T07:30:37.876Z",
+  "exportedAt": "2026-12-08T08:27:37.118Z",
   "group": "Master_Data",
   "collections": [
     {"collection":"Center_Income","group":"Finance"},
