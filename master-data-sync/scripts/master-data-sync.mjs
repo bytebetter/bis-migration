@@ -3,10 +3,13 @@
  * master-data-sync: ซิงก์ "ข้อมูล (row)" ของตารางกลุ่ม Master_Data จาก source (dev) ไป dest (prod)
  * เทียบตาม primary key  ไม่แตะ schema (ใช้ directus-schema-sync สำหรับ schema)
  *
+ *   export               อ่าน source (dev) -> exports/ (snapshot ใน git)  เครื่องที่ต่อ dev ได้
  *   list                 แสดงรายชื่อตารางที่จะ sync
- *   diff   [tables...]   เทียบ source กับ dest (read-only)  insert / update / only-in-dest
+ *   diff   [tables...]   เทียบ source (snapshot หรือ --live) กับ dest (read-only)  insert / update / only-in-dest
  *   apply  [tables...]   พิมพ์ SQL ที่จะรัน (dry-run)  รันจริงเมื่อใส่ --approve หรือพิมพ์ yes
  *
+ * list/diff/apply อ่าน source จาก snapshot (exports/) เป็นค่าเริ่มต้น ต่อแค่ dest  (prod เข้า dev ไม่ได้)
+ * --live = อ่าน source สดจาก DB
  * list/diff อ่านอย่างเดียว (READ ONLY transaction)  เฉพาะ `apply --approve` เท่านั้นที่เขียน และเขียนแค่ dest
  * ไม่ลบแถวที่มีแค่ใน dest (only-in-dest แค่รายงาน)
  */
@@ -17,7 +20,11 @@ import pg from 'pg';
 
 const PKG_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
+const SNAPSHOT_FORMAT = 1;
+const DEFAULT_SNAPSHOT_DIR = 'exports';
+
 const DEFAULTS = {
+  snapshotDir: DEFAULT_SNAPSHOT_DIR,
   masterData: {
     // collection folder ใน Directus (directus_collections.group) ที่ถือเป็น master data  ไล่ลูกทุกชั้น
     group: 'Master_Data',
@@ -37,6 +44,7 @@ function usage() {
   console.log(`master-data-sync: sync row ของตารางกลุ่ม Master_Data (source dev -> dest)
 
 Commands:
+  export                  อ่าน source (dev) -> exports/  (commit ไฟล์เหล่านี้)  อ่านอย่างเดียว
   list                    รายชื่อตารางที่จะ sync (จาก group ใน Directus + include - exclude)
   diff  [tables...]       เทียบ source กับ dest ตาม primary key (read-only)
   apply [tables...]       พิมพ์ SQL (dry-run)  รันจริงเมื่อใส่ --approve หรือพิมพ์ yes
@@ -46,6 +54,8 @@ Commands:
 tables: ชื่อหรือ glob เช่น 'tab_*'  (ต้องอยู่ในรายการของ list)
 Options:
   --config PATH           config JSON (default: master-data.config.json)
+  --snapshot DIR          โฟลเดอร์ snapshot (default: exports)
+  --live                  อ่าน source สดจาก DB แทน snapshot (ต้องต่อ source ได้)
   --tables a,b,c          เหมือน positional
   --tables-from-config    ใช้ masterData.tables ใน config แทนการดึงจาก group
   --details               diff: แสดงรายแถวที่ต่าง  (--limit N แถวต่อ table, default 20)
@@ -61,7 +71,7 @@ function fail(msg, code = 1) {
 }
 
 function parseArgs(argv) {
-  const o = { cmd: '', config: null, tables: [], fromConfig: false, details: false, limit: 20, insertOnly: false, strict: false, approve: false };
+  const o = { cmd: '', config: null, snapshot: null, live: false, tables: [], fromConfig: false, details: false, limit: 20, insertOnly: false, strict: false, approve: false };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     const need = () => {
@@ -70,6 +80,8 @@ function parseArgs(argv) {
     };
     if (a === '-h' || a === '--help') o.cmd = o.cmd || 'help';
     else if (a === '--config') o.config = need();
+    else if (a === '--snapshot') o.snapshot = need();
+    else if (a === '--live') o.live = true;
     else if (a === '--tables') o.tables.push(...need().split(',').map((s) => s.trim()).filter(Boolean));
     else if (a === '--tables-from-config') o.fromConfig = true;
     else if (a === '--details') o.details = true;
@@ -316,7 +328,16 @@ async function readCatalog(client, schema, table) {
     })),
     pk: pkR.rows.map((r) => r.col),
     fks: fkR.rows.map((r) => ({ table, name: r.name, cols: r.cols, refSchema: r.ref_schema, refTable: r.ref_table, refCols: r.ref_cols })),
+    hasSerial: await hasSerialSequence(client, schema, table, pkR.rows.map((r) => r.col), colsR.rows),
   };
+}
+
+async function hasSerialSequence(client, schema, table, pk, cols) {
+  if (pk.length !== 1) return false;
+  const c = cols.find((x) => x.column_name === pk[0]);
+  if (!c || !['integer', 'bigint', 'smallint'].includes(c.data_type)) return false;
+  const r = await client.query('SELECT pg_get_serial_sequence($1, $2) AS name', [qt(schema, table), pk[0]]);
+  return !!r.rows[0].name;
 }
 
 async function readRows(client, schema, cat, cols) {
@@ -329,6 +350,197 @@ async function readRows(client, schema, cat, cols) {
 
 const keyOf = (pk, row) => JSON.stringify(pk.map((c) => row[c]));
 const pkWhere = (pk, row) => pk.map((c) => `${qi(c)} = ${ql(row[c])}`).join(' AND ');
+
+// ------------------------------------------------------------------- snapshot
+// snapshot = ไฟล์ใน exports/ ที่เครื่องซึ่งต่อ dev ได้ export ออกมา  เครื่อง prod อ่านไฟล์นี้แทนการต่อ source
+const SNAP_HINT = "รัน `./scripts/sync.sh export` บนเครื่องที่ต่อ dev (source) ได้ แล้ว commit + push exports/";
+
+const cmpStr = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+const INT_RE = /^-?\d+$/;
+
+export function sortRowsByPk(pk, rows) {
+  const key = (r) => pk.map((c) => r[c]);
+  const cmpKey = (a, b) => {
+    for (let i = 0; i < a.length; i++) {
+      const x = a[i];
+      const y = b[i];
+      if (x === y) continue;
+      if (x === null || x === undefined) return -1;
+      if (y === null || y === undefined) return 1;
+      if (INT_RE.test(x) && INT_RE.test(y)) {
+        const a2 = BigInt(x);
+        const b2 = BigInt(y);
+        if (a2 !== b2) return a2 < b2 ? -1 : 1;
+      }
+      const c = cmpStr(x, y);
+      if (c) return c;
+    }
+    return 0;
+  };
+  return [...rows].sort((a, b) => cmpKey(key(a), key(b)));
+}
+
+const sortObjKeys = (o) => Object.fromEntries(Object.keys(o).sort().map((k) => [k, o[k]]));
+
+// catalog ที่เก็บใน snapshot: ตัด schema ออก (bis_dev -> public ใช้ได้)
+export function catalogForSnapshot(cat) {
+  return {
+    columns: cat.columns.map((c) => ({ name: c.name, type: c.type, nullable: c.nullable, hasDefault: c.hasDefault, generated: c.generated, identityAlways: c.identityAlways })),
+    pk: cat.pk,
+    fks: cat.fks.map((f) => ({ name: f.name, cols: f.cols, refTable: f.refTable, refCols: f.refCols })),
+    hasSerial: !!cat.hasSerial,
+  };
+}
+
+function formatTableFile(entry) {
+  const cols = entry.catalog.columns.map((c) => `      ${JSON.stringify(c)}`).join(',\n');
+  const fks = entry.catalog.fks.map((f) => `      ${JSON.stringify(f)}`).join(',\n');
+  const rows = entry.rows.map((r) => `    ${JSON.stringify(sortObjKeys(r))}`).join(',\n');
+  return `{
+  "table": ${JSON.stringify(entry.table)},
+  "catalog": {
+    "columns": [${cols ? `\n${cols}\n    ` : ''}],
+    "pk": ${JSON.stringify(entry.catalog.pk)},
+    "fks": [${fks ? `\n${fks}\n    ` : ''}],
+    "hasSerial": ${entry.catalog.hasSerial ? 'true' : 'false'}
+  },
+  "rows": [${rows ? `\n${rows}\n  ` : ''}]
+}
+`;
+}
+
+const snapTableFile = (t) => `tables/${t}.json`;
+
+export function writeSnapshot(dir, data) {
+  const tablesDir = path.join(dir, 'tables');
+  fs.mkdirSync(tablesDir, { recursive: true });
+  const keep = new Set(data.tables.map((t) => `${t.table}.json`));
+  for (const f of fs.readdirSync(tablesDir)) if (f.endsWith('.json') && !keep.has(f)) fs.rmSync(path.join(tablesDir, f));
+  for (const t of data.tables) fs.writeFileSync(path.join(tablesDir, `${t.table}.json`), formatTableFile({ ...t, rows: sortRowsByPk(t.catalog.pk, t.rows) }));
+  const collections = [...data.collections].sort((a, b) => cmpStr(a.collection, b.collection)).map((c) => `    ${JSON.stringify({ collection: c.collection, group: c.group ?? null })}`);
+  const tables = [...data.tables].sort((a, b) => cmpStr(a.table, b.table));
+  const skipped = [...data.skipped].sort((a, b) => cmpStr(a.table, b.table)).map((k) => `    ${JSON.stringify(k)}`);
+  const arr = (items, indent) => (items.length ? `[\n${items.join(',\n')}\n${indent}]` : '[]');
+  const obj = (items) => (items.length ? `{\n${items.join(',\n')}\n  }` : '{}');
+  const manifestText = `{
+  "tool": "master-data-sync",
+  "format": ${SNAPSHOT_FORMAT},
+  "exportedAt": ${JSON.stringify(data.exportedAt)},
+  "group": ${JSON.stringify(data.group)},
+  "collections": ${arr(collections, '  ')},
+  "sourceTables": ${JSON.stringify([...data.sourceTables].sort(cmpStr))},
+  "tables": ${obj(tables.map((t) => `    ${JSON.stringify(t.table)}: ${JSON.stringify({ file: snapTableFile(t.table), rows: t.rows.length })}`))},
+  "skipped": ${arr(skipped, '  ')}
+}
+`;
+  fs.writeFileSync(path.join(dir, 'MANIFEST.json'), manifestText);
+  return JSON.parse(manifestText);
+}
+
+function readJsonFile(f, what) {
+  try {
+    return JSON.parse(fs.readFileSync(f, 'utf8'));
+  } catch (e) {
+    throw new Error(`อ่าน ${what} ไม่ได้ (${f}): ${e.message}\n${SNAP_HINT}`);
+  }
+}
+
+export function readSnapshot(dir) {
+  const abs = path.resolve(PKG_DIR, dir);
+  const mf = path.join(abs, 'MANIFEST.json');
+  if (!fs.existsSync(mf)) throw new Error(`ไม่พบ snapshot: ${mf}\n${SNAP_HINT}\n(ถ้าเครื่องนี้ต่อ dev ได้ ใช้ --live เพื่ออ่าน source สด)`);
+  const m = readJsonFile(mf, 'MANIFEST.json');
+  if (m.tool !== 'master-data-sync' || m.format !== SNAPSHOT_FORMAT || !m.tables || !Array.isArray(m.collections) || !Array.isArray(m.sourceTables)) {
+    throw new Error(`snapshot format ไม่ตรง (พบ tool=${m.tool} format=${m.format}, ต้องการ format=${SNAPSHOT_FORMAT}): ${mf}\n${SNAP_HINT}`);
+  }
+  const tables = new Map();
+  for (const [name, info] of Object.entries(m.tables)) {
+    const f = path.join(abs, info.file || snapTableFile(name));
+    if (!fs.existsSync(f)) throw new Error(`snapshot ไม่ครบ: ไม่มีไฟล์ ${f}\n${SNAP_HINT}`);
+    const e = readJsonFile(f, `table ${name}`);
+    if (e.table !== name || !e.catalog || !Array.isArray(e.rows)) throw new Error(`snapshot เสีย: ${f}\n${SNAP_HINT}`);
+    if (e.rows.length !== info.rows) throw new Error(`snapshot ไม่ตรงกัน: ${name} มี ${e.rows.length} แถว แต่ MANIFEST บอก ${info.rows}\n${SNAP_HINT}`);
+    const cat = { table: name, columns: e.catalog.columns, pk: e.catalog.pk, fks: e.catalog.fks.map((f2) => ({ ...f2, table: name })), hasSerial: !!e.catalog.hasSerial };
+    tables.set(name, { cat, rows: sortRowsByPk(cat.pk, e.rows.map((r) => { for (const k of Object.keys(r)) if (r[k] !== null && typeof r[k] !== 'string') r[k] = String(r[k]); return r; })) });
+  }
+  return { dir: abs, manifest: m, tables };
+}
+
+// แหล่ง source แบบเดียวกันสำหรับ live / snapshot:  listTables(), readGroup(), readTable(name, pk) -> { cat, rows }
+function liveSource(cfg) {
+  let h = null;
+  const open = async () => {
+    if (!h) h = await openClient('source', cfg.source, { readOnly: true });
+    return h;
+  };
+  return {
+    kind: 'live',
+    label: 'live source',
+    async listTables() {
+      const { client, schema } = await open();
+      return (await client.query(`SELECT table_name FROM information_schema.tables WHERE table_schema = $1 AND table_type = 'BASE TABLE'`, [schema])).rows.map((r) => r.table_name);
+    },
+    async readGroup(group) {
+      const { client, schema } = await open();
+      try {
+        return (await client.query(`SELECT collection, "group" FROM ${qt(schema, 'directus_collections')}`)).rows.map((r) => ({ collection: r.collection, group: r.group }));
+      } catch (e) {
+        throw new Error(`อ่าน directus_collections ของ source ไม่ได้ (${e.message}) ลอง --tables-from-config`);
+      }
+    },
+    async readTable(name) {
+      const { client, schema } = await open();
+      const cat = await readCatalog(client, schema, name);
+      if (!cat) return null;
+      if (!cat.pk.length) return { cat, rows: null };
+      const rows = await readRows(client, schema, cat, cat.columns.map((c) => c.name));
+      return { cat, rows: sortRowsByPk(cat.pk, rows) };
+    },
+    async close() {
+      if (!h) return;
+      await h.client.query('ROLLBACK').catch(() => {});
+      await h.client.end();
+      h = null;
+    },
+  };
+}
+
+function snapshotSource(snap) {
+  return {
+    kind: 'snapshot',
+    label: `snapshot ${snap.dir.startsWith(PKG_DIR + path.sep) ? path.relative(PKG_DIR, snap.dir) : snap.dir} (exported ${snap.manifest.exportedAt})`,
+    snap,
+    async listTables() {
+      return snap.manifest.sourceTables;
+    },
+    async readGroup() {
+      return snap.manifest.collections;
+    },
+    async readTable(name) {
+      return snap.tables.get(name) || null;
+    },
+    async close() {},
+  };
+}
+
+function snapshotDirOf(cfg, opts) {
+  return opts.snapshot || cfg.snapshotDir || DEFAULT_SNAPSHOT_DIR;
+}
+
+// list/diff/apply: snapshot เป็นค่าเริ่มต้น, --live = source สด   export ใช้ source สดเสมอ
+function openSource(cfg, opts) {
+  if (opts.live) {
+    if (opts.snapshot) fail('ใช้ --live กับ --snapshot พร้อมกันไม่ได้', 2);
+    return liveSource(cfg);
+  }
+  let snap;
+  try {
+    snap = readSnapshot(snapshotDirOf(cfg, opts));
+  } catch (e) {
+    fail(e.message, 2);
+  }
+  return snapshotSource(snap);
+}
 
 // ------------------------------------------------------------------- planning
 /**
@@ -480,24 +692,15 @@ async function checkExternalFks(client, schema, cat, prep, rows, runSet) {
 }
 
 // ------------------------------------------------------------------- commands
-async function loadSourceTables(cfg, opts) {
-  return withReadOnly('source', cfg.source, async (c, schema) => {
-    let collections = [];
-    if (!opts.fromConfig) {
-      try {
-        collections = (await c.query('SELECT collection, "group" FROM directus_collections')).rows.map((r) => ({ collection: r.collection, group: r.group }));
-      } catch (e) {
-        throw new Error(`อ่าน directus_collections ของ source ไม่ได้ (${e.message}) ลอง --tables-from-config`);
-      }
-    }
-    // directus_collections อยู่ใน schema เดียวกับ table ของ Directus (search_path ของ role อาจไม่ตรง)
-    const tables = (await c.query(`SELECT table_name FROM information_schema.tables WHERE table_schema = $1 AND table_type = 'BASE TABLE'`, [schema])).rows.map((r) => r.table_name);
-    return { collections, tables };
-  });
+function checkDistinct(cfg, source) {
+  // snapshot mode: source เป็นไฟล์ ไม่ใช่ DB จึงไม่มีทางเป็น DB เดียวกับ dest
+  if (source.kind !== 'live') return;
+  if (targetKey(cfg.source) && targetKey(cfg.source) === targetKey(cfg.dest)) fail('source กับ dest ชี้ที่ database/schema เดียวกัน ไม่ทำต่อ', 2);
 }
 
-async function resolveFromConfig(cfg, opts) {
-  const { collections, tables } = await loadSourceTables(cfg, opts);
+async function resolveFromSource(cfg, opts, source) {
+  const collections = opts.fromConfig ? [] : await source.readGroup(cfg.masterData.group);
+  const tables = await source.listTables();
   try {
     return resolveTables({ md: cfg.masterData, collections, sourceTables: tables, fromConfig: opts.fromConfig, requested: opts.tables });
   } catch (e) {
@@ -505,17 +708,17 @@ async function resolveFromConfig(cfg, opts) {
   }
 }
 
-function checkDistinct(cfg) {
-  if (targetKey(cfg.source) && targetKey(cfg.source) === targetKey(cfg.dest)) fail('source กับ dest ชี้ที่ database/schema เดียวกัน ไม่ทำต่อ', 2);
-}
-
 
 async function planOne(ctx, name) {
-  const { sc, ss, dc, ds, md, runSet, insertOnly, cats } = ctx;
-  const { srcCat, dstCat } = cats.get(name);
+  const { source, dc, ds, md, runSet, insertOnly } = ctx;
+  const st = await source.readTable(name);
+  const dstCat = await readCatalog(dc, ds, name);
+  if (!st) return { name, skip: source.kind === 'snapshot' ? 'ไม่มีใน snapshot (ถูก export ตอนนั้นไม่ได้ ดู MANIFEST.skipped หรือ export ใหม่)' : 'ไม่มี table นี้ใน source' };
+  if (st.rows === null) return { name, skip: 'source ไม่มี primary key' };
+  const srcCat = st.cat;
   const prep = prepareTable(name, srcCat, dstCat, md);
   if (prep.skip) return { name, skip: prep.skip };
-  const srcRows = await readRows(sc, ss, srcCat, prep.common);
+  const srcRows = st.rows;
   const dstRows = await readRows(dc, ds, dstCat, prep.common);
   return finishPlan({ name, srcCat, dstCat, prep, srcRows, dstRows, seq: await readSeq(dc, ds, dstCat), dc, ds, runSet, insertOnly });
 }
@@ -529,27 +732,26 @@ async function finishPlan({ name, srcCat, dstCat, prep, srcRows, dstRows, seq, d
   return { name, srcCat, dstCat, prep, srcRows, dstRows, diff, seq, stmts, problems, insertOnly };
 }
 
-async function planAll(cfg, opts, names) {
-  checkDistinct(cfg);
-  const src = await openClient('source', cfg.source, { readOnly: true });
+async function planAll(cfg, opts, names, source) {
+  checkDistinct(cfg, source);
   const dst = await openClient('dest', cfg.dest, { readOnly: true });
   try {
-    const cats = new Map();
-    for (const n of names) cats.set(n, { srcCat: await readCatalog(src.client, src.schema, n), dstCat: await readCatalog(dst.client, dst.schema, n) });
-    const fks = [...cats.values()].flatMap((c) => (c.dstCat ? c.dstCat.fks : []));
+    const fks = [];
+    for (const n of names) {
+      const c = await readCatalog(dst.client, dst.schema, n);
+      if (c) fks.push(...c.fks);
+    }
     let order;
     try {
       order = orderByFk(names, fks);
     } catch (e) {
       fail(e.message, 2);
     }
-    const ctx = { sc: src.client, ss: src.schema, dc: dst.client, ds: dst.schema, md: cfg.masterData, runSet: new Set(names), insertOnly: opts.insertOnly, cats };
+    const ctx = { source, dc: dst.client, ds: dst.schema, md: cfg.masterData, runSet: new Set(names), insertOnly: opts.insertOnly };
     const plans = [];
     for (const n of order) plans.push(await planOne(ctx, n));
     return plans;
   } finally {
-    await src.client.query('ROLLBACK').catch(() => {});
-    await src.client.end();
     await dst.client.query('ROLLBACK').catch(() => {});
     await dst.client.end();
   }
@@ -607,32 +809,98 @@ function printDetails(plans, opts) {
   }
 }
 
+// ------------------------------------------------------------------- commands
+// ครอบ source ให้ปิด connection เสมอ
+async function withSource(cfg, opts, fn, { live = false } = {}) {
+  const source = live ? liveSource(cfg) : openSource(cfg, opts);
+  try {
+    return await fn(source);
+  } finally {
+    await source.close();
+  }
+}
+
+function printSourceLabel(source) {
+  console.error(`Source: ${source.label}`);
+}
+
+// เครื่องที่ต่อ dev (source) ได้: เขียน exports/
+// แยก table ที่ export ตาม exclude (glob ได้)
+export function splitExcluded(names, exclude) {
+  return { keep: names.filter((n) => !matchAny(n, exclude)), excluded: names.filter((n) => matchAny(n, exclude)) };
+}
+
+async function cmdExport(cfg, opts) {
+  if (opts.live) fail('export อ่าน source สดเสมอ ไม่ต้องใส่ --live', 2);
+  const dir = path.resolve(PKG_DIR, snapshotDirOf(cfg, opts));
+  return withSource(cfg, opts, async (source) => {
+    let collections = [];
+    try {
+      collections = await source.readGroup(cfg.masterData.group);
+    } catch (e) {
+      if (!(cfg.masterData.tables || []).length) throw e;
+      console.error(`WARNING: ${e.message} (export เฉพาะ masterData.tables)`);
+    }
+    const sourceTables = await source.listTables();
+    // เก็บ table ใน group + include + masterData.tables  แล้วตัด table ที่อยู่ใน exclude ออก (บันทึกไว้ใน MANIFEST.skipped)
+    let names;
+    try {
+      names = resolveTables({ md: { ...cfg.masterData, exclude: [] }, collections, sourceTables, fromConfig: false, requested: [] }).names;
+    } catch (e) {
+      if (!(cfg.masterData.tables || []).length) fail(e.message, 2);
+      names = [];
+    }
+    names = [...new Set([...names, ...(cfg.masterData.tables || [])])].filter((n) => sourceTables.includes(n)).sort();
+    const { keep, excluded } = splitExcluded(names, cfg.masterData.exclude || []);
+    names = keep;
+    const tables = [];
+    const skipped = excluded.map((n) => ({ table: n, reason: 'excluded (masterData.exclude)' }));
+    for (const n of names) {
+      const t = await source.readTable(n);
+      if (!t) skipped.push({ table: n, reason: 'ไม่มี table' });
+      else if (t.rows === null) skipped.push({ table: n, reason: 'ไม่มี primary key' });
+      else tables.push({ table: n, catalog: catalogForSnapshot(t.cat), rows: t.rows });
+    }
+    const manifest = writeSnapshot(dir, { exportedAt: new Date().toISOString(), group: cfg.masterData.group, collections, sourceTables, tables, skipped });
+    console.log(`Exported to ${dir}`);
+    console.log(`  tables=${tables.length} rows=${tables.reduce((a, t) => a + t.rows.length, 0)} skipped=${skipped.length}`);
+    for (const k of skipped) console.log(`  skipped ${k.table}: ${k.reason}`);
+    console.log('Next: review `git diff exports/`, then git add + commit + push.');
+  }, { live: true });
+}
+
 async function cmdList(cfg, opts) {
-  const { names, warnings } = await resolveFromConfig(cfg, opts);
-  warnings.forEach((x) => console.error(`WARNING: ${x}`));
-  const counts = await withReadOnly('source', cfg.source, async (c, schema) => {
-    const out = {};
-    for (const n of names) out[n] = (await c.query(`SELECT count(*)::int AS n FROM ${qt(schema, n)}`)).rows[0].n;
-    return out;
+  return withSource(cfg, opts, async (source) => {
+    printSourceLabel(source);
+    const { names, warnings } = await resolveFromSource(cfg, opts, source);
+    warnings.forEach((x) => console.error(`WARNING: ${x}`));
+    const counts = {};
+    for (const n of names) {
+      const t = await source.readTable(n);
+      counts[n] = t && t.rows ? t.rows.length : null;
+    }
+    const w = Math.max(...names.map((n) => n.length), 5);
+    for (const n of names) console.log(`${n.padEnd(w)}  ${counts[n] === null ? '     -' : String(counts[n]).padStart(6)} rows${counts[n] === null ? '  (ไม่มีใน snapshot)' : ''}`);
+    console.log(`\n${names.length} tables  (${opts.fromConfig ? 'masterData.tables' : `group ${cfg.masterData.group}`}${opts.fromConfig ? '' : ` + include - exclude`})`);
   });
-  const w = Math.max(...names.map((n) => n.length), 5);
-  for (const n of names) console.log(`${n.padEnd(w)}  ${String(counts[n]).padStart(6)} rows`);
-  console.log(`\n${names.length} tables  (${opts.fromConfig ? 'masterData.tables' : `group ${cfg.masterData.group}`}${opts.fromConfig ? '' : ` + include - exclude`})`);
 }
 
 async function cmdDiff(cfg, opts) {
-  const { names, warnings } = await resolveFromConfig(cfg, opts);
-  warnings.forEach((x) => console.error(`WARNING: ${x}`));
-  const plans = await planAll(cfg, opts, names);
-  console.log('');
-  const t = printSummary(plans, opts);
-  if (opts.details) printDetails(plans, opts);
-  const probs = plans.flatMap((p) => p.problems || []);
-  if (probs.length) {
+  return withSource(cfg, opts, async (source) => {
+    printSourceLabel(source);
+    const { names, warnings } = await resolveFromSource(cfg, opts, source);
+    warnings.forEach((x) => console.error(`WARNING: ${x}`));
+    const plans = await planAll(cfg, opts, names, source);
     console.log('');
-    probs.forEach((x) => console.log(`REFUSED: ${x}`));
-  }
-  if (opts.strict && (t.ins || t.upd || t.onlyDest || probs.length)) process.exit(1);
+    const t = printSummary(plans, opts);
+    if (opts.details) printDetails(plans, opts);
+    const probs = plans.flatMap((p) => p.problems || []);
+    if (probs.length) {
+      console.log('');
+      probs.forEach((x) => console.log(`REFUSED: ${x}`));
+    }
+    if (opts.strict && (t.ins || t.upd || t.onlyDest || probs.length)) process.exitCode = 1;
+  });
 }
 
 async function confirm(msg) {
@@ -683,9 +951,14 @@ export function backupFor(plan, ds, stamp, target) {
 
 async function cmdApply(cfg, opts) {
   if (!cfg.dest || !cfg.dest.databaseUrl) fail('config.dest.databaseUrl is missing', 2);
-  const { names, warnings } = await resolveFromConfig(cfg, opts);
+  return withSource(cfg, opts, (source) => applyWithSource(cfg, opts, source));
+}
+
+async function applyWithSource(cfg, opts, source) {
+  printSourceLabel(source);
+  const { names, warnings } = await resolveFromSource(cfg, opts, source);
   warnings.forEach((x) => console.error(`WARNING: ${x}`));
-  const plans = await planAll(cfg, opts, names);
+  const plans = await planAll(cfg, opts, names, source);
   console.log('');
   const t = printSummary(plans, opts);
   const probs = plans.flatMap((p) => p.problems || []);
@@ -700,7 +973,8 @@ async function cmdApply(cfg, opts) {
   }
   if (probs.length) {
     console.log('\nStopped: nothing was executed. แก้ที่ REFUSED ก่อน');
-    process.exit(1);
+    process.exitCode = 1;
+    return;
   }
   if (!todo.length) return console.log('\nNothing to apply.');
   if (t.onlyDest) console.log(`\nหมายเหตุ: only-in-dest ${t.onlyDest} แถว ไม่ถูกลบ`);
@@ -752,14 +1026,15 @@ async function cmdApply(cfg, opts) {
 async function main() {
   const opts = parseArgs(process.argv.slice(2));
   if (!opts.cmd || opts.cmd === 'help') return usage();
-  if (!['list', 'diff', 'apply'].includes(opts.cmd)) fail(`unknown command: ${opts.cmd}`, 2);
+  if (!['export', 'list', 'diff', 'apply'].includes(opts.cmd)) fail(`unknown command: ${opts.cmd}`, 2);
   const cfg = loadConfig(opts.config);
+  if (opts.cmd === 'export') return cmdExport(cfg, opts);
   if (opts.cmd === 'list') return cmdList(cfg, opts);
   if (opts.cmd === 'diff') return cmdDiff(cfg, opts);
   return cmdApply(cfg, opts);
 }
 
-export { DEFAULTS, parseArgs, targetKey, readCatalog, readRows, readSeq, planOne, finishPlan, planAll, qi, qt, ql };
+export { DEFAULTS, parseArgs, targetKey, readCatalog, readRows, readSeq, planOne, finishPlan, planAll, qi, qt, ql, snapshotDirOf };
 
 const invokedAsCli = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (invokedAsCli) {

@@ -104,3 +104,93 @@ test('targetKey: localhost เท่ากับ 127.0.0.1 และแยก sc
   assert.equal(targetKey(a), targetKey({ databaseUrl: 'postgresql://u:p@127.0.0.1:5432/db', schema: 'public' }));
   assert.notEqual(targetKey(a), targetKey({ ...a, schema: 'other' }));
 });
+
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { sortRowsByPk, catalogForSnapshot, writeSnapshot, readSnapshot } from '../scripts/master-data-sync.mjs';
+
+const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'mds-snap-'));
+const mkCat = (table) => ({
+  table,
+  columns: [
+    { name: 'id', type: 'integer', nullable: false, hasDefault: true, generated: false, identityAlways: false },
+    { name: 'name', type: 'text', nullable: true, hasDefault: false, generated: false, identityAlways: false },
+  ],
+  pk: ['id'],
+  fks: [{ table, name: `${table}_user_created_fkey`, cols: ['user_created'], refSchema: 'bis_dev', refTable: 'directus_users', refCols: ['id'] }],
+  hasSerial: true,
+});
+
+test('sortRowsByPk: ตัวเลขเรียงตามค่า (ไม่ใช่ตัวอักษร) และ bigint ไม่เสียความละเอียด', () => {
+  const rows = [{ id: '10' }, { id: '2' }, { id: '9007199254740993' }, { id: '9007199254740992' }, { id: '-1' }];
+  assert.deepEqual(sortRowsByPk(['id'], rows).map((r) => r.id), ['-1', '2', '10', '9007199254740992', '9007199254740993']);
+  assert.deepEqual(sortRowsByPk(['a', 'b'], [{ a: 'x', b: '2' }, { a: 'x', b: '10' }, { a: 'w', b: '1' }]).map((r) => r.a + r.b), ['w1', 'x2', 'x10']);
+});
+
+test('catalogForSnapshot: ตัด schema ออก', () => {
+  const c = catalogForSnapshot(mkCat('t'));
+  assert.deepEqual(c.fks, [{ name: 't_user_created_fkey', cols: ['user_created'], refTable: 'directus_users', refCols: ['id'] }]);
+  assert.equal(c.hasSerial, true);
+});
+
+test('writeSnapshot/readSnapshot: ไป-กลับได้, ไฟล์เดิมที่ไม่อยู่ในรายการถูกลบ, เรียงแถวตาม PK', () => {
+  const dir = tmp();
+  const data = {
+    exportedAt: '2026-01-01T00:00:00.000Z',
+    group: 'Master_Data',
+    collections: [{ collection: 'b', group: 'Master_Data' }, { collection: 'a', group: null }],
+    sourceTables: ['b', 'a'],
+    tables: [
+      { table: 't', catalog: catalogForSnapshot(mkCat('t')), rows: [{ id: '10', name: 'ten' }, { id: '2', name: null }] },
+      { table: 'u', catalog: catalogForSnapshot(mkCat('u')), rows: [] },
+    ],
+    skipped: [],
+  };
+  const m = writeSnapshot(dir, data);
+  assert.deepEqual(Object.keys(m.tables), ['t', 'u']);
+  assert.deepEqual(m.collections.map((c) => c.collection), ['a', 'b']);
+  const txt = fs.readFileSync(path.join(dir, 'tables', 't.json'), 'utf8');
+  assert.ok(txt.indexOf('"id":"2"') < txt.indexOf('"id":"10"'));
+  const snap = readSnapshot(dir);
+  assert.deepEqual(snap.tables.get('t').rows.map((r) => r.id), ['2', '10']);
+  assert.deepEqual(snap.tables.get('t').cat.pk, ['id']);
+  assert.deepEqual(snap.tables.get('u').rows, []);
+  // export ใหม่ที่ไม่มี u แล้ว -> ไฟล์ u.json ถูกลบ
+  writeSnapshot(dir, { ...data, tables: [data.tables[0]] });
+  assert.ok(!fs.existsSync(path.join(dir, 'tables', 'u.json')));
+});
+
+test('readSnapshot: ไม่มี / format ผิด / ไฟล์หาย / จำนวนแถวไม่ตรง = error ที่บอกให้ export', () => {
+  assert.throws(() => readSnapshot(path.join(tmp(), 'none')), /ไม่พบ snapshot.*export/s);
+  const dir = tmp();
+  const data = { exportedAt: 'x', group: 'g', collections: [], sourceTables: [], tables: [{ table: 't', catalog: catalogForSnapshot(mkCat('t')), rows: [{ id: '1', name: 'a' }] }], skipped: [] };
+  writeSnapshot(dir, data);
+  const mf = path.join(dir, 'MANIFEST.json');
+  const m = JSON.parse(fs.readFileSync(mf, 'utf8'));
+  fs.writeFileSync(mf, JSON.stringify({ ...m, format: 99 }));
+  assert.throws(() => readSnapshot(dir), /format ไม่ตรง/);
+  fs.writeFileSync(mf, JSON.stringify(m));
+  const tf = path.join(dir, 'tables', 't.json');
+  const body = fs.readFileSync(tf, 'utf8');
+  fs.rmSync(tf);
+  assert.throws(() => readSnapshot(dir), /snapshot ไม่ครบ/);
+  fs.writeFileSync(tf, body.replace(/\{\"id\":\"1\".*\},?\n/, ''));
+  assert.throws(() => readSnapshot(dir), /ไม่ตรงกัน/);
+});
+
+import { splitExcluded } from '../scripts/master-data-sync.mjs';
+
+test('splitExcluded: export ไม่เก็บ table ที่อยู่ใน exclude (glob ได้)', () => {
+  assert.deepEqual(splitExcluded(['a', 'settings', 'tab_x'], ['settings', 'tab_*']), { keep: ['a'], excluded: ['settings', 'tab_x'] });
+  assert.deepEqual(splitExcluded(['a'], []), { keep: ['a'], excluded: [] });
+});
+
+test('writeSnapshot: excluded ถูกบันทึกใน MANIFEST.skipped และไม่มีไฟล์ table', () => {
+  const dir = tmp();
+  writeSnapshot(dir, { exportedAt: 'x', group: 'g', collections: [], sourceTables: ['settings', 't'], tables: [{ table: 't', catalog: catalogForSnapshot(mkCat('t')), rows: [] }], skipped: [{ table: 'settings', reason: 'excluded (masterData.exclude)' }] });
+  const m = JSON.parse(fs.readFileSync(path.join(dir, 'MANIFEST.json'), 'utf8'));
+  assert.deepEqual(m.skipped, [{ table: 'settings', reason: 'excluded (masterData.exclude)' }]);
+  assert.deepEqual(Object.keys(m.tables), ['t']);
+  assert.ok(!fs.existsSync(path.join(dir, 'tables', 'settings.json')));
+});
