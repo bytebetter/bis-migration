@@ -16,7 +16,7 @@
   {"table":"certificate_reason","columns":["id","value","label","type"]},
   {"table":"chat_message","columns":["id","user_created","date_created","user_updated","date_updated","message","room_id"]},
   {"table":"chat_room","columns":["id","user_created","date_created","user_updated","date_updated"]},
-  {"table":"coordinate","columns":["id","user_created","date_created","user_updated","date_updated","exam","appointment","status","data_tag","doctor","doctor_work","case_tag","finance_work","reason","detail","location","case_owner_staff","case_owner_doctor"]},
+  {"table":"coordinate","columns":["id","user_created","date_created","user_updated","date_updated","exam","appointment","status","data_tag","doctor","doctor_work","case_tag","finance_work","reason","detail","location","case_owner_staff","case_owner_doctor","no_charge"]},
   {"table":"daily_note","columns":["id","date","note"]},
   {"table":"doctor_work","columns":["id","user_created","date_created","user_updated","date_updated","appointment","status","doctor","exam","doctor_change","nurse_work"]},
   {"table":"doctorletter","columns":["id","user_created","date_created","user_updated","date_updated","doctor_letter_id","letter_year","letter_date","doctor_name","comment","comment_des","doctor_name_2","language","exam","old_exam_id","old_pid","patient"]},
