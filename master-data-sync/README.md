@@ -116,7 +116,7 @@ cp master-data.config.example.json master-data.config.json
 |------|----------|
 | 0 | ปกติ |
 | 1 | `diff --strict` เจอความต่าง, `REFUSED`, หรือ error ระหว่างทำงาน |
-| 2 | config / argument ผิด, source กับ dest เป็น DB เดียวกัน |
+| 2 | config / argument ผิด, source กับ dest เป็น DB เดียวกัน (`--live`), ไม่พบ snapshot หรือ snapshot format ไม่ตรง |
 
 ## ทดสอบ
 
