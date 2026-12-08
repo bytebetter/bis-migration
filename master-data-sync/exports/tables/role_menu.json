@@ -1,0 +1,59 @@
+{
+  "table": "role_menu",
+  "catalog": {
+    "columns": [
+      {"name":"id","type":"integer","nullable":false,"hasDefault":true,"generated":false,"identityAlways":false},
+      {"name":"link","type":"text","nullable":true,"hasDefault":false,"generated":false,"identityAlways":false},
+      {"name":"role_name","type":"character varying","nullable":true,"hasDefault":true,"generated":false,"identityAlways":false},
+      {"name":"menu_type","type":"character varying","nullable":true,"hasDefault":true,"generated":false,"identityAlways":false},
+      {"name":"parent","type":"integer","nullable":true,"hasDefault":false,"generated":false,"identityAlways":false},
+      {"name":"menu_detail","type":"character varying","nullable":true,"hasDefault":true,"generated":false,"identityAlways":false},
+      {"name":"notificaton","type":"integer","nullable":true,"hasDefault":true,"generated":false,"identityAlways":false},
+      {"name":"menu_order","type":"integer","nullable":true,"hasDefault":false,"generated":false,"identityAlways":false},
+      {"name":"menu_icon_name","type":"character varying","nullable":true,"hasDefault":true,"generated":false,"identityAlways":false},
+      {"name":"department","type":"character varying","nullable":true,"hasDefault":false,"generated":false,"identityAlways":false}
+    ],
+    "pk": ["id"],
+    "fks": [
+      {"name":"role_menu_parent_foreign","cols":["parent"],"refTable":"role_menu","refCols":["id"]}
+    ],
+    "hasSerial": true
+  },
+  "rows": [
+    {"department":"front","id":"1","link":"front","menu_detail":null,"menu_icon_name":"CalendarCheckIcon","menu_order":"2","menu_type":"main","notificaton":"0","parent":null,"role_name":"เจ้าหน้าที่รับผู้มาตรวจ"},
+    {"department":null,"id":"2","link":"office","menu_detail":null,"menu_icon_name":null,"menu_order":null,"menu_type":"main","notificaton":"0","parent":null,"role_name":"ผู้จัดการศูนย์"},
+    {"department":"nurse","id":"3","link":"nurse","menu_detail":null,"menu_icon_name":"BriefcaseMedical","menu_order":null,"menu_type":"main","notificaton":"0","parent":null,"role_name":"หัตการประจำวัน"},
+    {"department":null,"id":"4","link":"home","menu_detail":"หน้าแรก","menu_icon_name":"Warehouse","menu_order":"10","menu_type":"sidebar","notificaton":"0","parent":null,"role_name":null},
+    {"department":null,"id":"5","link":"#","menu_detail":"รายงาน","menu_icon_name":"PieChart","menu_order":"20","menu_type":"sidebar","notificaton":"0","parent":null,"role_name":null},
+    {"department":null,"id":"6","link":"home/message","menu_detail":"ข้อความแชท","menu_icon_name":"MessagesSquare","menu_order":"30","menu_type":"sidebar","notificaton":null,"parent":null,"role_name":null},
+    {"department":null,"id":"8","link":"home/manage_files","menu_detail":"จัดการไฟล์เอกสาร","menu_icon_name":"FileText","menu_order":"40","menu_type":"sidebar","notificaton":"0","parent":null,"role_name":null},
+    {"department":null,"id":"9","link":"#","menu_detail":"ผู้ใช้งาน","menu_icon_name":"UsersRound","menu_order":"50","menu_type":"sidebar","notificaton":"0","parent":null,"role_name":null},
+    {"department":"front","id":"10","link":"home/report","menu_detail":null,"menu_icon_name":"ListOrdered","menu_order":"100","menu_type":"main","notificaton":null,"parent":"5","role_name":"รายงานนัดหมาย"},
+    {"department":null,"id":"12","link":"#","menu_detail":"นัดหมาย","menu_icon_name":null,"menu_order":"1","menu_type":"sidebar","notificaton":"8","parent":"9","role_name":null},
+    {"department":"front","id":"15","link":"queue","menu_detail":null,"menu_icon_name":"ListOrdered","menu_order":"1","menu_type":"main","notificaton":"0","parent":null,"role_name":"เจ้าหน้าที่รับคิว"},
+    {"department":"tech","id":"16","link":"tech","menu_detail":null,"menu_icon_name":"MessagesSquare","menu_order":null,"menu_type":"main","notificaton":"0","parent":null,"role_name":"งานสัมภาษณ์ผู้มาตรวจ"},
+    {"department":"tech","id":"17","link":"tech/mam","menu_detail":null,"menu_icon_name":"Radiation","menu_order":null,"menu_type":"main","notificaton":"0","parent":null,"role_name":"เจ้าหน้าที่ห้อง Mammogram"},
+    {"department":"doctor","id":"18","link":"doctor","menu_detail":null,"menu_icon_name":"Stethoscope","menu_order":null,"menu_type":"main","notificaton":"0","parent":null,"role_name":"ตรวจประจำวัน"},
+    {"department":"finance","id":"19","link":"finance","menu_detail":null,"menu_icon_name":"HandCoins","menu_order":null,"menu_type":"main","notificaton":"0","parent":null,"role_name":"เจ้าหน้าที่การเงิน"},
+    {"department":"front","id":"20","link":"front/F14","menu_detail":null,"menu_icon_name":"CalendarCheckIcon","menu_order":null,"menu_type":"main","notificaton":"0","parent":null,"role_name":"เจ้าหน้าที่ F14"},
+    {"department":"us","id":"21","link":"us","menu_detail":null,"menu_icon_name":"Monitor","menu_order":null,"menu_type":"main","notificaton":"0","parent":null,"role_name":"เจ้าหน้าที่ Ultrasound (Center)"},
+    {"department":"finance","id":"22","link":"center_income","menu_detail":null,"menu_icon_name":"BookOpenCheck","menu_order":null,"menu_type":"main","notificaton":"0","parent":null,"role_name":"เจ้าหน้าที่รับบริจาค"},
+    {"department":"us","id":"23","link":"us/bed","menu_detail":null,"menu_icon_name":"Wifi","menu_order":null,"menu_type":"main","notificaton":"0","parent":null,"role_name":"เจ้าหน้าที่ Ultrasound (ห้องตรวจ)"},
+    {"department":"us","id":"24","link":"recommend_bx","menu_detail":null,"menu_icon_name":"BookMarked","menu_order":null,"menu_type":"main","notificaton":"0","parent":null,"role_name":"บันทึกแนะนำ Bx"},
+    {"department":null,"id":"25","link":"dev","menu_detail":"Dev","menu_icon_name":"BugPlay","menu_order":null,"menu_type":"main","notificaton":"0","parent":"5","role_name":"Developer"},
+    {"department":null,"id":"26","link":"home/report_appointment/absent_appointment","menu_detail":"รายงานผู้มาตรวจไม่มาตามนัด","menu_icon_name":null,"menu_order":"3","menu_type":"sidebar","notificaton":"0","parent":"5","role_name":null},
+    {"department":null,"id":"27","link":"home/report_appointment/raw","menu_detail":"รายงานนัดหมาย","menu_icon_name":null,"menu_order":"0","menu_type":"sidebar","notificaton":"0","parent":"5","role_name":null},
+    {"department":null,"id":"28","link":"home/report_appointment/request_appointment","menu_detail":"รายงานผู้มาติดต่อขอวันนัดหมาย","menu_icon_name":null,"menu_order":"4","menu_type":"sidebar","notificaton":"0","parent":"5","role_name":null},
+    {"department":null,"id":"29","link":"home/report_appointment/summary_appointment","menu_detail":"รายงานสรุปยอดผู้มาตรวจ","menu_icon_name":null,"menu_order":"5","menu_type":"sidebar","notificaton":"0","parent":"5","role_name":null},
+    {"department":"doctor","id":"31","link":"bx","menu_detail":null,"menu_icon_name":"ClipboardPlus","menu_order":null,"menu_type":"main","notificaton":"0","parent":null,"role_name":"ลงรายละเอียดก่อนเจาะ"},
+    {"department":"nurse","id":"33","link":"lab","menu_detail":null,"menu_icon_name":"Microscope","menu_order":null,"menu_type":"main","notificaton":"0","parent":null,"role_name":"ส่งตรวจชิ้นเนื้อ"},
+    {"department":null,"id":"34","link":"home/report_appointment/insert_appointment","menu_detail":"รายงานนัดแทรก","menu_icon_name":null,"menu_order":"6","menu_type":"sidebar","notificaton":"0","parent":"5","role_name":null},
+    {"department":"nurse","id":"35","link":"editer","menu_detail":"ค้นหานัดหมายทำหัตถการ","menu_icon_name":"ListOrdered","menu_order":null,"menu_type":"main","notificaton":"0","parent":null,"role_name":"ค้นหานัดหมายทำหัตถการ"},
+    {"department":null,"id":"36","link":"patient-info","menu_detail":"ค้นหาคนไข้","menu_icon_name":"UserRoundSearch","menu_order":"11","menu_type":"sidebar","notificaton":"0","parent":null,"role_name":null},
+    {"department":null,"id":"37","link":"pacs-sync-history","menu_detail":"PACs Sync History","menu_icon_name":"FileText","menu_order":"12","menu_type":"sidebar","notificaton":"0","parent":null,"role_name":null},
+    {"department":"tech","id":"38","link":"tech/report","menu_detail":null,"menu_icon_name":"ClipboardMinus","menu_order":null,"menu_type":"main","notificaton":"0","parent":null,"role_name":"รายงานการปฏิบัติงาน"},
+    {"department":"front","id":"39","link":"home/report_appointment/cancel_examination","menu_detail":"รายงานการยกเลิกการตรวจ","menu_icon_name":null,"menu_order":"7","menu_type":"sidebar","notificaton":"0","parent":"5","role_name":null},
+    {"department":"finance","id":"40","link":"finance/report","menu_detail":null,"menu_icon_name":"FileSliders","menu_order":null,"menu_type":"main","notificaton":"0","parent":null,"role_name":"รายงานการเงิน"},
+    {"department":"nurse","id":"41","link":"nurse/report","menu_detail":null,"menu_icon_name":"ClipboardMinus","menu_order":null,"menu_type":"main","notificaton":"0","parent":null,"role_name":"รายงานหัตถการ"}
+  ]
+}

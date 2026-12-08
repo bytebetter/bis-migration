@@ -1,0 +1,21 @@
+{
+  "table": "nurse_work_statuses",
+  "catalog": {
+    "columns": [
+      {"name":"id","type":"integer","nullable":false,"hasDefault":true,"generated":false,"identityAlways":false},
+      {"name":"user_created","type":"uuid","nullable":true,"hasDefault":false,"generated":false,"identityAlways":false},
+      {"name":"date_created","type":"timestamp with time zone","nullable":true,"hasDefault":false,"generated":false,"identityAlways":false},
+      {"name":"user_updated","type":"uuid","nullable":true,"hasDefault":false,"generated":false,"identityAlways":false},
+      {"name":"date_updated","type":"timestamp with time zone","nullable":true,"hasDefault":false,"generated":false,"identityAlways":false},
+      {"name":"description","type":"text","nullable":true,"hasDefault":false,"generated":false,"identityAlways":false},
+      {"name":"status_value","type":"character varying","nullable":true,"hasDefault":false,"generated":false,"identityAlways":false}
+    ],
+    "pk": ["id"],
+    "fks": [
+      {"name":"nurse_work_statuses_user_created_foreign","cols":["user_created"],"refTable":"directus_users","refCols":["id"]},
+      {"name":"nurse_work_statuses_user_updated_foreign","cols":["user_updated"],"refTable":"directus_users","refCols":["id"]}
+    ],
+    "hasSerial": true
+  },
+  "rows": []
+}

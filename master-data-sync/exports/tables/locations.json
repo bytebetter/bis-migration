@@ -1,0 +1,26 @@
+{
+  "table": "locations",
+  "catalog": {
+    "columns": [
+      {"name":"id","type":"integer","nullable":false,"hasDefault":true,"generated":false,"identityAlways":false},
+      {"name":"user_created","type":"uuid","nullable":true,"hasDefault":false,"generated":false,"identityAlways":false},
+      {"name":"date_created","type":"timestamp with time zone","nullable":true,"hasDefault":false,"generated":false,"identityAlways":false},
+      {"name":"user_updated","type":"uuid","nullable":true,"hasDefault":false,"generated":false,"identityAlways":false},
+      {"name":"date_updated","type":"timestamp with time zone","nullable":true,"hasDefault":false,"generated":false,"identityAlways":false},
+      {"name":"name","type":"character varying","nullable":false,"hasDefault":true,"generated":false,"identityAlways":false},
+      {"name":"label","type":"character varying","nullable":true,"hasDefault":false,"generated":false,"identityAlways":false},
+      {"name":"name_en","type":"character varying","nullable":true,"hasDefault":false,"generated":false,"identityAlways":false}
+    ],
+    "pk": ["id"],
+    "fks": [
+      {"name":"locations_user_created_foreign","cols":["user_created"],"refTable":"directus_users","refCols":["id"]},
+      {"name":"locations_user_updated_foreign","cols":["user_updated"],"refTable":"directus_users","refCols":["id"]}
+    ],
+    "hasSerial": true
+  },
+  "rows": [
+    {"date_created":"2025-07-08 08:08:33.684+00","date_updated":"2026-09-17 02:35:55.003+00","id":"1","label":"TYR","name":"ศูนย์ถันยรักษ์ โรงพยาบาลศิริราช","name_en":"Thanyarak Breast Center, Siriraj Hospital","user_created":"f0e0b60d-69de-45ef-aab0-14da792a6145","user_updated":"1e17db93-0c66-4588-8a4a-f6e801d49ec2"},
+    {"date_created":"2025-07-08 08:08:39.673+00","date_updated":"2025-07-08 08:18:51.179+00","id":"2","label":"MOBILE","name":"หน่วยตรวจเคลื่อนที่","name_en":null,"user_created":"f0e0b60d-69de-45ef-aab0-14da792a6145","user_updated":"f0e0b60d-69de-45ef-aab0-14da792a6145"},
+    {"date_created":"2025-07-08 08:08:42.77+00","date_updated":"2025-08-29 06:38:59.848+00","id":"3","label":"ICS","name":"ศูนย์ถันยรักษ์ โครงการ SIRIRAJ H SOLUTIONS","name_en":"Thanyarak Breast Center, SIRIRAJ H SOLUTIONS.","user_created":"f0e0b60d-69de-45ef-aab0-14da792a6145","user_updated":"f0e0b60d-69de-45ef-aab0-14da792a6145"}
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "table": "lab_cost",
+  "catalog": {
+    "columns": [
+      {"name":"id","type":"integer","nullable":false,"hasDefault":true,"generated":false,"identityAlways":false},
+      {"name":"lab_name","type":"character varying","nullable":true,"hasDefault":false,"generated":false,"identityAlways":false},
+      {"name":"after_official_hours","type":"numeric","nullable":true,"hasDefault":false,"generated":false,"identityAlways":false},
+      {"name":"official_hours","type":"numeric","nullable":true,"hasDefault":false,"generated":false,"identityAlways":false},
+      {"name":"lab_cost","type":"numeric","nullable":true,"hasDefault":false,"generated":false,"identityAlways":false},
+      {"name":"doctor_fee","type":"numeric","nullable":true,"hasDefault":false,"generated":false,"identityAlways":false},
+      {"name":"df_cap","type":"boolean","nullable":true,"hasDefault":false,"generated":false,"identityAlways":false}
+    ],
+    "pk": ["id"],
+    "fks": [],
+    "hasSerial": true
+  },
+  "rows": [
+    {"after_official_hours":null,"df_cap":"true","doctor_fee":"961.00000","id":"1","lab_cost":"2000.00000","lab_name":"Pathology","official_hours":"800.00000"},
+    {"after_official_hours":null,"df_cap":"false","doctor_fee":"633.00000","id":"2","lab_cost":"1620.00000","lab_name":"Cytology","official_hours":"1120.00000"},
+    {"after_official_hours":"415.00000","df_cap":"false","doctor_fee":"95.00000","id":"3","lab_cost":"890.00000","lab_name":"ER","official_hours":"320.00000"},
+    {"after_official_hours":"425.00000","df_cap":"false","doctor_fee":"95.00000","id":"4","lab_cost":"900.00000","lab_name":"PR","official_hours":"330.00000"},
+    {"after_official_hours":"485.00000","df_cap":"false","doctor_fee":"95.00000","id":"5","lab_cost":"1130.00000","lab_name":"HER2","official_hours":"390.00000"},
+    {"after_official_hours":"415.00000","df_cap":"false","doctor_fee":"95.00000","id":"6","lab_cost":"3630.00000","lab_name":"Ki-67","official_hours":"320.00000"}
+  ]
+}
