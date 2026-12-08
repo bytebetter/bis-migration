@@ -1,0 +1,5 @@
+# Secrets (copy from master-data.config.example.json)
+master-data.config.json
+
+# Backups of dest rows written by apply
+/backups/
