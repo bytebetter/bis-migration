@@ -393,15 +393,15 @@ export function catalogForSnapshot(cat) {
 }
 
 function formatTableFile(entry) {
-  const cols = entry.catalog.columns.map((c) => `    ${JSON.stringify(c)}`).join(',\n');
-  const fks = entry.catalog.fks.map((f) => `    ${JSON.stringify(f)}`).join(',\n');
+  const cols = entry.catalog.columns.map((c) => `      ${JSON.stringify(c)}`).join(',\n');
+  const fks = entry.catalog.fks.map((f) => `      ${JSON.stringify(f)}`).join(',\n');
   const rows = entry.rows.map((r) => `    ${JSON.stringify(sortObjKeys(r))}`).join(',\n');
   return `{
   "table": ${JSON.stringify(entry.table)},
   "catalog": {
-    "columns": [${cols ? `\n${cols}\n  ` : ''}],
+    "columns": [${cols ? `\n${cols}\n    ` : ''}],
     "pk": ${JSON.stringify(entry.catalog.pk)},
-    "fks": [${fks ? `\n${fks}\n  ` : ''}],
+    "fks": [${fks ? `\n${fks}\n    ` : ''}],
     "hasSerial": ${entry.catalog.hasSerial ? 'true' : 'false'}
   },
   "rows": [${rows ? `\n${rows}\n  ` : ''}]
@@ -417,18 +417,24 @@ export function writeSnapshot(dir, data) {
   const keep = new Set(data.tables.map((t) => `${t.table}.json`));
   for (const f of fs.readdirSync(tablesDir)) if (f.endsWith('.json') && !keep.has(f)) fs.rmSync(path.join(tablesDir, f));
   for (const t of data.tables) fs.writeFileSync(path.join(tablesDir, `${t.table}.json`), formatTableFile({ ...t, rows: sortRowsByPk(t.catalog.pk, t.rows) }));
-  const manifest = {
-    tool: 'master-data-sync',
-    format: SNAPSHOT_FORMAT,
-    exportedAt: data.exportedAt,
-    group: data.group,
-    collections: [...data.collections].sort((a, b) => cmpStr(a.collection, b.collection)).map((c) => ({ collection: c.collection, group: c.group ?? null })),
-    sourceTables: [...data.sourceTables].sort(cmpStr),
-    tables: Object.fromEntries([...data.tables].sort((a, b) => cmpStr(a.table, b.table)).map((t) => [t.table, { file: snapTableFile(t.table), rows: t.rows.length }])),
-    skipped: [...data.skipped].sort((a, b) => cmpStr(a.table, b.table)),
-  };
-  fs.writeFileSync(path.join(dir, 'MANIFEST.json'), JSON.stringify(manifest, null, 2) + '\n');
-  return manifest;
+  const collections = [...data.collections].sort((a, b) => cmpStr(a.collection, b.collection)).map((c) => `    ${JSON.stringify({ collection: c.collection, group: c.group ?? null })}`);
+  const tables = [...data.tables].sort((a, b) => cmpStr(a.table, b.table));
+  const skipped = [...data.skipped].sort((a, b) => cmpStr(a.table, b.table)).map((k) => `    ${JSON.stringify(k)}`);
+  const arr = (items, indent) => (items.length ? `[\n${items.join(',\n')}\n${indent}]` : '[]');
+  const obj = (items) => (items.length ? `{\n${items.join(',\n')}\n  }` : '{}');
+  const manifestText = `{
+  "tool": "master-data-sync",
+  "format": ${SNAPSHOT_FORMAT},
+  "exportedAt": ${JSON.stringify(data.exportedAt)},
+  "group": ${JSON.stringify(data.group)},
+  "collections": ${arr(collections, '  ')},
+  "sourceTables": ${JSON.stringify([...data.sourceTables].sort(cmpStr))},
+  "tables": ${obj(tables.map((t) => `    ${JSON.stringify(t.table)}: ${JSON.stringify({ file: snapTableFile(t.table), rows: t.rows.length })}`))},
+  "skipped": ${arr(skipped, '  ')}
+}
+`;
+  fs.writeFileSync(path.join(dir, 'MANIFEST.json'), manifestText);
+  return JSON.parse(manifestText);
 }
 
 function readJsonFile(f, what) {
