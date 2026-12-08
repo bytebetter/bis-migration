@@ -1428,7 +1428,7 @@
   {
     "collection": "appointment",
     "field": "source_coordinate",
-    "hidden": true,
+    "hidden": false,
     "interface": "select-dropdown-m2o",
     "readonly": false,
     "required": false,
@@ -18840,6 +18840,14 @@
         {
           "text": "สร้าง ID ผู้ป่วยใหม่",
           "value": "สร้าง ID ผู้ป่วยใหม่"
+        },
+        {
+          "text": "ถ่ายเพิ่ม",
+          "value": "ถ่ายเพิ่ม"
+        },
+        {
+          "text": "ถ่าย Specimens",
+          "value": "ถ่าย Specimens"
         }
       ]
     },

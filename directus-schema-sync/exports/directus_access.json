@@ -2,6 +2,7 @@
   {"policy":"$t:public_label"},
   {"policy":"API-Pacs-Sync","role":"Administrator"},
   {"policy":"Administrator","role":"Administrator"},
+  {"policy":"Office General","role":"Administrator"},
   {"policy":"Data Deletion Officer","role":"Data Deletion Officer"},
   {"policy":"Office General","role":"Data Deletion Officer"},
   {"policy":"Doctor Secretary (Case Server)","role":"Doctor Secretary (Case Server)"},
