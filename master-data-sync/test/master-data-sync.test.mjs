@@ -178,3 +178,19 @@ test('readSnapshot: ไม่มี / format ผิด / ไฟล์หาย /
   fs.writeFileSync(tf, body.replace(/\{\"id\":\"1\".*\},?\n/, ''));
   assert.throws(() => readSnapshot(dir), /ไม่ตรงกัน/);
 });
+
+import { splitExcluded } from '../scripts/master-data-sync.mjs';
+
+test('splitExcluded: export ไม่เก็บ table ที่อยู่ใน exclude (glob ได้)', () => {
+  assert.deepEqual(splitExcluded(['a', 'settings', 'tab_x'], ['settings', 'tab_*']), { keep: ['a'], excluded: ['settings', 'tab_x'] });
+  assert.deepEqual(splitExcluded(['a'], []), { keep: ['a'], excluded: [] });
+});
+
+test('writeSnapshot: excluded ถูกบันทึกใน MANIFEST.skipped และไม่มีไฟล์ table', () => {
+  const dir = tmp();
+  writeSnapshot(dir, { exportedAt: 'x', group: 'g', collections: [], sourceTables: ['settings', 't'], tables: [{ table: 't', catalog: catalogForSnapshot(mkCat('t')), rows: [] }], skipped: [{ table: 'settings', reason: 'excluded (masterData.exclude)' }] });
+  const m = JSON.parse(fs.readFileSync(path.join(dir, 'MANIFEST.json'), 'utf8'));
+  assert.deepEqual(m.skipped, [{ table: 'settings', reason: 'excluded (masterData.exclude)' }]);
+  assert.deepEqual(Object.keys(m.tables), ['t']);
+  assert.ok(!fs.existsSync(path.join(dir, 'tables', 'settings.json')));
+});

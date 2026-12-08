@@ -29,13 +29,14 @@ git pull
 
 - `list` / `diff` / `apply` ใช้ snapshot เป็นค่าเริ่มต้น ถ้าเครื่องต่อ dev ได้และอยากอ่าน source สด ใส่ `--live` (พฤติกรรมเดิม) ใช้ `--snapshot DIR` ถ้า snapshot อยู่ที่อื่น
 - snapshot ไม่มี หรือ format ไม่ตรง จะ error บอกให้ `export`
-- ข้อมูล master data จะอยู่ใน git (repo เป็น private) รวม table ที่ `exclude` ไว้ เช่น `settings` เพราะ export เก็บทุก table ใน group + include + `masterData.tables` ไว้ก่อน แล้วค่อยตัดตอน `list` / `diff` / `apply`
+- ข้อมูล master data จะอยู่ใน git (repo เป็น private)
+- `export` ไม่เก็บ table ที่อยู่ใน `exclude` ของ config (เช่น `settings`) แต่บันทึกชื่อไว้ใน `MANIFEST.json` ช่อง `skipped` พร้อมเหตุผล `excluded (masterData.exclude)` ถ้าภายหลังเอาออกจาก `exclude` ต้อง `export` ใหม่ ไม่งั้นจะขึ้น `SKIPPED: ไม่มีใน snapshot`
 
 ### ไฟล์ใน exports/
 
 | ไฟล์ | เนื้อหา |
 |------|---------|
-| `MANIFEST.json` | เวลา export, group, `directus_collections` (collection + group ใช้หา table ของ Master_Data), รายชื่อ table ทั้งหมดใน source, table ที่ export พร้อมจำนวนแถว, table ที่ข้าม |
+| `MANIFEST.json` | เวลา export, group, `directus_collections` (collection + group ใช้หา table ของ Master_Data), รายชื่อ table ทั้งหมดใน source, table ที่ export พร้อมจำนวนแถว, table ที่ข้าม (`skipped`: ไม่มี PK หรือถูก `exclude`) |
 | `tables/<table>.json` | `catalog` (column + type, PK, FK ไม่มีชื่อ schema, มี serial sequence หรือไม่) และ `rows` หนึ่งแถวต่อบรรทัด เรียงตาม PK ค่าทุกค่าเป็นข้อความแบบที่ Postgres แปลงเป็น text (เวลาเป็น UTC) |
 
 ไม่มี connection string หรือรหัสผ่านในไฟล์ และไม่มีชื่อ schema จึงใช้ข้าม `bis_dev` → `public` ได้

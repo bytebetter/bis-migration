@@ -825,6 +825,11 @@ function printSourceLabel(source) {
 }
 
 // เครื่องที่ต่อ dev (source) ได้: เขียน exports/
+// แยก table ที่ export ตาม exclude (glob ได้)
+export function splitExcluded(names, exclude) {
+  return { keep: names.filter((n) => !matchAny(n, exclude)), excluded: names.filter((n) => matchAny(n, exclude)) };
+}
+
 async function cmdExport(cfg, opts) {
   if (opts.live) fail('export อ่าน source สดเสมอ ไม่ต้องใส่ --live', 2);
   const dir = path.resolve(PKG_DIR, snapshotDirOf(cfg, opts));
@@ -837,7 +842,7 @@ async function cmdExport(cfg, opts) {
       console.error(`WARNING: ${e.message} (export เฉพาะ masterData.tables)`);
     }
     const sourceTables = await source.listTables();
-    // เก็บทุก table ใน group + include + masterData.tables (ยังไม่ตัด exclude)  ฝั่ง prod ใช้ config ของตัวเองตัด/เลือกได้
+    // เก็บ table ใน group + include + masterData.tables  แล้วตัด table ที่อยู่ใน exclude ออก (บันทึกไว้ใน MANIFEST.skipped)
     let names;
     try {
       names = resolveTables({ md: { ...cfg.masterData, exclude: [] }, collections, sourceTables, fromConfig: false, requested: [] }).names;
@@ -846,8 +851,10 @@ async function cmdExport(cfg, opts) {
       names = [];
     }
     names = [...new Set([...names, ...(cfg.masterData.tables || [])])].filter((n) => sourceTables.includes(n)).sort();
+    const { keep, excluded } = splitExcluded(names, cfg.masterData.exclude || []);
+    names = keep;
     const tables = [];
-    const skipped = [];
+    const skipped = excluded.map((n) => ({ table: n, reason: 'excluded (masterData.exclude)' }));
     for (const n of names) {
       const t = await source.readTable(n);
       if (!t) skipped.push({ table: n, reason: 'ไม่มี table' });
