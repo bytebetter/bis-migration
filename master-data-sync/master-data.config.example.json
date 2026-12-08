@@ -7,6 +7,7 @@
     "databaseUrl": "postgresql://bis:YOUR_PASSWORD@127.0.0.1:5432/bisinfo",
     "schema": "public"
   },
+  "snapshotDir": "exports",
   "masterData": {
     "group": "Master_Data",
     "include": [

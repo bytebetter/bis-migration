@@ -6,7 +6,43 @@ sync **ข้อมูล (row)** ของตารางกลุ่ม master
 - `apply` พิมพ์ SQL ให้ดูก่อนเสมอ (dry-run) จะเขียนก็ต่อเมื่อใส่ `--approve` หรือพิมพ์ `yes` และเขียนเฉพาะ dest
 - เพิ่มแถวที่ยังไม่มี (insert) และแก้แถวที่ค่าต่าง (update) **ไม่ลบ** แถวที่มีแค่ใน dest (แค่รายงานเป็น only-in-dest)
 
-## Quick start
+## ใช้สองเครื่อง (prod เข้า dev ไม่ได้)
+
+prod อยู่ใน private network ต้อง remote เข้าไปรัน และต่อ dev ไม่ได้ จึงส่งข้อมูล dev ผ่าน snapshot ใน git แบบเดียวกับ `directus-schema-sync`
+
+1. เครื่องที่ต่อ **dev (source)** ได้ → `export` → ตรวจ `git diff exports/` → commit + push
+2. เครื่อง **prod (dest)** → `git pull` → `list` / `diff` / `apply` อ่าน source จาก snapshot ต่อแค่ dest
+
+```bash
+# เครื่องที่ต่อ dev ได้ (config ต้องมี source.*)
+./scripts/sync.sh export
+git diff master-data-sync/exports/
+git add master-data-sync/exports/ && git commit -m "chore: export master data" && git push
+
+# เครื่อง prod (config ต้องมี dest.*  ไม่ต้องมี source.*)
+git pull
+./scripts/sync.sh list
+./scripts/sync.sh diff --details
+./scripts/sync.sh apply                  # dry-run: พิมพ์ SQL
+./scripts/sync.sh apply --approve        # รันจริง
+```
+
+- `list` / `diff` / `apply` ใช้ snapshot เป็นค่าเริ่มต้น ถ้าเครื่องต่อ dev ได้และอยากอ่าน source สด ใส่ `--live` (พฤติกรรมเดิม) ใช้ `--snapshot DIR` ถ้า snapshot อยู่ที่อื่น
+- snapshot ไม่มี หรือ format ไม่ตรง จะ error บอกให้ `export`
+- ข้อมูล master data จะอยู่ใน git (repo เป็น private) รวม table ที่ `exclude` ไว้ เช่น `settings` เพราะ export เก็บทุก table ใน group + include + `masterData.tables` ไว้ก่อน แล้วค่อยตัดตอน `list` / `diff` / `apply`
+
+### ไฟล์ใน exports/
+
+| ไฟล์ | เนื้อหา |
+|------|---------|
+| `MANIFEST.json` | เวลา export, group, `directus_collections` (collection + group ใช้หา table ของ Master_Data), รายชื่อ table ทั้งหมดใน source, table ที่ export พร้อมจำนวนแถว, table ที่ข้าม |
+| `tables/<table>.json` | `catalog` (column + type, PK, FK ไม่มีชื่อ schema, มี serial sequence หรือไม่) และ `rows` หนึ่งแถวต่อบรรทัด เรียงตาม PK ค่าทุกค่าเป็นข้อความแบบที่ Postgres แปลงเป็น text (เวลาเป็น UTC) |
+
+ไม่มี connection string หรือรหัสผ่านในไฟล์ และไม่มีชื่อ schema จึงใช้ข้าม `bis_dev` → `public` ได้
+
+รายชื่อ table ตอน `list` / `diff` / `apply` คำนวณจาก `collections` ใน MANIFEST บวก `include` ลบ `exclude` ของ config บนเครื่องนั้น (หรือ `masterData.tables` ถ้าใช้ `--tables-from-config`) ถ้า config เพิ่ม table ที่ตอน export ไม่ได้เก็บ จะขึ้น `SKIPPED: ไม่มีใน snapshot` ต้อง export ใหม่
+
+## Quick start (เครื่องเดียวที่ต่อได้ทั้งสองฝั่ง)
 
 ```bash
 npm ci                                   # ที่ root ของ bis-migration (ครั้งเดียว)
@@ -14,14 +50,11 @@ cd master-data-sync
 cp master-data.config.example.json master-data.config.json
 # ใส่ source.* และ dest.* (ใช้ค่าชุดเดียวกับ directus-schema-sync/schema.config.json ได้)
 
-./scripts/sync.sh list                   # table ที่จะ sync
-./scripts/sync.sh diff                   # สรุปต่อ table
-./scripts/sync.sh diff --details         # ดูรายแถวที่ต่าง (--limit 50, 0 = ทั้งหมด)
-./scripts/sync.sh apply                  # dry-run: พิมพ์ SQL
-./scripts/sync.sh apply --approve        # รันจริง
+./scripts/sync.sh diff --live            # สรุปต่อ table
+./scripts/sync.sh apply --live           # dry-run
 ```
 
-ใช้ config ของ schema-sync ตรงๆ ก็ได้ (key `source` / `dest` เหมือนกัน ส่วนที่เหลือใช้ค่า default): `./scripts/sync.sh diff --config ../directus-schema-sync/schema.config.json`
+ใช้ config ของ schema-sync ตรงๆ ก็ได้ (key `source` / `dest` เหมือนกัน ส่วนที่เหลือใช้ค่า default): `./scripts/sync.sh diff --live --config ../directus-schema-sync/schema.config.json`
 
 เลือกเฉพาะบาง table (ชื่อหรือ glob ต้องอยู่ใน `list`)
 
@@ -66,7 +99,7 @@ cp master-data.config.example.json master-data.config.json
 - เรียง table ตาม FK ให้เอง (ตารางที่ถูกอ้างถึงก่อน) แถวที่ FK ชี้หาตัวเองในตารางเดียวกัน (เช่น `exam_reason.parent`) เรียงแม่ก่อนลูก ถ้าวนกันจะ insert เป็น NULL แล้ว update ตามหลัง
 - FK ไป table ที่ไม่ได้อยู่ในชุดที่ sync ค่าที่จะเขียนต้องมีใน dest แล้ว ไม่งั้น `REFUSED` และไม่รันอะไรเลย
 - หลัง insert แถวที่ระบุ id เอง จะ `setval` sequence ของ PK ให้ไม่ต่ำกว่า max id
-- ไม่ยอมรันถ้า `source` กับ `dest` ชี้ database + schema เดียวกัน
+- ไม่ยอมรันถ้า `source` กับ `dest` ชี้ database + schema เดียวกัน (เฉพาะ `--live` โหมด snapshot ไม่มีการต่อ source)
 
 ### ตอน `--approve`
 
@@ -91,4 +124,4 @@ cp master-data.config.example.json master-data.config.json
 node --test master-data-sync/test/
 ```
 
-unit test ครอบ logic ที่ไม่ต้องต่อ DB (หา table จาก group, เรียง FK, diff, สร้าง SQL)
+unit test ครอบ logic ที่ไม่ต้องต่อ DB (หา table จาก group, เรียง FK, diff, สร้าง SQL, เขียน/อ่าน snapshot)
