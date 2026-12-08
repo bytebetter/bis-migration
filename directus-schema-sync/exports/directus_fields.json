@@ -4267,6 +4267,16 @@
   },
   {
     "collection": "coordinate",
+    "field": "no_charge",
+    "hidden": false,
+    "interface": "boolean",
+    "readonly": false,
+    "required": false,
+    "special": "cast-boolean",
+    "width": "full"
+  },
+  {
+    "collection": "coordinate",
     "field": "reason",
     "hidden": false,
     "interface": "input",

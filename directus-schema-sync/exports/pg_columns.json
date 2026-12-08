@@ -318,6 +318,7 @@
   {"column":"finance_work","data_type":"integer","nullable":true,"table":"coordinate"},
   {"column":"id","data_type":"integer","default":"nextval('coordinate_id_seq'::regclass)","nullable":false,"table":"coordinate"},
   {"column":"location","data_type":"integer","nullable":true,"table":"coordinate"},
+  {"column":"no_charge","data_type":"boolean","default":"false","nullable":false,"table":"coordinate"},
   {"column":"reason","data_type":"character varying","max_length":255,"nullable":true,"table":"coordinate"},
   {"column":"status","data_type":"character varying","max_length":255,"nullable":true,"table":"coordinate"},
   {"column":"user_created","data_type":"uuid","nullable":true,"table":"coordinate"},
