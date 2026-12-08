@@ -1,0 +1,94 @@
+# Master data sync
+
+sync **ข้อมูล (row)** ของตารางกลุ่ม master data จาก dev (source) ไป prod (dest) เทียบตาม primary key ไม่แตะ schema (schema ใช้ `directus-schema-sync/` ให้ตรงกันก่อน)
+
+- `list` และ `diff` อ่านอย่างเดียว (`READ ONLY` transaction)
+- `apply` พิมพ์ SQL ให้ดูก่อนเสมอ (dry-run) จะเขียนก็ต่อเมื่อใส่ `--approve` หรือพิมพ์ `yes` และเขียนเฉพาะ dest
+- เพิ่มแถวที่ยังไม่มี (insert) และแก้แถวที่ค่าต่าง (update) **ไม่ลบ** แถวที่มีแค่ใน dest (แค่รายงานเป็น only-in-dest)
+
+## Quick start
+
+```bash
+npm ci                                   # ที่ root ของ bis-migration (ครั้งเดียว)
+cd master-data-sync
+cp master-data.config.example.json master-data.config.json
+# ใส่ source.* และ dest.* (ใช้ค่าชุดเดียวกับ directus-schema-sync/schema.config.json ได้)
+
+./scripts/sync.sh list                   # table ที่จะ sync
+./scripts/sync.sh diff                   # สรุปต่อ table
+./scripts/sync.sh diff --details         # ดูรายแถวที่ต่าง (--limit 50, 0 = ทั้งหมด)
+./scripts/sync.sh apply                  # dry-run: พิมพ์ SQL
+./scripts/sync.sh apply --approve        # รันจริง
+```
+
+ใช้ config ของ schema-sync ตรงๆ ก็ได้ (key `source` / `dest` เหมือนกัน ส่วนที่เหลือใช้ค่า default): `./scripts/sync.sh diff --config ../directus-schema-sync/schema.config.json`
+
+เลือกเฉพาะบาง table (ชื่อหรือ glob ต้องอยู่ใน `list`)
+
+```bash
+./scripts/sync.sh diff bx_options 'tab_*'
+./scripts/sync.sh apply --tables locations,time_slot --approve
+./scripts/sync.sh apply --insert-only    # เพิ่มแถวใหม่อย่างเดียว ไม่แก้แถวเดิม
+./scripts/sync.sh diff --strict          # เจอความต่างแล้ว exit 1
+```
+
+## table ไหนบ้าง
+
+ดึงจาก Directus: collection folder `Master_Data` (`directus_collections.group`) ของ **source** ไล่ลงไปทุกชั้น (Financial, Investigation, Systems และ `pathology_code`) เอาเฉพาะที่เป็น table จริง แล้ว `+ include − exclude` ใน config
+
+ตอนนี้ได้ 37 table
+
+- Financial: `donate_type`, `examination_cost`, `finance_cost`, `lab_cost`, `payment_type`, `procedure_cost`
+- Investigation: `bx_code`, `bx_options`, `bx_statuses`, `certificate_reason`, `exam_reason`, `lab_list`, `location_surgery`, `nurse_work_statuses`, `pacs_riscode`, `patient_type`, `procedure_item`, `referring_md`, `tab_exam_option`, `tab_procedure_options`, `tab_assessment_options`, `tab_clinical_options`, `tab_location_options`, `tab_procedures_options`, `tab_recommendation_options`, `tab_result_options`, `tab_technique_options`, `underlying_diseases`
+- Systems: `holiday`, `hospitals`, `locations`, `mobile_location`, `role_menu`, `time_slot`
+- อื่นๆ: `pathology_code`
+- `include` (junction m2m ของ master data ที่ซ่อนอยู่ ไม่ได้อยู่ใน folder): `bx_options_bx_options`, `tab_exam_option_tab_exam_option`
+
+ที่ไม่เอา (`exclude`): `settings` เป็น key/value ของระบบ ค่าใน prod มักตั้งไว้ต่างจาก dev ถ้าต้องการ sync ด้วยให้เอาออกจาก `exclude` ใน config
+ส่วน `role_menu_directus_roles` / `role_menu_directus_policies` ไม่เอา เพราะเก็บ uuid ของ role/policy ที่ต่างกันทุก environment
+
+ถ้า folder ใน Directus ไม่ตรงกับที่ต้องการ ตั้ง `masterData.tables` เป็นรายชื่อเอง แล้วใช้ `--tables-from-config`
+
+```json
+"masterData": {
+  "group": "Master_Data",
+  "include": ["bx_options_bx_options", "tab_exam_option_tab_exam_option"],
+  "exclude": ["settings"],
+  "tables": [],
+  "ignoreColumns": ["user_created", "user_updated", "date_created", "date_updated"]
+}
+```
+
+## วิธีเทียบและเขียน
+
+- เทียบเป็นข้อความต่อคอลัมน์ (json เทียบแบบ normalize) เฉพาะคอลัมน์ที่มีทั้งสองฝั่ง คอลัมน์ที่ source มีแต่ dest ไม่มี (เช่น column ที่เพิ่งเพิ่มใน dev) จะถูกข้ามและมีบรรทัด `! skipped column …` เหมือน schema-sync
+- `ignoreColumns` (audit) ไม่นำมาเทียบและไม่ถูก update ส่วนคอลัมน์ที่เป็น FK ไป `directus_*` (เช่น `user_created` → `directus_users`) ไม่ถูก copy เพราะ id ต่างกันทุก environment แถวใหม่จะเป็น NULL
+- เรียง table ตาม FK ให้เอง (ตารางที่ถูกอ้างถึงก่อน) แถวที่ FK ชี้หาตัวเองในตารางเดียวกัน (เช่น `exam_reason.parent`) เรียงแม่ก่อนลูก ถ้าวนกันจะ insert เป็น NULL แล้ว update ตามหลัง
+- FK ไป table ที่ไม่ได้อยู่ในชุดที่ sync ค่าที่จะเขียนต้องมีใน dest แล้ว ไม่งั้น `REFUSED` และไม่รันอะไรเลย
+- หลัง insert แถวที่ระบุ id เอง จะ `setval` sequence ของ PK ให้ไม่ต่ำกว่า max id
+- ไม่ยอมรันถ้า `source` กับ `dest` ชี้ database + schema เดียวกัน
+
+### ตอน `--approve`
+
+1. dry-run ทุก table ก่อน ถ้า table ไหน `REFUSED` จะไม่รันอะไร
+2. ทีละ table ใน transaction ของตัวเอง ล็อก table (`SHARE ROW EXCLUSIVE`) อ่าน dest ใหม่ แล้วเช็คว่า SQL ตรงกับที่แสดงตอน dry-run ถ้า dest เปลี่ยนไประหว่างนั้นจะไม่รัน
+3. ก่อนเขียน เก็บ backup ลง `backups/<เวลา>/NN-<table>.json` (ค่าเดิมของแถวที่ update + key ของแถวที่ insert) และ `NN-<table>.rollback.sql` (ลบแถวที่ insert แล้วคืนค่าเดิม ตรวจก่อนรัน ไม่ย้อน sequence) โฟลเดอร์นี้ gitignore
+4. error ที่ table ไหน rollback table นั้นและหยุด ที่ apply ไปแล้วก่อนหน้าคงอยู่ (backup มีให้)
+
+หลัง apply ถ้าหน้า Directus ยังเห็นข้อมูลเก่า ให้ clear cache หรือ restart Directus
+
+## Exit code
+
+| Code | ความหมาย |
+|------|----------|
+| 0 | ปกติ |
+| 1 | `diff --strict` เจอความต่าง, `REFUSED`, หรือ error ระหว่างทำงาน |
+| 2 | config / argument ผิด, source กับ dest เป็น DB เดียวกัน |
+
+## ทดสอบ
+
+```bash
+node --test master-data-sync/test/
+```
+
+unit test ครอบ logic ที่ไม่ต้องต่อ DB (หา table จาก group, เรียง FK, diff, สร้าง SQL)
