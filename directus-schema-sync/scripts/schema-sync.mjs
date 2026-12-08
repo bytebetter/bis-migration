@@ -80,7 +80,7 @@ Options:
   --with-relation      apply field:X / table:X: also insert the Directus relation row(s)
   --defer-fks          apply table:X: skip FKs to tables still missing in dest (they stay as constraint: items)
 
-Legend:  - only in source/snapshot   + only in dest   ~ differs (source -> dest)
+Legend:  - only in source/snapshot   + only in dest   ~ differs (dest -> source, i.e. current dest -> new value)
 
 Config: copy schema.config.example.json -> schema.config.json (gitignored)
 Docs:   README.md, docs/runbook.md`);
@@ -498,6 +498,7 @@ function diffAll(A, B) {
   out.fields = diffSection(bySec.directus_fields, A.directus_fields, B.directus_fields, cSkipA, cSkipB);
   out.relations = diffSection(bySec.directus_relations, A.directus_relations, B.directus_relations, cSkipA, cSkipB);
   Object.assign(out, diffAuth(A, B, bySec));
+  filterMissingDestCols(out, B);
   out.drift = countDrift(out);
   return out;
 }
@@ -566,7 +567,8 @@ function colDesc(c) {
 const fmtVal = (v) => (v === undefined ? '(unset)' : typeof v === 'string' ? JSON.stringify(v) : JSON.stringify(v));
 
 function changeLine(c) {
-  return `${c.prop}: ${fmtVal(c.from)} -> ${fmtVal(c.to)}`;
+  // from = source (the value apply writes), to = dest (current). Show current dest -> new value.
+  return `${c.prop}: ${fmtVal(c.to)} -> ${fmtVal(c.from)}`;
 }
 
 function report(d, labels) {
@@ -575,7 +577,7 @@ function report(d, labels) {
   const rowsOf = (x) => x.onlyA.length + x.onlyB.length + x.changed.length;
 
   L.push(`Schema diff   source: ${labels.a}   dest: ${labels.b}`);
-  L.push('  - only in source   + only in dest   ~ differs (source -> dest)');
+  L.push('  - only in source   + only in dest   ~ differs (dest -> source: current dest -> new value)');
 
   const nt = d.tables.onlyA.length + d.tables.onlyB.length;
   if (nt) {
@@ -638,6 +640,7 @@ function report(d, labels) {
   }
   if (d.authSkipped) L.push('', 'Note: roles/policies/permissions not compared (snapshot or dest has none; re-run export).');
   for (const x of d.dupes) L.push(`! duplicate ${x.section} key in ${x.side}: ${x.key} (x${x.count}); skipped, apply refuses it`);
+  for (const w of d.colSkip || []) L.push(`! ${w}`);
 
   L.push('');
   L.push(d.drift === 0 ? 'No drift: source and dest match.' : `Drift: ${d.drift} difference(s).`);
@@ -841,6 +844,7 @@ function buildPlan(A, B) {
   const out = items.filter((i) => !covered.has(i.id));
   out.dupes = d.dupes;
   out.authSkipped = d.authSkipped;
+  out.colSkip = d.colSkip || [];
   out.sort((x, y) => TYPE_ORDER.indexOf(x.type) - TYPE_ORDER.indexOf(y.type) || cmp(x.id, y.id));
   // tables that depend on each other: show them in apply order
   const tIdx = out.map((i, n) => (i.type === 'table' && i.kind === 'add' ? n : -1)).filter((n) => n >= 0);
@@ -977,6 +981,7 @@ function printPlan(items, labels, opts) {
   const notes = () => {
     if (items.authSkipped) console.log('\nNote: roles/policies/permissions not compared (snapshot or dest has none; re-run export).');
     for (const x of items.dupes || []) console.log(`! duplicate ${x.section} key in ${x.side}: ${x.key} (x${x.count}); skipped, apply refuses it`);
+    for (const w of items.colSkip || []) console.log(`! ${w}`);
   };
   if (!items.length) {
     console.log('\nNothing to do: dest matches source.');
@@ -1043,7 +1048,100 @@ function noteCatalogColumn(M, col) {
   else M.catalog.columns.push(row);
 }
 
-function insertSql(schema, table, row) {
+const ROW_TABLE = {
+  collection: 'directus_collections',
+  field: 'directus_fields',
+  relation: 'directus_relations',
+  role: 'directus_roles',
+  policy: 'directus_policies',
+  access: 'directus_access',
+  permission: 'directus_permissions',
+};
+const ROW_DIFF_TABLE = {
+  directusCollections: 'directus_collections',
+  fields: 'directus_fields',
+  relations: 'directus_relations',
+  roles: 'directus_roles',
+  policies: 'directus_policies',
+  access: 'directus_access',
+  permissions: 'directus_permissions',
+};
+
+function destColSet(B, table) {
+  if (!B || !B.catalog || !B.catalog.columns) return null;
+  const cols = B.catalog.columns.filter((c) => c.table === table).map((c) => c.column);
+  return cols.length ? new Set(cols) : null;
+}
+
+function skipColMsg(table, col) {
+  return `skipped column ${table}.${col}: not in dest (ADD COLUMN it on dest if needed)`;
+}
+
+function filterRowToDest(table, row, B, warnings) {
+  const cols = destColSet(B, table);
+  if (!cols || !row) return row;
+  const out = {};
+  for (const [k, v] of Object.entries(row)) {
+    if (k.startsWith('__') || cols.has(k)) out[k] = v;
+    else if (warnings) warnings.push(skipColMsg(table, k));
+  }
+  return out;
+}
+
+function filterChangesToDest(table, changes, B, warnings) {
+  const cols = destColSet(B, table);
+  if (!cols) return changes;
+  const keep = [];
+  for (const c of changes) {
+    if (cols.has(c.prop)) keep.push(c);
+    else if (warnings) warnings.push(skipColMsg(table, c.prop));
+  }
+  return keep;
+}
+
+function uniqueSkipWarnings(warnings) {
+  const seen = new Set();
+  const out = [];
+  for (const w of warnings) {
+    if (seen.has(w)) continue;
+    seen.add(w);
+    out.push(w);
+  }
+  return out;
+}
+
+// When dest's live catalog is available, drop properties whose column is missing
+// in dest (custom columns on directus_* are not in the snapshot schema). A change
+// that only consisted of those properties is removed from the diff / plan.
+function filterMissingDestCols(d, B) {
+  const warnings = [];
+  for (const [key, table] of Object.entries(ROW_DIFF_TABLE)) {
+    const g = d[key];
+    if (!g) continue;
+    const cols = destColSet(B, table);
+    if (!cols) continue;
+    g.changed = g.changed.filter((c) => {
+      const keep = [];
+      for (const ch of c.changes) {
+        if (cols.has(ch.prop)) keep.push(ch);
+        else warnings.push(skipColMsg(table, ch.prop));
+      }
+      if (!keep.length) return false;
+      c.changes = keep;
+      return true;
+    });
+    for (const r of g.onlyA || []) {
+      for (const k of Object.keys(r)) {
+        if (!k.startsWith('__') && !cols.has(k)) warnings.push(skipColMsg(table, k));
+      }
+    }
+  }
+  d.colSkip = uniqueSkipWarnings(warnings);
+  return d;
+}
+
+function insertSql(schema, table, row, B, warnings) {
+  if (B) row = filterRowToDest(table, row, B, warnings);
   const keys = Object.keys(row);
   return `INSERT INTO ${qt(schema, table)} (${keys.map(qi).join(', ')})\nVALUES (${keys.map((k) => lit(row[k])).join(', ')});`;
 }
@@ -1131,6 +1229,14 @@ function genItem(item, A, B, schema, o = {}) {
   if (item.kind === 'only-in-dest') {
     throw new Error('drops (only-in-dest) are not implemented; remove it in dest manually if you really want it gone');
   }
+  const rowTable = ROW_TABLE[item.type];
+  if (rowTable && item.kind === 'change') {
+    item = { ...item, changes: filterChangesToDest(rowTable, item.changes, B, warnings) };
+    if (!item.changes.length) return { statements: [], warnings: uniqueSkipWarnings(warnings), covers };
+  }
+  if (rowTable && item.kind === 'add' && item.a) {
+    item = { ...item, a: filterRowToDest(rowTable, item.a, B, warnings) };
+  }
   const a = item.a;
   switch (item.type) {
     case 'table':
@@ -1142,7 +1248,7 @@ function genItem(item, A, B, schema, o = {}) {
           throw new Error(`table "${a.collection}" does not exist in dest; apply table:${a.collection} first (it also creates this collection row)`);
         }
         if (a.group && !hasCollection(B, a.group)) throw new Error(`parent group "${a.group}" is missing in dest; apply collection:${a.group} first`);
-        st.push(insertSql(schema, 'directus_collections', a));
+        st.push(insertSql(schema, 'directus_collections', a, B, warnings));
       } else {
         st.push(updateSql(schema, 'directus_collections', item.changes, `collection = ${ql(a.collection)}`));
       }
@@ -1217,7 +1323,7 @@ function genItem(item, A, B, schema, o = {}) {
         st.push(addColumnSql(schema, srcCol, warnings));
         for (const c of item.covers.filter((x) => x.type === 'constraint')) st.push(addConstraintSql(schema, c.a, B, srcCol));
       }
-      st.push(insertSql(schema, 'directus_fields', a));
+      st.push(insertSql(schema, 'directus_fields', a, B, warnings));
       // relations that mention this field
       const rels = A.directus_relations.filter(
         (r) => (r.many_collection === a.collection && r.many_field === a.field) || (r.one_collection === a.collection && r.one_field === a.field),
@@ -1228,7 +1334,7 @@ function genItem(item, A, B, schema, o = {}) {
         if (o.withRelation) {
           for (const r of missing) {
             checkRelation(r, B, [a]);
-            st.push(insertSql(schema, 'directus_relations', r));
+            st.push(insertSql(schema, 'directus_relations', r, B, warnings));
             covers.push({ type: 'relation', section: 'directus_relations', a: r, id: `relation:${r.many_collection}.${r.many_field}`, covers: [] });
           }
         } else {
@@ -1248,7 +1354,7 @@ function genItem(item, A, B, schema, o = {}) {
         st.push(updateSql(schema, 'directus_relations', item.changes, `many_collection = ${ql(a.many_collection)} AND many_field = ${ql(a.many_field)}`));
       } else {
         checkRelation(a, B, []);
-        st.push(insertSql(schema, 'directus_relations', a));
+        st.push(insertSql(schema, 'directus_relations', a, B, warnings));
         const fk = A.pg_constraints.find((c) => c.table === a.many_collection && c.type === 'foreign key' && new RegExp(`^FOREIGN KEY \\("?${a.many_field}"?\\) `).test(c.def));
         if (fk && !B.pg_constraints.some((c) => c.table === fk.table && c.name === fk.name)) {
           warnings.push(`source has FK ${fk.name} but dest does not; this item only inserts the Directus relation row (see constraint:${fk.table}.${fk.name})`);
@@ -1290,7 +1396,7 @@ function genAuth(item, A, B, schema, st, warnings) {
       const val = (c) => (c.prop === 'parent' ? (c.from == null ? 'NULL' : lit(subRole(schema, c.from))) : lit(c.from));
       if (item.kind === 'add') {
         const row = { id: GEN_UUID, ...a, ...(a.parent ? { parent: subRole(schema, a.parent) } : {}) };
-        st.push(insertSql(schema, 'directus_roles', row));
+        st.push(insertSql(schema, 'directus_roles', row, B, warnings));
       } else {
         needNamed('role', 'directus_roles', a.name, A, B);
         st.push(updateSql(schema, 'directus_roles', item.changes, `name = ${ql(a.name)}`, val));
@@ -1302,7 +1408,7 @@ function genAuth(item, A, B, schema, st, warnings) {
       if (item.kind === 'add') {
         if (countName(B, 'directus_policies', a.name) > 0) throw new Error(`policy "${a.name}" already exists in dest`);
         if (a.admin_access) warnings.push(`!! ADMIN POLICY "${a.name}": creating a policy with admin_access = true`);
-        st.push(insertSql(schema, 'directus_policies', { id: GEN_UUID, ...a }));
+        st.push(insertSql(schema, 'directus_policies', { id: GEN_UUID, ...a }, B, warnings));
       } else {
         needNamed('policy', 'directus_policies', a.name, A, B);
         const flip = item.changes.find((c) => c.prop === 'admin_access');
@@ -1321,7 +1427,7 @@ function genAuth(item, A, B, schema, st, warnings) {
       const where = `${a.role ? `role = ${lit(subRole(schema, a.role))}` : 'role IS NULL'} AND policy = ${lit(subPolicy(schema, a.policy))} AND "user" IS NULL`;
       if (item.kind === 'add') {
         const { role, policy, ...rest } = a;
-        st.push(insertSql(schema, 'directus_access', { id: GEN_UUID, ...(role ? { role: subRole(schema, role) } : {}), policy: subPolicy(schema, policy), ...rest }));
+        st.push(insertSql(schema, 'directus_access', { id: GEN_UUID, ...(role ? { role: subRole(schema, role) } : {}), policy: subPolicy(schema, policy), ...rest }, B, warnings));
       } else {
         st.push(updateSql(schema, 'directus_access', item.changes, where));
       }
@@ -1338,7 +1444,7 @@ function genAuth(item, A, B, schema, st, warnings) {
       if (item.kind === 'add') {
         const row = {};
         for (const [k, v] of Object.entries(a)) row[k] = k === 'policy' ? subPolicy(schema, v) : dbVal(k, v);
-        st.push(insertSql(schema, 'directus_permissions', row));
+        st.push(insertSql(schema, 'directus_permissions', row, B, warnings));
       } else {
         st.push(updateSql(schema, 'directus_permissions', item.changes, where, (c) => lit(dbVal(c.prop, c.from))));
       }
@@ -1428,14 +1534,14 @@ function genTable(item, A, B, schema, st, warnings, covers, o) {
   const collRow = A.directus_collections.find((r) => r.collection === X);
   if (collRow && !hasCollectionRow(B, X)) {
     if (collRow.group && !hasCollection(B, collRow.group)) throw new Error(`parent group "${collRow.group}" is missing in dest; apply collection:${collRow.group} first`);
-    st.push(insertSql(schema, 'directus_collections', collRow));
+    st.push(insertSql(schema, 'directus_collections', collRow, B, warnings));
     covers.push({ id: `collection:${X}`, type: 'collection', section: 'directus_collections', a: collRow, covers: [] });
   } else if (collRow) {
     warnings.push(`dest already has a directus_collections row for "${X}"; it is left as is`);
   }
   const newFields = A.directus_fields.filter((f) => f.collection === X && !B.directus_fields.some((b) => b.collection === X && b.field === f.field));
   for (const f of newFields) {
-    st.push(insertSql(schema, 'directus_fields', f));
+    st.push(insertSql(schema, 'directus_fields', f, B, warnings));
     covers.push({ id: `field:${X}.${f.field}`, type: 'field', section: 'directus_fields', a: f, covers: [] });
   }
   if (!collRow) warnings.push(`source has no directus_collections row for "${X}" (table only; Directus will not show it)`);
@@ -1455,7 +1561,7 @@ function genTable(item, A, B, schema, st, warnings, covers, o) {
           warnings.push(`relation:${r.many_collection}.${r.many_field} not inserted now (${later ? `comes with table:${r.many_collection}, apply it too` : e.message}); ${later ? 'use --with-relation there' : 'apply it later'}`);
           continue;
         }
-        st.push(insertSql(schema, 'directus_relations', r));
+        st.push(insertSql(schema, 'directus_relations', r, B, warnings));
         covers.push({ id: `relation:${r.many_collection}.${r.many_field}`, type: 'relation', section: 'directus_relations', a: r, covers: [] });
       }
     } else {
@@ -1681,7 +1787,11 @@ async function cmdApply(opts, cfg, snapDir) {
       refused = true;
       break;
     }
-    g.warnings.forEach((w) => console.log(`WARNING: ${w}`));
+    g.warnings.forEach((w) => console.log(w.startsWith('skipped column ') ? `! ${w}` : `WARNING: ${w}`));
+    if (!g.statements.length) {
+      console.log('-- nothing to apply');
+      continue;
+    }
     console.log('BEGIN;');
     console.log(`SET LOCAL search_path TO ${qi(schema)};`);
     g.statements.forEach((s) => console.log(s));
@@ -1721,6 +1831,11 @@ async function cmdApply(opts, cfg, snapDir) {
     } catch (e) {
       console.error(`\n[${id}] REFUSED at execution time: ${e.message}`);
       process.exit(1);
+    }
+    if (!g.statements.length) {
+      g.warnings.forEach((w) => console.log(w.startsWith('skipped column ') ? `! ${w}` : `WARNING: ${w}`));
+      console.log(`\n[${id}] nothing to apply; no transaction`);
+      continue;
     }
     const client = new pg.Client({ ...parseDbUrl(cfg.dest.databaseUrl), connectionTimeoutMillis: 15000 });
     await client.connect();
@@ -1803,7 +1918,7 @@ async function main() {
   fail(`unknown command: ${cmd}`, 2);
 }
 
-export { isGlob, globToRegExp, expandApplyIds, sortApplyIds, applyTypeRank, APPLY_TYPE_ORDER };
+export { isGlob, globToRegExp, expandApplyIds, sortApplyIds, applyTypeRank, APPLY_TYPE_ORDER, changeLine, fmtVal, destColSet, filterRowToDest, filterChangesToDest, filterMissingDestCols, uniqueSkipWarnings, diffAll, buildPlan, genItem, skipColMsg };
 
 const invokedAsCli = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (invokedAsCli) {

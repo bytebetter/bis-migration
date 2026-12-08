@@ -108,6 +108,7 @@ id ที่มีเว้นวรรคต้องใส่เครื่�
 - **ไม่ทำ drop** item แบบ `only-in-dest` อยู่ใน plan ให้ดู แต่ `apply` ปฏิเสธเสมอ (`--allow-drop` ยังไม่ implement)
 - Directus cache schema และ permission ไว้ **ต้อง restart Directus (หรือ clear cache) หลัง apply**
 - `apply` ไม่ยอมรันถ้า `source` กับ `dest` ใน config ชี้ที่เดียวกัน
+- คอลัมน์ที่มีใน source แต่ไม่มีใน dest (เช่น `directus_policies.policy_code` ที่เพิ่มใน dev) จะถูกข้ามตอน `apply` และมีคำเตือน `! skipped column … not in dest` ถ้า change เหลือแต่คอลัมน์พวกนี้ `plan` จะไม่นับเป็นรายการที่ต้องทำ และ `apply` บอกว่าไม่มีอะไรต้องเขียน (ไม่ถือว่า fail)
 
 ### สร้าง table ใหม่
 
@@ -174,7 +175,7 @@ table ที่มีใน source แต่ไม่มีใน dest จะเ
 ~ patient_info.appointments  interface: "list-o2m" -> "input-code"
 ```
 
-`-` มีแค่ใน source/snapshot, `+` มีแค่ใน dest, `~` ต่างกัน (source -> dest) ถ้า table หรือ collection หายทั้งก้อน จะแจ้งครั้งเดียวที่ระดับ table/collection ไม่ไล่ทีละ column
+`-` มีแค่ใน source/snapshot, `+` มีแค่ใน dest, `~` ต่างกัน (ค่าใน dest ตอนนี้ -> ค่าใหม่จาก source) ถ้า table หรือ collection หายทั้งก้อน จะแจ้งครั้งเดียวที่ระดับ table/collection ไม่ไล่ทีละ column
 
 ## หมายเหตุ
 
