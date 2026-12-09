@@ -154,7 +154,8 @@ let billingPostLoadSqlCache = null;
  * บิลที่ย้ายมาจึงต้องมีด้วย ไม่งั้นหน้าที่อ่านสถานะผ่าน billing.finance_work ไม่เห็นเคสเก่า
  *
  * - status "3" = ชำระเงินแล้ว
- * - location = examination.location ของ exam ที่บิลผูก (exam ย้ายมา = 1 TYR จาก default) ไม่เจอ exam = 1
+ * - location ตาม sqlFinanceLocationExpr: billing เอง → examination.location → exam mobile = 1 ได้ 2 (MOBILE)
+ *   → location ของนัด (schedule) ของ exam / ของบิล → ไม่มี = 1 (TYR)
  * - date_created = วันตรวจ (examination.exam_date) — หน้าการเงินทุกแท็บ/รายงานกรองวันจากฟิลด์นี้ ต้องเป็นวันรับบริการจริง
  *   exam ไม่มีวัน → billing.exam_datetime → appointment.appointment_datetime (แบบที่ฟอร์มการเงินใช้แทนเมื่อ exam_date ว่าง)
  * - ไม่มี queue (DB เก่าไม่มีคิว)
@@ -162,6 +163,7 @@ let billingPostLoadSqlCache = null;
  */
 const FINANCE_WORK_PAID_STATUS = "3";
 const FINANCE_WORK_DEFAULT_LOCATION = 1;
+const FINANCE_WORK_MOBILE_LOCATION = 2;
 const FINANCE_WORK_BACKFILL_BATCH = 20000;
 const THAI_TIME_ZONE = "Asia/Bangkok";
 
@@ -184,10 +186,65 @@ function sqlThaiWallClockToTimestamptz(colExpr, colMeta) {
 }
 
 /**
+ * location ของเคสการเงิน (finance_work.location / เช็ก ICS ของบิล) — กติกาเดียวกันทุกที่:
+ *   1) billing เอง (billing.location / billing.mobile = 1 → MOBILE ถ้าปลายทางมีคอลัมน์)
+ *   2) examination.location → exam mobile = 1 ได้ MOBILE (2)
+ *   3) location ของนัด (schedule) ของ exam / ของบิล
+ *   4) ไม่มี = TYR (1)
+ * alias: billing = billingAlias, examination = e, appointment ที่ใช้หา location = apl (join ด้วย aptJoinOn)
+ * @param {{ billingCols: Map<string, any>, billingAlias: string, examCols: Map<string, any>, aptCols: Map<string, any>, hasExam: boolean, billingAppointmentExpr: string | null }} opts
+ * @returns {{ expr: string, needsExamJoin: boolean, aptJoinOn: string | null }}
+ */
+function sqlFinanceLocationExpr({
+  billingCols,
+  billingAlias,
+  examCols,
+  aptCols,
+  hasExam,
+  billingAppointmentExpr,
+}) {
+  const mobileFlag = (col) =>
+    `CASE WHEN lower(btrim(${col}::text)) IN ('1', 'true', 't') THEN ${FINANCE_WORK_MOBILE_LOCATION} END`;
+  const intLocation = (col) =>
+    `(CASE WHEN btrim(${col}::text) ~ '^[0-9]+$' THEN NULLIF(btrim(${col}::text)::int, 0) END)`;
+
+  const candidates = [];
+  if (billingAlias && billingCols.has("location")) candidates.push(intLocation(`${billingAlias}.location`));
+  if (billingAlias && billingCols.has("mobile")) candidates.push(mobileFlag(`${billingAlias}.mobile`));
+  let usesExam = false;
+  if (hasExam && examCols.has("location")) {
+    candidates.push(intLocation("e.location"));
+    usesExam = true;
+  }
+  if (hasExam && examCols.has("mobile")) {
+    candidates.push(mobileFlag("e.mobile"));
+    usesExam = true;
+  }
+  const examAptExpr = hasExam && examCols.has("appointment") ? "e.appointment" : null;
+  const aptOnParts = [examAptExpr, billingAppointmentExpr].filter(Boolean);
+  const aptJoinOn = aptCols.has("location") && aptOnParts.length > 0
+    ? (aptOnParts.length > 1 ? `COALESCE(${aptOnParts.join(", ")})` : aptOnParts[0])
+    : null;
+  if (aptJoinOn) {
+    candidates.push(intLocation("apl.location"));
+    if (examAptExpr) usesExam = true;
+  }
+  candidates.push(String(FINANCE_WORK_DEFAULT_LOCATION));
+  return {
+    expr: candidates.length > 1
+      ? `COALESCE(${candidates.join(", ")})`
+      : String(FINANCE_WORK_DEFAULT_LOCATION),
+    needsExamJoin: usesExam,
+    aptJoinOn,
+  };
+}
+
+/**
  * @typedef {{
  *   tgtSelect: string,
  *   build: (tgtSql: string) => string,
  *   fillDateCreatedSql: string | null,
+ *   fixLocationSql: string | null,
  * }} BillingFinanceWorkSqlBuilder
  */
 
@@ -218,9 +275,20 @@ async function getBillingFinanceWorkSqlBuilder(pgClient) {
     "SELECT to_regclass('public.locations') IS NOT NULL AS ok",
   );
   const hasLocationsTable = locRows[0]?.ok === true;
-  const locationRawExpr = examCols.has("location")
-    ? `COALESCE(e.location, ${FINANCE_WORK_DEFAULT_LOCATION})`
-    : String(FINANCE_WORK_DEFAULT_LOCATION);
+  // location ตาม sqlFinanceLocationExpr: billing → exam location → exam mobile → นัด → TYR
+  const financeLocation = sqlFinanceLocationExpr({
+    billingCols,
+    billingAlias: "bl",
+    examCols,
+    aptCols,
+    hasExam: true,
+    billingAppointmentExpr: "t.appointment",
+  });
+  const locationRawExpr = financeLocation.expr;
+  const locationExamJoinNeeded = financeLocation.needsExamJoin;
+  const locationBillingJoinNeeded = billingCols.has("location") || billingCols.has("mobile");
+  // FK → public.locations: id ที่ไม่มีในตาราง = null แทนที่จะทำทั้ง chunk ล้ม
+  const locationValueExpr = hasLocationsTable ? "loc.id" : locationRawExpr;
 
   const hasBillingExamDatetime = billingCols.has("exam_datetime");
   const tgtSelect = [
@@ -267,23 +335,66 @@ async function getBillingFinanceWorkSqlBuilder(pgClient) {
   const needLocation = fwCols.has("location");
   if (needLocation) {
     insertCols.push("location");
-    // FK → public.locations: id ที่ไม่มีในตาราง = null แทนที่จะทำทั้ง chunk ล้ม
-    selectExprs.push(hasLocationsTable ? "loc.id" : locationRawExpr);
+    selectExprs.push(locationValueExpr);
   }
   if (needDateCreated) {
     insertCols.push("date_created");
     selectExprs.push(dateCreatedExpr);
   }
-  const needExamJoin = (needLocation && examCols.has("location")) || dateUsesExam;
+  const needExamJoin = (needLocation && locationExamJoinNeeded) || dateUsesExam;
   const examJoin = needExamJoin
     ? "LEFT JOIN public.examination e ON e.id = t.exam"
     : "";
   const aptJoin = dateUsesAppointment
     ? "LEFT JOIN public.appointment ap ON ap.id = t.appointment"
     : "";
+  const locAptJoin = [
+    needLocation && locationBillingJoinNeeded
+      ? "LEFT JOIN public.billing bl ON bl.id = t.billing_id"
+      : "",
+    needLocation && financeLocation.aptJoinOn
+      ? `LEFT JOIN public.appointment apl ON apl.id = ${financeLocation.aptJoinOn}`
+      : "",
+  ].filter(Boolean).join("\n  ");
   const locJoin = needLocation && hasLocationsTable
     ? `LEFT JOIN public.locations loc ON loc.id = ${locationRawExpr}`
     : "";
+
+  /**
+   * finance_work ของบิลที่ย้ายมา (old_exam_id) ที่ location ยังไม่ตรงกติกา (เคยลงเป็น 1 หมด) → คำนวณใหม่
+   * เฉพาะเมื่อ examination.location ว่าง — exam ที่มี location แล้วใช้ค่านั้น; $1 = billing.id ล่าสุด, $2 = ขนาดชุด
+   */
+  const fixLocationSql = needLocation
+    ? `
+WITH tgt AS (
+  SELECT ${tgtSelect}, b.finance_work
+  FROM public.billing AS b
+  WHERE b.old_exam_id IS NOT NULL
+    AND b.finance_work IS NOT NULL
+    AND b.id > $1
+  ORDER BY b.id
+  LIMIT $2
+),
+picked AS (
+  SELECT t.finance_work, ${locationValueExpr} AS location
+  FROM tgt t
+  ${locationExamJoinNeeded ? "LEFT JOIN public.examination e ON e.id = t.exam" : ""}
+  ${locAptJoin}
+  ${locJoin}
+),
+upd AS (
+  UPDATE public.finance_work AS fw
+  SET location = picked.location
+  FROM picked
+  WHERE fw.id = picked.finance_work
+    AND fw.location IS DISTINCT FROM picked.location
+  RETURNING fw.id
+)
+SELECT
+  (SELECT COUNT(*)::int FROM upd) AS updated,
+  (SELECT MAX(billing_id)::bigint FROM tgt) AS max_billing_id;
+`.trim()
+    : null;
 
   /**
    * finance_work ที่ migrate สร้างไว้ก่อนหน้า (ตอน date_created ยังว่าง) → เติมเฉพาะแถวที่ยังว่าง
@@ -334,6 +445,7 @@ ins AS (
   FROM tgt t
   ${examJoin}
   ${aptJoin}
+  ${locAptJoin}
   ${locJoin}
   RETURNING id, billing
 ),
@@ -349,7 +461,7 @@ SELECT
   (SELECT MAX(billing_id)::bigint FROM tgt) AS max_billing_id;
 `.trim();
 
-  billingFinanceWorkSqlCache = { tgtSelect, build, fillDateCreatedSql };
+  billingFinanceWorkSqlCache = { tgtSelect, build, fillDateCreatedSql, fixLocationSql };
   return billingFinanceWorkSqlCache;
 }
 
@@ -379,6 +491,7 @@ let billingDerivedFillSqlCache = undefined;
  *     ผู้ป่วยนอก: สิทธิ 1/2 "1", สิทธิ 3–6 "3" · ที่เหลือ "2" (ค่า default ของฟอร์ม)
  * - is_invoice_requested ว่าง → payment_method = "3"
  * - is_overtime ว่าง → นัด time_slot 25–28 หรือวันเสาร์/อาทิตย์ (ไม่ใช่ ICS) — แบบที่ฟอร์มติ๊กให้เองตอนเปิด
+ *     ICS = location ตาม sqlFinanceLocationExpr เป็น 3; บิล ICS ที่เคยได้ true → false
  * - patient_category ว่าง → care_type "3" = "3" (อื่นๆ ของศูนย์), นอกนั้นตาม appointment.is_new_patient (1 ใหม่ / 0,2 เก่า)
  *
  * @returns {Promise<{ build: (tgtSql: string) => string, preFilterSql: string } | null>} null = ไม่มีฟิลด์ให้เติม
@@ -420,10 +533,16 @@ async function getBillingDerivedFillSqlBuilder(pgClient) {
   const weekendExpr = aptClock
     ? `COALESCE(EXTRACT(ISODOW FROM ${aptClock}) IN (6, 7), false)`
     : null;
-  const examLocationJoin = cols.has("exam") && examCols.has("location");
-  const isIcsExpr = examLocationJoin
-    ? `COALESCE(e.location, ${FINANCE_WORK_DEFAULT_LOCATION}) = ${ICS_LOCATION_ID}`
-    : "false";
+  // ICS: location ตามกติกาเดียวกับ finance_work.location (sqlFinanceLocationExpr)
+  const icsLocation = sqlFinanceLocationExpr({
+    billingCols: cols,
+    billingAlias: "b",
+    examCols,
+    aptCols,
+    hasExam: cols.has("exam"),
+    billingAppointmentExpr: hasAptJoin ? "b.appointment" : null,
+  });
+  const isIcsExpr = `(${icsLocation.expr}) = ${ICS_LOCATION_ID}`;
   const overtimeExpr = slotExpr || weekendExpr
     ? `CASE
       WHEN ${isIcsExpr} THEN false
@@ -462,7 +581,14 @@ async function getBillingDerivedFillSqlBuilder(pgClient) {
   pickExprs.push(`(${pmResolvedExpr}) = '3' AS is_invoice_requested`);
   if (cols.has("is_overtime") && overtimeExpr) {
     pickExprs.push(`${overtimeExpr} AS is_overtime`);
-    fields.push(["is_overtime", "COALESCE(b.is_overtime, p.is_overtime)", "(b.is_overtime IS NULL AND p.is_overtime IS NOT NULL)", "(b.is_overtime IS NULL)"]);
+    pickExprs.push(`${isIcsExpr} AS is_ics`);
+    // ICS ไม่มีนอกเวลา — บิลเดิมที่เคยได้ true ตอน location ยังเป็น 1 หมด → แก้เป็น false
+    fields.push([
+      "is_overtime",
+      "CASE WHEN p.is_ics THEN false ELSE COALESCE(b.is_overtime, p.is_overtime) END",
+      "((b.is_overtime IS NULL AND p.is_overtime IS NOT NULL) OR (p.is_ics AND b.is_overtime IS TRUE))",
+      "(b.is_overtime IS NULL OR b.is_overtime IS TRUE)",
+    ]);
   }
   if (cols.has("patient_category")) {
     pickExprs.push(`${patientCategoryExpr} AS patient_category`);
@@ -480,7 +606,10 @@ async function getBillingDerivedFillSqlBuilder(pgClient) {
 
   const joins = [
     hasAptJoin ? "LEFT JOIN public.appointment ap ON ap.id = b.appointment" : "",
-    examLocationJoin ? "LEFT JOIN public.examination e ON e.id = b.exam" : "",
+    icsLocation.needsExamJoin ? "LEFT JOIN public.examination e ON e.id = b.exam" : "",
+    icsLocation.aptJoinOn
+      ? `LEFT JOIN public.appointment apl ON apl.id = ${icsLocation.aptJoinOn}`
+      : "",
   ].filter(Boolean).join("\n  ");
 
   /** tgtSql คืน billing_id — บิลที่จะเติม */
@@ -1019,6 +1148,29 @@ export async function backfillBillingFinanceWorkDateCreated(pgClient) {
   let updated = 0;
   while (true) {
     const { rows } = await pgClient.query(builder.fillDateCreatedSql, [
+      afterId,
+      FINANCE_WORK_BACKFILL_BATCH,
+    ]);
+    const maxId = rows[0]?.max_billing_id;
+    if (maxId == null) break;
+    updated += Number(rows[0]?.updated ?? 0);
+    afterId = Number(maxId);
+  }
+  return updated;
+}
+
+/**
+ * ท้าย job: finance_work ของบิลที่ย้ายมา → คำนวณ location ใหม่ตามกติกา (ดู getBillingFinanceWorkSqlBuilder)
+ * แก้แถวที่เคยลงเป็น 1 หมด; อัปเดตเฉพาะแถวที่ค่าไม่ตรง รันซ้ำได้; ชุดละ FINANCE_WORK_BACKFILL_BATCH แถว
+ * @returns {Promise<number | null>} จำนวนที่แก้; null = ปลายทางไม่มี finance_work.location
+ */
+export async function fixBillingFinanceWorkLocation(pgClient) {
+  const builder = await getBillingFinanceWorkSqlBuilder(pgClient);
+  if (!builder?.fixLocationSql) return null;
+  let afterId = 0;
+  let updated = 0;
+  while (true) {
+    const { rows } = await pgClient.query(builder.fixLocationSql, [
       afterId,
       FINANCE_WORK_BACKFILL_BATCH,
     ]);

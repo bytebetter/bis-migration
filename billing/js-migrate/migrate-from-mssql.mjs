@@ -22,6 +22,7 @@ import {
   backfillBillingDerivedFields,
   backfillBillingFinanceWork,
   backfillBillingFinanceWorkDateCreated,
+  fixBillingFinanceWorkLocation,
   mssqlRowValidForStaging,
   countBillingTargetRows,
   filterBillingFetchRowsInsertOnly,
@@ -890,6 +891,13 @@ async function main() {
         } else if (runLog.financeWorkDateCreatedFilled > 0) {
           console.error(
             `>>> [${KEY}] หมายเหตุ: finance_work ของบิลเดิมที่ date_created ว่าง → เติมวันตรวจ ${runLog.financeWorkDateCreatedFilled} แถว`,
+          );
+        }
+        // location: exam ว่าง → mobile = 1 ได้ 2 → location ของนัด → 1 (แก้แถวเดิมที่เคยลงเป็น 1 หมด)
+        runLog.financeWorkLocationFixed = await fixBillingFinanceWorkLocation(client);
+        if (runLog.financeWorkLocationFixed > 0) {
+          console.error(
+            `>>> [${KEY}] หมายเหตุ: finance_work ของบิลเดิม → แก้ location ตาม mobile/นัด ${runLog.financeWorkLocationFixed} แถว`,
           );
         }
       }
