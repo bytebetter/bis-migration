@@ -1,0 +1,33 @@
+{
+  "table": "certificate_reason",
+  "catalog": {
+    "columns": [
+      {"name":"id","type":"integer","nullable":false,"hasDefault":true,"generated":false,"identityAlways":false},
+      {"name":"value","type":"integer","nullable":true,"hasDefault":false,"generated":false,"identityAlways":false},
+      {"name":"label","type":"character varying","nullable":true,"hasDefault":false,"generated":false,"identityAlways":false},
+      {"name":"type","type":"character varying","nullable":true,"hasDefault":false,"generated":false,"identityAlways":false}
+    ],
+    "pk": ["id"],
+    "fks": [],
+    "hasSerial": true
+  },
+  "rows": [
+    {"id":"1","label":"ได้มารับการตรวจในวันดังกล่าวจริง","type":"TH","value":"1"},
+    {"id":"2","label":"ได้มารับการตรวจวินิจฉัยมะเร็งเต้านมในวันดังกล่าวจริง","type":"TH","value":"2"},
+    {"id":"3","label":"ได้มารับการปักเข็มชี้ตำแหน่ง เพื่อผ่าตัดในวันดังกล่าวจริง","type":"TH","value":"3"},
+    {"id":"4","label":"ได้มารับการชี้ตำแหน่งที่ผิวหนัง เพื่อผ่าตัดในวันดังกล่าวจริง","type":"TH","value":"4"},
+    {"id":"5","label":"ได้มารับการเจาะตรวจทางเซลล์วิทยา เพื่อวินิจฉัยมะเร็งเต้านมในวันดังกล่าวจริง","type":"TH","value":"5"},
+    {"id":"6","label":"ได้มารับการเจาะชิ้นเนื้อ และเจาะตรวจทางเซลล์วิทยา เพื่อวินิจฉัยมะเร็งเต้านมในวันดังกล่าวจริง","type":"TH","value":"6"},
+    {"id":"7","label":"ได้มารับการเจาะถุงน้ำ ในวันดังกล่าวจริง","type":"TH","value":"7"},
+    {"id":"8","label":"ได้มารับการตรวจวินิจฉัยความผิดปกติของเต้านมด้วยเครื่องถ่ายภาพรังสีแกมมา โดยการฉีดสารเภสัชรังสี (Tc-99m Sestamibi)","type":"TH","value":"8"},
+    {"id":"9","label":"a Mammogram examination","type":"EN","value":"1"},
+    {"id":"10","label":"a Mammogram and Breast Ultrasound examinations","type":"EN","value":"2"},
+    {"id":"11","label":"the Breast Ultrasound examination","type":"EN","value":"3"},
+    {"id":"12","label":"core needle biopsy done under Stereotatic procedure","type":"EN","value":"4"},
+    {"id":"13","label":"core needle biopsy done under Stereotactic procedure with rest","type":"EN","value":"5"},
+    {"id":"14","label":"core needle biopsy done under ultrasound guided biopsy","type":"EN","value":"6"},
+    {"id":"15","label":"core needle biopsy done under ultrasound guided biopsy with rest","type":"EN","value":"7"},
+    {"id":"16","label":"ได้รับการวางอุปกรณ์ทางการแพทย์ เพื่อวินิจฉัยมะเร็งเต้านมในวันดังกล่าวจริง","type":"TH","value":"9"},
+    {"id":"17","label":"cyst aspiration under ultrasound guided biopsy with rest","type":"EN","value":"9"}
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "table": "bx_options_bx_options",
+  "catalog": {
+    "columns": [
+      {"name":"id","type":"integer","nullable":false,"hasDefault":true,"generated":false,"identityAlways":false},
+      {"name":"bx_options_id","type":"integer","nullable":true,"hasDefault":false,"generated":false,"identityAlways":false},
+      {"name":"related_bx_options_id","type":"integer","nullable":true,"hasDefault":false,"generated":false,"identityAlways":false}
+    ],
+    "pk": ["id"],
+    "fks": [
+      {"name":"bx_options_bx_options_bx_options_id_foreign","cols":["bx_options_id"],"refTable":"bx_options","refCols":["id"]},
+      {"name":"bx_options_bx_options_related_bx_options_id_foreign","cols":["related_bx_options_id"],"refTable":"bx_options","refCols":["id"]}
+    ],
+    "hasSerial": true
+  },
+  "rows": [
+    {"bx_options_id":"3","id":"1","related_bx_options_id":"1"},
+    {"bx_options_id":"3","id":"2","related_bx_options_id":"2"},
+    {"bx_options_id":"4","id":"3","related_bx_options_id":"2"},
+    {"bx_options_id":"5","id":"4","related_bx_options_id":"1"},
+    {"bx_options_id":"6","id":"5","related_bx_options_id":"1"},
+    {"bx_options_id":"7","id":"6","related_bx_options_id":"1"},
+    {"bx_options_id":"7","id":"7","related_bx_options_id":"2"},
+    {"bx_options_id":"8","id":"8","related_bx_options_id":"1"},
+    {"bx_options_id":"9","id":"9","related_bx_options_id":"2"},
+    {"bx_options_id":"10","id":"10","related_bx_options_id":"1"},
+    {"bx_options_id":"11","id":"11","related_bx_options_id":"1"}
+  ]
+}

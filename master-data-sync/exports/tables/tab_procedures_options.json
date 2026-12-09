@@ -1,0 +1,36 @@
+{
+  "table": "tab_procedures_options",
+  "catalog": {
+    "columns": [
+      {"name":"id","type":"integer","nullable":false,"hasDefault":true,"generated":false,"identityAlways":false},
+      {"name":"user_created","type":"uuid","nullable":true,"hasDefault":false,"generated":false,"identityAlways":false},
+      {"name":"date_created","type":"timestamp with time zone","nullable":true,"hasDefault":false,"generated":false,"identityAlways":false},
+      {"name":"user_updated","type":"uuid","nullable":true,"hasDefault":false,"generated":false,"identityAlways":false},
+      {"name":"date_updated","type":"timestamp with time zone","nullable":true,"hasDefault":false,"generated":false,"identityAlways":false},
+      {"name":"procedure_id","type":"integer","nullable":true,"hasDefault":false,"generated":false,"identityAlways":false},
+      {"name":"tab","type":"character varying","nullable":true,"hasDefault":false,"generated":false,"identityAlways":false},
+      {"name":"label","type":"character varying","nullable":true,"hasDefault":false,"generated":false,"identityAlways":false},
+      {"name":"order","type":"character varying","nullable":true,"hasDefault":false,"generated":false,"identityAlways":false},
+      {"name":"type","type":"character varying","nullable":true,"hasDefault":false,"generated":false,"identityAlways":false}
+    ],
+    "pk": ["id"],
+    "fks": [
+      {"name":"tab_procedures_options_procedure_id_foreign","cols":["procedure_id"],"refTable":"tab_procedure_options","refCols":["id"]},
+      {"name":"tab_procedures_options_user_created_foreign","cols":["user_created"],"refTable":"directus_users","refCols":["id"]},
+      {"name":"tab_procedures_options_user_updated_foreign","cols":["user_updated"],"refTable":"directus_users","refCols":["id"]}
+    ],
+    "hasSerial": true
+  },
+  "rows": [
+    {"date_created":"2026-04-02 04:04:30.811+00","date_updated":"2026-04-03 03:35:49.941+00","id":"1","label":"Aspiration","order":"10","procedure_id":"2","tab":"procedure","type":"radio-group","user_created":"f0e0b60d-69de-45ef-aab0-14da792a6145","user_updated":"f0e0b60d-69de-45ef-aab0-14da792a6145"},
+    {"date_created":"2026-04-02 04:05:01.4+00","date_updated":"2026-04-03 03:35:49.959+00","id":"2","label":"FNA","order":"20","procedure_id":"2","tab":"procedure","type":"radio-group","user_created":"f0e0b60d-69de-45ef-aab0-14da792a6145","user_updated":"f0e0b60d-69de-45ef-aab0-14da792a6145"},
+    {"date_created":"2026-04-02 04:06:07.062+00","date_updated":"2026-04-03 03:35:49.968+00","id":"3","label":"Core biopsy","order":"30","procedure_id":"2","tab":"procedure","type":"radio-group","user_created":"f0e0b60d-69de-45ef-aab0-14da792a6145","user_updated":"f0e0b60d-69de-45ef-aab0-14da792a6145"},
+    {"date_created":"2026-04-02 04:06:07.078+00","date_updated":"2026-04-03 03:35:49.975+00","id":"4","label":"Needle localization","order":"40","procedure_id":"2","tab":"procedure","type":"radio-group","user_created":"f0e0b60d-69de-45ef-aab0-14da792a6145","user_updated":"f0e0b60d-69de-45ef-aab0-14da792a6145"},
+    {"date_created":"2026-04-02 04:06:43.411+00","date_updated":"2026-04-03 03:35:49.983+00","id":"5","label":"Tc 99m localization","order":"50","procedure_id":"2","tab":"procedure","type":"radio-group","user_created":"f0e0b60d-69de-45ef-aab0-14da792a6145","user_updated":"f0e0b60d-69de-45ef-aab0-14da792a6145"},
+    {"date_created":"2026-04-02 04:06:43.43+00","date_updated":"2026-04-03 03:35:49.992+00","id":"6","label":"Ductography","order":"60","procedure_id":"2","tab":"procedure","type":"radio-group","user_created":"f0e0b60d-69de-45ef-aab0-14da792a6145","user_updated":"f0e0b60d-69de-45ef-aab0-14da792a6145"},
+    {"date_created":"2026-04-02 04:06:43.436+00","date_updated":"2026-04-03 03:35:50+00","id":"7","label":"Smear of nipple discharge","order":"70","procedure_id":"2","tab":"procedure","type":"radio-group","user_created":"f0e0b60d-69de-45ef-aab0-14da792a6145","user_updated":"f0e0b60d-69de-45ef-aab0-14da792a6145"},
+    {"date_created":"2026-04-02 04:07:12.304+00","date_updated":"2026-04-03 03:35:50.012+00","id":"8","label":"Skin mark","order":"80","procedure_id":"2","tab":"procedure","type":"radio-group","user_created":"f0e0b60d-69de-45ef-aab0-14da792a6145","user_updated":"f0e0b60d-69de-45ef-aab0-14da792a6145"},
+    {"date_created":"2026-04-02 04:08:07.132+00","date_updated":"2026-04-03 03:35:50.026+00","id":"9","label":"Marker placement","order":"90","procedure_id":"2","tab":"procedure","type":"radio-group","user_created":"f0e0b60d-69de-45ef-aab0-14da792a6145","user_updated":"f0e0b60d-69de-45ef-aab0-14da792a6145"},
+    {"date_created":"2026-04-02 04:08:07.141+00","date_updated":"2026-04-03 03:35:50.037+00","id":"10","label":"Vacuum assisted core biopsy","order":"100","procedure_id":"2","tab":"procedure","type":"radio-group","user_created":"f0e0b60d-69de-45ef-aab0-14da792a6145","user_updated":"f0e0b60d-69de-45ef-aab0-14da792a6145"}
+  ]
+}

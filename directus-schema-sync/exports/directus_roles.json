@@ -1,0 +1,133 @@
+[
+  {
+    "description": "$t:admin_description",
+    "icon": "verified",
+    "name": "Administrator",
+    "role_name_code": "super_admin"
+  },
+  {
+    "description": "เจ้าหน้าที่ผู้มีอำนาจในการลบข้อมูล",
+    "icon": "supervised_user_circle",
+    "name": "Data Deletion Officer",
+    "role_name_code": "deta_delete"
+  },
+  {
+    "description": "เลขานุการแพทย์",
+    "icon": "supervised_user_circle",
+    "name": "Doctor Secretary (Case Server)",
+    "role_name_code": "doctor_secretary"
+  },
+  {
+    "description": "Mobile Unit",
+    "icon": "directions_car",
+    "name": "Mobile Unit",
+    "role_name_code": "mobile"
+  },
+  {
+    "description": "เจ้าหน้าที่วิชาการ",
+    "icon": "supervised_user_circle",
+    "name": "Office Academic",
+    "role_name_code": "academic"
+  },
+  {
+    "description": "เจ้าหน้าที่บัญชี",
+    "icon": "supervised_user_circle",
+    "name": "Office Accounting",
+    "role_name_code": "accounting"
+  },
+  {
+    "description": "เจ้าหน้าที่ธุรการ",
+    "icon": "supervised_user_circle",
+    "name": "Office Admin",
+    "role_name_code": "admin"
+  },
+  {
+    "description": "เจ้าหน้าที่บัญชีและธุรการ",
+    "icon": "supervised_user_circle",
+    "name": "Office Admin & Accounting",
+    "role_name_code": "admin _accounting"
+  },
+  {
+    "description": "เจ้าหน้าที่แคชเชียร์",
+    "icon": "supervised_user_circle",
+    "name": "Office Cashier",
+    "role_name_code": "cashier"
+  },
+  {
+    "description": "เจ้าหน้าที่รับบริจาค",
+    "icon": "supervised_user_circle",
+    "name": "Office Center Income",
+    "role_name_code": "center_income"
+  },
+  {
+    "description": "แพทย์ประจำศูนย์",
+    "icon": "supervised_user_circle",
+    "name": "Office Doctor",
+    "role_name_code": "doctor"
+  },
+  {
+    "description": "เจ้าหน้าที่งานฟิล์มและผล",
+    "icon": "supervised_user_circle",
+    "name": "Office Film and Report",
+    "role_name_code": "film_report"
+  },
+  {
+    "description": "เจ้าหน้าที่ต้อนรับ",
+    "icon": "supervised_user_circle",
+    "name": "Office Front",
+    "role_name_code": "front"
+  },
+  {
+    "description": "* สำหรับผู้ใช้งานทุกคน",
+    "icon": "supervised_user_circle",
+    "name": "Office General",
+    "role_name_code": "general"
+  },
+  {
+    "description": "ผู้จัดการศูนย์",
+    "icon": "badge",
+    "name": "Office Manager",
+    "role_name_code": "manager"
+  },
+  {
+    "description": "พยาบาล",
+    "icon": "supervised_user_circle",
+    "name": "Office Nurse",
+    "role_name_code": "nurse"
+  },
+  {
+    "description": "เจ้าหน้าที่เทคนิค",
+    "icon": "supervised_user_circle",
+    "name": "Office Tech",
+    "role_name_code": "tech"
+  },
+  {
+    "icon": "assignment_ind",
+    "name": "Office Tech Circulate",
+    "role_name_code": "tech_circulate"
+  },
+  {
+    "description": "เจ้าหน้าที่อัลตร้าซาวน์",
+    "icon": "supervised_user_circle",
+    "name": "Office Ultrasound",
+    "role_name_code": "us"
+  },
+  {
+    "description": "รังสีแพทย์",
+    "icon": "auto_videocam",
+    "name": "Radiologist",
+    "role_name_code": "radiologist"
+  },
+  {
+    "description": "Super Mobile",
+    "icon": "supervised_user_circle",
+    "name": "Super Mobile",
+    "role_name_code": "super_mobile"
+  },
+  {
+    "description": "Super User2",
+    "icon": "supervised_user_circle",
+    "name": "Super User 2",
+    "role_name_code": "super_user_2"
+  }
+]

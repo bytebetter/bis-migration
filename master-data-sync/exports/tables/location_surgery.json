@@ -1,0 +1,22 @@
+{
+  "table": "location_surgery",
+  "catalog": {
+    "columns": [
+      {"name":"id","type":"integer","nullable":false,"hasDefault":true,"generated":false,"identityAlways":false},
+      {"name":"location_surgery","type":"character varying","nullable":true,"hasDefault":false,"generated":false,"identityAlways":false},
+      {"name":"abbreviation","type":"character varying","nullable":true,"hasDefault":false,"generated":false,"identityAlways":false},
+      {"name":"pickup_and_dropoff","type":"character varying","nullable":true,"hasDefault":false,"generated":false,"identityAlways":false},
+      {"name":"key","type":"character varying","nullable":true,"hasDefault":false,"generated":false,"identityAlways":false}
+    ],
+    "pk": ["id"],
+    "fks": [],
+    "hasSerial": true
+  },
+  "rows": [
+    {"abbreviation":"OR GYN","id":"1","key":"1","location_surgery":"ตึกพระศรีฯ ชั้น 5","pickup_and_dropoff":"97909"},
+    {"abbreviation":"OR MINOR","id":"2","key":"2","location_surgery":"ตึกผู้ป่วยนอกชั้น 2","pickup_and_dropoff":"97360"},
+    {"abbreviation":"OR SYM 4","id":"3","key":"3","location_surgery":"ตึกสยามินทร์ ชั้น 4","pickup_and_dropoff":"97871"},
+    {"abbreviation":"OR SYM 5","id":"4","key":"4","location_surgery":"ตึกสยามินทร์ ชั้น 5","pickup_and_dropoff":"97909"},
+    {"abbreviation":"ยังไม่ระบุสถานที่","id":"5","key":"0","location_surgery":"ยังไม่ระบุสถานที่","pickup_and_dropoff":"-"}
+  ]
+}

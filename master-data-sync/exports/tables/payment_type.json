@@ -1,0 +1,47 @@
+{
+  "table": "payment_type",
+  "catalog": {
+    "columns": [
+      {"name":"id","type":"integer","nullable":false,"hasDefault":true,"generated":false,"identityAlways":false},
+      {"name":"user_created","type":"uuid","nullable":true,"hasDefault":false,"generated":false,"identityAlways":false},
+      {"name":"date_created","type":"timestamp with time zone","nullable":true,"hasDefault":false,"generated":false,"identityAlways":false},
+      {"name":"user_updated","type":"uuid","nullable":true,"hasDefault":false,"generated":false,"identityAlways":false},
+      {"name":"date_updated","type":"timestamp with time zone","nullable":true,"hasDefault":false,"generated":false,"identityAlways":false},
+      {"name":"value","type":"character varying","nullable":true,"hasDefault":false,"generated":false,"identityAlways":false},
+      {"name":"label","type":"character varying","nullable":true,"hasDefault":false,"generated":false,"identityAlways":false},
+      {"name":"care_type","type":"character varying","nullable":true,"hasDefault":false,"generated":false,"identityAlways":false}
+    ],
+    "pk": ["id"],
+    "fks": [
+      {"name":"payment_type_user_created_foreign","cols":["user_created"],"refTable":"directus_users","refCols":["id"]},
+      {"name":"payment_type_user_updated_foreign","cols":["user_updated"],"refTable":"directus_users","refCols":["id"]}
+    ],
+    "hasSerial": true
+  },
+  "rows": [
+    {"care_type":"1","date_created":"2026-01-05 09:08:55.119+00","date_updated":"2026-01-15 03:00:54.046+00","id":"1","label":"ผู้ป่วยนอก สิทธิเบิกจ่ายตรง กรมบัญชีกลาง","user_created":"f0e0b60d-69de-45ef-aab0-14da792a6145","user_updated":"f0e0b60d-69de-45ef-aab0-14da792a6145","value":"1"},
+    {"care_type":"1","date_created":"2026-01-05 09:09:04.02+00","date_updated":"2026-01-15 03:00:59.982+00","id":"2","label":"ผู้ป่วยนอก สิทธิเบิกหน่วยงานอื่นๆ ","user_created":"f0e0b60d-69de-45ef-aab0-14da792a6145","user_updated":"f0e0b60d-69de-45ef-aab0-14da792a6145","value":"2"},
+    {"care_type":"1","date_created":"2026-01-05 09:09:10.373+00","date_updated":"2026-01-15 03:01:09.363+00","id":"3","label":"ผู้ป่วยนอก สิทธิประกันสังคม (โรงพยาบาลศิริราช)","user_created":"f0e0b60d-69de-45ef-aab0-14da792a6145","user_updated":"f0e0b60d-69de-45ef-aab0-14da792a6145","value":"3"},
+    {"care_type":"1","date_created":"2026-01-05 09:09:18.972+00","date_updated":"2026-01-15 03:01:15.611+00","id":"4","label":"ผู้ป่วยนอก สิทธิประกันสังคม (โรงพยาบาลอื่น)","user_created":"f0e0b60d-69de-45ef-aab0-14da792a6145","user_updated":"f0e0b60d-69de-45ef-aab0-14da792a6145","value":"4"},
+    {"care_type":"1","date_created":"2026-01-05 09:09:26.945+00","date_updated":"2026-01-15 03:01:23.618+00","id":"5","label":"ผู้ป่วยนอก สิทธิหลักประกันสุขภาพแห่งชาติ(บัตรทอง)(โรงพยาบาลศิริราช)","user_created":"f0e0b60d-69de-45ef-aab0-14da792a6145","user_updated":"f0e0b60d-69de-45ef-aab0-14da792a6145","value":"5"},
+    {"care_type":"1","date_created":"2026-01-05 09:09:36.007+00","date_updated":"2026-01-15 03:01:28.631+00","id":"6","label":"ผู้ป่วยนอก สิทธิหลักประกันสุขภาพแห่งชาติ(บัตรทอง)(โรงพยาบาลอื่น)","user_created":"f0e0b60d-69de-45ef-aab0-14da792a6145","user_updated":"f0e0b60d-69de-45ef-aab0-14da792a6145","value":"6"},
+    {"care_type":null,"date_created":"2026-01-05 09:09:48.373+00","date_updated":"2026-01-19 12:33:57.565+00","id":"7","label":"เบิกไม่ได้","user_created":"f0e0b60d-69de-45ef-aab0-14da792a6145","user_updated":"f0e0b60d-69de-45ef-aab0-14da792a6145","value":"7"},
+    {"care_type":"3","date_created":"2026-01-05 09:09:54.879+00","date_updated":"2026-01-06 01:30:00.089+00","id":"8","label":"ผู้ป่วยรายได้น้อยตรวจฟรี","user_created":"f0e0b60d-69de-45ef-aab0-14da792a6145","user_updated":"f0e0b60d-69de-45ef-aab0-14da792a6145","value":"8"},
+    {"care_type":"3","date_created":"2026-01-05 09:10:02.456+00","date_updated":"2026-01-06 01:30:03.023+00","id":"9","label":"ผู้ป่วยรายได้น้อยจ่ายบางส่วน","user_created":"f0e0b60d-69de-45ef-aab0-14da792a6145","user_updated":"f0e0b60d-69de-45ef-aab0-14da792a6145","value":"9"},
+    {"care_type":"3","date_created":"2026-01-05 09:10:09.791+00","date_updated":"2026-01-06 01:30:05.832+00","id":"10","label":"ผู้มีอุปการะคุณ","user_created":"f0e0b60d-69de-45ef-aab0-14da792a6145","user_updated":"f0e0b60d-69de-45ef-aab0-14da792a6145","value":"10"},
+    {"care_type":"3","date_created":"2026-01-05 09:10:15.829+00","date_updated":"2026-01-06 01:30:09.066+00","id":"11","label":"ผู้ทรงศีล","user_created":"f0e0b60d-69de-45ef-aab0-14da792a6145","user_updated":"f0e0b60d-69de-45ef-aab0-14da792a6145","value":"11"},
+    {"care_type":"3","date_created":"2026-01-05 09:10:21.306+00","date_updated":"2026-01-06 01:30:11.974+00","id":"12","label":"แขกของศูนย์","user_created":"f0e0b60d-69de-45ef-aab0-14da792a6145","user_updated":"f0e0b60d-69de-45ef-aab0-14da792a6145","value":"12"},
+    {"care_type":"3","date_created":"2026-01-05 09:10:30.759+00","date_updated":"2026-01-06 01:30:15.146+00","id":"13","label":"สวัสดิการเจ้าหน้าที่ศูนย์ (ฟรี)","user_created":"f0e0b60d-69de-45ef-aab0-14da792a6145","user_updated":"f0e0b60d-69de-45ef-aab0-14da792a6145","value":"13"},
+    {"care_type":"3","date_created":"2026-01-05 09:10:40.038+00","date_updated":"2026-01-06 01:30:19.162+00","id":"14","label":"สวัสดิการญาติเจ้าหน้าที่ศูนย์ (ฟรี)","user_created":"f0e0b60d-69de-45ef-aab0-14da792a6145","user_updated":"f0e0b60d-69de-45ef-aab0-14da792a6145","value":"14"},
+    {"care_type":"3","date_created":"2026-01-05 09:10:49.886+00","date_updated":"2026-01-06 01:30:22.204+00","id":"15","label":"สวัสดิการเจ้าหน้าที่ศูนย์ (50%)","user_created":"f0e0b60d-69de-45ef-aab0-14da792a6145","user_updated":"f0e0b60d-69de-45ef-aab0-14da792a6145","value":"15"},
+    {"care_type":"3","date_created":"2026-01-05 09:10:56.623+00","date_updated":"2026-01-06 01:30:25.323+00","id":"16","label":"ผู้ป่วยอื่นๆของศูนย์","user_created":"f0e0b60d-69de-45ef-aab0-14da792a6145","user_updated":"f0e0b60d-69de-45ef-aab0-14da792a6145","value":"16"},
+    {"care_type":"3","date_created":"2026-01-05 09:11:01.698+00","date_updated":"2026-01-06 01:30:28.422+00","id":"17","label":"ผู้ป่วยอื่นๆของศิริราช","user_created":"f0e0b60d-69de-45ef-aab0-14da792a6145","user_updated":"f0e0b60d-69de-45ef-aab0-14da792a6145","value":"17"},
+    {"care_type":"2","date_created":"2026-01-05 09:11:07.581+00","date_updated":"2026-01-15 03:02:08.511+00","id":"18","label":"ผู้ป่วยใน สิทธิเบิกจ่ายตรง กรมบัญชีกลาง","user_created":"f0e0b60d-69de-45ef-aab0-14da792a6145","user_updated":"f0e0b60d-69de-45ef-aab0-14da792a6145","value":"18"},
+    {"care_type":"2","date_created":"2026-01-05 09:11:13.054+00","date_updated":"2026-01-15 03:02:20.239+00","id":"19","label":"ผู้ป่วยใน สิทธิเบิกหน่วยงานอื่นๆ ","user_created":"f0e0b60d-69de-45ef-aab0-14da792a6145","user_updated":"f0e0b60d-69de-45ef-aab0-14da792a6145","value":"19"},
+    {"care_type":"2","date_created":"2026-01-05 09:11:32.409+00","date_updated":"2026-01-15 03:02:29.569+00","id":"20","label":"ผู้ป่วยใน สิทธิประกันสังคม (โรงพยาบาลศิริราช)","user_created":"f0e0b60d-69de-45ef-aab0-14da792a6145","user_updated":"f0e0b60d-69de-45ef-aab0-14da792a6145","value":"20"},
+    {"care_type":"2","date_created":"2026-01-05 09:11:36.903+00","date_updated":"2026-01-15 03:02:37.217+00","id":"21","label":"ผู้ป่วยใน สิทธิประกันสังคม (โรงพยาบาลอื่น)","user_created":"f0e0b60d-69de-45ef-aab0-14da792a6145","user_updated":"f0e0b60d-69de-45ef-aab0-14da792a6145","value":"21"},
+    {"care_type":"2","date_created":"2026-01-05 09:11:43.301+00","date_updated":"2026-01-15 03:02:56.125+00","id":"22","label":"ผู้ป่วยใน สิทธิหลักประกันสุขภาพแห่งชาติ(บัตรทอง)(โรงพยาบาลศิริราช)","user_created":"f0e0b60d-69de-45ef-aab0-14da792a6145","user_updated":"f0e0b60d-69de-45ef-aab0-14da792a6145","value":"22"},
+    {"care_type":"2","date_created":"2026-01-05 09:11:49.887+00","date_updated":"2026-01-15 03:03:04.469+00","id":"23","label":"ผู้ป่วยใน สิทธิหลักประกันสุขภาพแห่งชาติ(บัตรทอง)(โรงพยาบาลอื่น)","user_created":"f0e0b60d-69de-45ef-aab0-14da792a6145","user_updated":"f0e0b60d-69de-45ef-aab0-14da792a6145","value":"23"},
+    {"care_type":null,"date_created":"2026-01-15 03:13:51.88+00","date_updated":"2026-01-19 12:34:02.907+00","id":"24","label":"ชาวต่างชาติ","user_created":"f0e0b60d-69de-45ef-aab0-14da792a6145","user_updated":"f0e0b60d-69de-45ef-aab0-14da792a6145","value":"24"}
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "table": "hospitals",
+  "catalog": {
+    "columns": [
+      {"name":"id","type":"integer","nullable":false,"hasDefault":true,"generated":false,"identityAlways":false},
+      {"name":"user_created","type":"uuid","nullable":true,"hasDefault":false,"generated":false,"identityAlways":false},
+      {"name":"date_created","type":"timestamp with time zone","nullable":true,"hasDefault":false,"generated":false,"identityAlways":false},
+      {"name":"user_updated","type":"uuid","nullable":true,"hasDefault":false,"generated":false,"identityAlways":false},
+      {"name":"date_updated","type":"timestamp with time zone","nullable":true,"hasDefault":false,"generated":false,"identityAlways":false},
+      {"name":"name","type":"character varying","nullable":true,"hasDefault":true,"generated":false,"identityAlways":false}
+    ],
+    "pk": ["id"],
+    "fks": [
+      {"name":"hospitals_user_created_foreign","cols":["user_created"],"refTable":"directus_users","refCols":["id"]},
+      {"name":"hospitals_user_updated_foreign","cols":["user_updated"],"refTable":"directus_users","refCols":["id"]}
+    ],
+    "hasSerial": true
+  },
+  "rows": [
+    {"date_created":null,"date_updated":null,"id":"1","name":"ศิริราช","user_created":null,"user_updated":null},
+    {"date_created":null,"date_updated":null,"id":"2","name":"แพทย์ประจำศูนย์","user_created":null,"user_updated":null},
+    {"date_created":null,"date_updated":null,"id":"3","name":"กล้วยน้ำไท","user_created":null,"user_updated":null},
+    {"date_created":null,"date_updated":null,"id":"4","name":"พญาไทเอกซเรย์","user_created":null,"user_updated":null},
+    {"date_created":null,"date_updated":null,"id":"5","name":"รังสีแพทย์","user_created":null,"user_updated":null},
+    {"date_created":null,"date_updated":null,"id":"6","name":"รพ.ศิริราช ศูนย์ถันยรักษ์","user_created":null,"user_updated":null},
+    {"date_created":null,"date_updated":null,"id":"7","name":"Fellow","user_created":null,"user_updated":null},
+    {"date_created":null,"date_updated":null,"id":"8","name":"B.H.","user_created":null,"user_updated":null},
+    {"date_created":null,"date_updated":null,"id":"9","name":"รามคำแหง","user_created":null,"user_updated":null}
+  ]
+}

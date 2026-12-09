@@ -1,0 +1,28 @@
+{
+  "source": {
+    "databaseUrl": "postgresql://postgres:YOUR_PASSWORD@db.<project-ref>.supabase.co:5432/postgres?sslmode=require",
+    "schema": "bis_dev"
+  },
+  "dest": {
+    "databaseUrl": "postgresql://bis:YOUR_PASSWORD@127.0.0.1:5432/bisinfo",
+    "schema": "public"
+  },
+  "snapshotDir": "exports",
+  "masterData": {
+    "group": "Master_Data",
+    "include": [
+      "bx_options_bx_options",
+      "tab_exam_option_tab_exam_option"
+    ],
+    "exclude": [
+      "settings"
+    ],
+    "tables": [],
+    "ignoreColumns": [
+      "user_created",
+      "user_updated",
+      "date_created",
+      "date_updated"
+    ]
+  }
+}

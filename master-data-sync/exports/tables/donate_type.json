@@ -1,0 +1,20 @@
+{
+  "table": "donate_type",
+  "catalog": {
+    "columns": [
+      {"name":"id","type":"integer","nullable":false,"hasDefault":true,"generated":false,"identityAlways":false},
+      {"name":"name","type":"character varying","nullable":true,"hasDefault":true,"generated":false,"identityAlways":false},
+      {"name":"old_db_id","type":"integer","nullable":true,"hasDefault":false,"generated":false,"identityAlways":false}
+    ],
+    "pk": ["id"],
+    "fks": [],
+    "hasSerial": true
+  },
+  "rows": [
+    {"id":"1","name":"ราชวงศ์","old_db_id":"1"},
+    {"id":"2","name":"ผู้บริจาค","old_db_id":"2"},
+    {"id":"3","name":"เจ้าหน้าที่ศูนย์และครอบครัว","old_db_id":"3"},
+    {"id":"4","name":"เจ้าหน้าที่มูลนิธิและครอบครัว","old_db_id":"4"},
+    {"id":"5","name":"คณะผู้บริหารโรงพยาบาลศิริราช","old_db_id":"5"}
+  ]
+}

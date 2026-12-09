@@ -1,0 +1,51 @@
+{
+  "table": "examination_cost",
+  "catalog": {
+    "columns": [
+      {"name":"id","type":"integer","nullable":false,"hasDefault":true,"generated":false,"identityAlways":false},
+      {"name":"user_created","type":"uuid","nullable":true,"hasDefault":false,"generated":false,"identityAlways":false},
+      {"name":"date_created","type":"timestamp with time zone","nullable":true,"hasDefault":false,"generated":false,"identityAlways":false},
+      {"name":"user_updated","type":"uuid","nullable":true,"hasDefault":false,"generated":false,"identityAlways":false},
+      {"name":"date_updated","type":"timestamp with time zone","nullable":true,"hasDefault":false,"generated":false,"identityAlways":false},
+      {"name":"activity","type":"character varying","nullable":true,"hasDefault":true,"generated":false,"identityAlways":false},
+      {"name":"price","type":"real","nullable":true,"hasDefault":false,"generated":false,"identityAlways":false},
+      {"name":"exam_type_id","type":"character varying","nullable":false,"hasDefault":true,"generated":false,"identityAlways":false},
+      {"name":"price_ics","type":"numeric","nullable":true,"hasDefault":true,"generated":false,"identityAlways":false},
+      {"name":"code","type":"character varying","nullable":true,"hasDefault":false,"generated":false,"identityAlways":false}
+    ],
+    "pk": ["id"],
+    "fks": [
+      {"name":"examination_cost_user_created_foreign","cols":["user_created"],"refTable":"directus_users","refCols":["id"]},
+      {"name":"examination_cost_user_updated_foreign","cols":["user_updated"],"refTable":"directus_users","refCols":["id"]}
+    ],
+    "hasSerial": true
+  },
+  "rows": [
+    {"activity":"Stereo Biopsy","code":null,"date_created":"2024-08-14 04:25:30+00","date_updated":"2026-07-06 04:06:16.809+00","exam_type_id":"E","id":"1","price":"11350","price_ics":"0.00000","user_created":null,"user_updated":"f0e0b60d-69de-45ef-aab0-14da792a6145"},
+    {"activity":"Additional U/S Guided Biopsy","code":null,"date_created":"2024-08-14 04:25:30+00","date_updated":null,"exam_type_id":"Fa","id":"2","price":"2500","price_ics":"0.00000","user_created":null,"user_updated":null},
+    {"activity":"Needle Localization 1 Position","code":null,"date_created":"2024-08-14 04:25:30+00","date_updated":"2026-07-06 04:07:18.249+00","exam_type_id":"H","id":"3","price":"5250","price_ics":"0.00000","user_created":null,"user_updated":"f0e0b60d-69de-45ef-aab0-14da792a6145"},
+    {"activity":"Ultrasound Alone","code":null,"date_created":"2024-08-14 04:25:30+00","date_updated":"2026-07-06 04:05:16+00","exam_type_id":"C","id":"4","price":"1650","price_ics":"0.00000","user_created":null,"user_updated":"f0e0b60d-69de-45ef-aab0-14da792a6145"},
+    {"activity":"Ultrasound with Mammogram","code":null,"date_created":"2024-08-14 04:25:30+00","date_updated":"2026-07-06 04:09:34.375+00","exam_type_id":"D","id":"5","price":"2100","price_ics":"0.00000","user_created":null,"user_updated":"f0e0b60d-69de-45ef-aab0-14da792a6145"},
+    {"activity":"U/S Guided Biopsy","code":null,"date_created":"2024-08-14 04:25:30+00","date_updated":null,"exam_type_id":"F","id":"6","price":"3500","price_ics":"0.00000","user_created":null,"user_updated":null},
+    {"activity":"Mammogram 1 side","code":null,"date_created":"2024-08-14 04:25:30+00","date_updated":null,"exam_type_id":"A","id":"7","price":"1000","price_ics":"0.00000","user_created":null,"user_updated":null},
+    {"activity":"Additional Stereo Biopsy","code":null,"date_created":"2024-08-14 04:25:30+00","date_updated":null,"exam_type_id":"Ea","id":"8","price":"3000","price_ics":"0.00000","user_created":null,"user_updated":null},
+    {"activity":"Ductogram","code":null,"date_created":"2024-08-14 04:25:30+00","date_updated":null,"exam_type_id":"G","id":"9","price":"3500","price_ics":"0.00000","user_created":null,"user_updated":null},
+    {"activity":"SPOT (Specific Position)","code":null,"date_created":"2024-08-14 04:25:30+00","date_updated":"2026-07-06 04:08:05.597+00","exam_type_id":"L","id":"10","price":"490","price_ics":"0.00000","user_created":null,"user_updated":"f0e0b60d-69de-45ef-aab0-14da792a6145"},
+    {"activity":"Copy  Film (Mam 4 + U/S 1)","code":null,"date_created":"2024-08-14 04:25:30+00","date_updated":null,"exam_type_id":"N","id":"11","price":"200","price_ics":"0.00000","user_created":null,"user_updated":null},
+    {"activity":"Stereotactic Mammotome Core Biopsy","code":null,"date_created":"2024-08-14 04:25:30+00","date_updated":null,"exam_type_id":"R","id":"12","price":"29185","price_ics":"0.00000","user_created":null,"user_updated":null},
+    {"activity":"Additional Stereotactic Mammotome Core Biopsy","code":null,"date_created":"2024-08-14 04:25:30+00","date_updated":null,"exam_type_id":"Ra","id":"13","price":"14185","price_ics":"0.00000","user_created":null,"user_updated":null},
+    {"activity":"Additional Mammotome Core Biopsy","code":null,"date_created":"2024-08-14 04:25:30+00","date_updated":null,"exam_type_id":"Sa","id":"14","price":"11831","price_ics":"0.00000","user_created":null,"user_updated":null},
+    {"activity":"TEST00007","code":null,"date_created":"2024-08-14 04:25:30+00","date_updated":"2024-08-14 07:05:34+00","exam_type_id":"Z","id":"15","price":"8700","price_ics":"7700.00000","user_created":null,"user_updated":null},
+    {"activity":"Mammogram 2 sides","code":null,"date_created":"2024-08-14 04:25:30+00","date_updated":"2026-07-06 04:05:30.412+00","exam_type_id":"B","id":"16","price":"1900","price_ics":"0.00000","user_created":null,"user_updated":"f0e0b60d-69de-45ef-aab0-14da792a6145"},
+    {"activity":"Aspiration","code":null,"date_created":"2024-08-14 04:25:30+00","date_updated":"2026-07-06 04:07:44.632+00","exam_type_id":"J","id":"17","price":"2520","price_ics":"0.00000","user_created":null,"user_updated":"f0e0b60d-69de-45ef-aab0-14da792a6145"},
+    {"activity":"HIV","code":null,"date_created":"2024-08-14 04:25:30+00","date_updated":null,"exam_type_id":"K","id":"18","price":"200","price_ics":"0.00000","user_created":null,"user_updated":null},
+    {"activity":"Additional Needle Localization","code":null,"date_created":"2024-08-14 04:25:30+00","date_updated":null,"exam_type_id":"I","id":"19","price":"1500","price_ics":"0.00000","user_created":null,"user_updated":null},
+    {"activity":"Skin Mark","code":null,"date_created":"2024-08-14 04:25:30+00","date_updated":"2026-07-06 04:08:21.228+00","exam_type_id":"M","id":"20","price":"1460","price_ics":"0.00000","user_created":null,"user_updated":"f0e0b60d-69de-45ef-aab0-14da792a6145"},
+    {"activity":"Copy Film (Outside Spot/Mam)","code":null,"date_created":"2024-08-14 04:25:30+00","date_updated":null,"exam_type_id":"O","id":"21","price":"400","price_ics":"0.00000","user_created":null,"user_updated":null},
+    {"activity":"Additional Ultrasound","code":null,"date_created":"2024-08-14 04:25:30+00","date_updated":null,"exam_type_id":"P","id":"22","price":"1000","price_ics":"0.00000","user_created":null,"user_updated":null},
+    {"activity":"Mammogram Doctor Fee","code":null,"date_created":"2024-08-14 04:25:30+00","date_updated":null,"exam_type_id":"Q","id":"23","price":"1000","price_ics":"0.00000","user_created":null,"user_updated":null},
+    {"activity":"Ultrasound Mammotome Core Biopsy","code":null,"date_created":"2024-08-14 04:25:30+00","date_updated":null,"exam_type_id":"S","id":"24","price":"23331","price_ics":"0.00000","user_created":null,"user_updated":null},
+    {"activity":"Fine Needle Aspiration","code":null,"date_created":"2024-08-14 04:25:30+00","date_updated":null,"exam_type_id":"T","id":"25","price":"1000","price_ics":"0.00000","user_created":null,"user_updated":null},
+    {"activity":"BSGI","code":null,"date_created":"2024-08-14 04:25:30+00","date_updated":null,"exam_type_id":"U","id":"26","price":"7500","price_ics":"0.00000","user_created":null,"user_updated":null}
+  ]
+}

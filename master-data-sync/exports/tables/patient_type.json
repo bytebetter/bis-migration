@@ -1,0 +1,49 @@
+{
+  "table": "patient_type",
+  "catalog": {
+    "columns": [
+      {"name":"id","type":"integer","nullable":false,"hasDefault":true,"generated":false,"identityAlways":false},
+      {"name":"status","type":"character varying","nullable":true,"hasDefault":true,"generated":false,"identityAlways":false},
+      {"name":"sort","type":"integer","nullable":true,"hasDefault":false,"generated":false,"identityAlways":false},
+      {"name":"user_created","type":"uuid","nullable":true,"hasDefault":false,"generated":false,"identityAlways":false},
+      {"name":"date_created","type":"timestamp with time zone","nullable":true,"hasDefault":false,"generated":false,"identityAlways":false},
+      {"name":"user_updated","type":"uuid","nullable":true,"hasDefault":false,"generated":false,"identityAlways":false},
+      {"name":"date_updated","type":"timestamp with time zone","nullable":true,"hasDefault":false,"generated":false,"identityAlways":false},
+      {"name":"description","type":"character varying","nullable":true,"hasDefault":true,"generated":false,"identityAlways":false},
+      {"name":"is_in_patient_type","type":"integer","nullable":true,"hasDefault":false,"generated":false,"identityAlways":false},
+      {"name":"can_claim_expense","type":"integer","nullable":true,"hasDefault":false,"generated":false,"identityAlways":false},
+      {"name":"class","type":"integer","nullable":true,"hasDefault":false,"generated":false,"identityAlways":false},
+      {"name":"category","type":"character varying","nullable":true,"hasDefault":true,"generated":false,"identityAlways":false},
+      {"name":"old_db_id","type":"integer","nullable":true,"hasDefault":false,"generated":false,"identityAlways":false}
+    ],
+    "pk": ["id"],
+    "fks": [
+      {"name":"patient_type_user_created_foreign","cols":["user_created"],"refTable":"directus_users","refCols":["id"]},
+      {"name":"patient_type_user_updated_foreign","cols":["user_updated"],"refTable":"directus_users","refCols":["id"]}
+    ],
+    "hasSerial": true
+  },
+  "rows": [
+    {"can_claim_expense":"1","category":"ศิริราช","class":"1","date_created":null,"date_updated":null,"description":"ผู้ป่วยนอกเบิกได้จากราชการ","id":"1","is_in_patient_type":"2","old_db_id":"1","sort":"1","status":"published","user_created":null,"user_updated":null},
+    {"can_claim_expense":"1","category":"ศิริราช","class":"1","date_created":null,"date_updated":null,"description":"ผู้ป่วยนอกเบิกได้จากปกติ","id":"2","is_in_patient_type":"2","old_db_id":"2","sort":"2","status":"published","user_created":null,"user_updated":null},
+    {"can_claim_expense":"2","category":"ศิริราช","class":"1","date_created":null,"date_updated":null,"description":"ผู้ป่วยนอกเบิกไม่ได้","id":"3","is_in_patient_type":"2","old_db_id":"3","sort":"3","status":"published","user_created":null,"user_updated":null},
+    {"can_claim_expense":"2","category":"ศิริราช","class":"2","date_created":null,"date_updated":null,"description":"ผู้ป่วยในเบิกไม่ได้","id":"4","is_in_patient_type":"1","old_db_id":"4","sort":"4","status":"published","user_created":null,"user_updated":null},
+    {"can_claim_expense":"1","category":"ศิริราช","class":"3","date_created":null,"date_updated":null,"description":"ผู้ป่วยนอกประกันสังคมศิริราช","id":"5","is_in_patient_type":"2","old_db_id":"5","sort":"5","status":"published","user_created":null,"user_updated":null},
+    {"can_claim_expense":"1","category":"ศิริราช","class":"3","date_created":null,"date_updated":null,"description":"ผู้ป่วยนอกประกันสังคมโรงพยาบาลอื่น","id":"6","is_in_patient_type":"2","old_db_id":"6","sort":"6","status":"published","user_created":null,"user_updated":null},
+    {"can_claim_expense":"1","category":"ศิริราช","class":"3","date_created":null,"date_updated":null,"description":"ผู้ป่วยนอกบัตร 30 บาทศิริราช","id":"7","is_in_patient_type":"2","old_db_id":"7","sort":"7","status":"published","user_created":null,"user_updated":null},
+    {"can_claim_expense":"1","category":"ศิริราช","class":"3","date_created":null,"date_updated":null,"description":"ผู้ป่วยนอกบัตร 30 บาทโรงพยาบาลอื่น","id":"8","is_in_patient_type":"2","old_db_id":"8","sort":"8","status":"published","user_created":null,"user_updated":null},
+    {"can_claim_expense":"1","category":"ศิริราช","class":"3","date_created":null,"date_updated":null,"description":"ผู้ป่วยในเบิกหน่วยงานอื่น","id":"9","is_in_patient_type":"1","old_db_id":"9","sort":"9","status":"published","user_created":null,"user_updated":null},
+    {"can_claim_expense":"1","category":"ศิริราช","class":"3","date_created":null,"date_updated":null,"description":"ผู้ป่วยในประกันสังคมศิริราช","id":"10","is_in_patient_type":"1","old_db_id":"10","sort":"10","status":"published","user_created":null,"user_updated":null},
+    {"can_claim_expense":"1","category":"ศิริราช","class":"3","date_created":null,"date_updated":null,"description":"ผู้ป่วยในประกันสังคมโรงพยาบาลอื่น","id":"11","is_in_patient_type":"1","old_db_id":"11","sort":"11","status":"published","user_created":null,"user_updated":null},
+    {"can_claim_expense":"1","category":"ศิริราช","class":"3","date_created":null,"date_updated":null,"description":"ผู้ป่วยในบัตร 30 บาทศิริราช","id":"12","is_in_patient_type":"1","old_db_id":"12","sort":"12","status":"published","user_created":null,"user_updated":null},
+    {"can_claim_expense":"1","category":"ศิริราช","class":"3","date_created":null,"date_updated":null,"description":"ผู้ป่วยในบัตร 30 บาทโรงพยาบาลอื่น","id":"13","is_in_patient_type":"1","old_db_id":"13","sort":"13","status":"published","user_created":null,"user_updated":null},
+    {"can_claim_expense":"1","category":"ศิริราช","class":"3","date_created":null,"date_updated":null,"description":"ผู้ป่วยในเบิกต้นสังกัด","id":"14","is_in_patient_type":"1","old_db_id":"14","sort":"14","status":"published","user_created":null,"user_updated":null},
+    {"can_claim_expense":"2","category":"ศูนย์","class":"0","date_created":null,"date_updated":null,"description":"ผู้ป่วยรายได้น้อยตรวจฟรี","id":"15","is_in_patient_type":"3","old_db_id":"15","sort":"15","status":"published","user_created":null,"user_updated":null},
+    {"can_claim_expense":"2","category":"ศูนย์","class":"0","date_created":null,"date_updated":null,"description":"ผู้ป่วยรายได้น้อยจ่ายบางส่วน","id":"16","is_in_patient_type":"3","old_db_id":"16","sort":"16","status":"published","user_created":null,"user_updated":null},
+    {"can_claim_expense":"2","category":"ศูนย์","class":"0","date_created":null,"date_updated":null,"description":"ผู้มีอุปการะคุณ","id":"17","is_in_patient_type":"3","old_db_id":"17","sort":"17","status":"published","user_created":null,"user_updated":null},
+    {"can_claim_expense":"2","category":"ศูนย์","class":"0","date_created":null,"date_updated":null,"description":"ผู้ทรงศีล","id":"18","is_in_patient_type":"3","old_db_id":"18","sort":"18","status":"published","user_created":null,"user_updated":null},
+    {"can_claim_expense":"2","category":"ศูนย์","class":"0","date_created":null,"date_updated":null,"description":"ผู้ป่วยอื่นๆของศูนย์","id":"19","is_in_patient_type":"3","old_db_id":"19","sort":"19","status":"published","user_created":null,"user_updated":null},
+    {"can_claim_expense":"2","category":"ศิริราช","class":"0","date_created":null,"date_updated":null,"description":"ผู้ป่วยอื่นๆของศิริราช","id":"20","is_in_patient_type":"3","old_db_id":"20","sort":"20","status":"published","user_created":null,"user_updated":null},
+    {"can_claim_expense":"2","category":"ศิริราช","class":"0","date_created":null,"date_updated":null,"description":"ผู้ป่วยอื่นๆของศิริราชพยาบาล","id":"21","is_in_patient_type":"3","old_db_id":"25","sort":"25","status":"published","user_created":null,"user_updated":null}
+  ]
+}

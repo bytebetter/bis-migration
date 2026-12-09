@@ -1,0 +1,39 @@
+{
+  "table": "procedure_item",
+  "catalog": {
+    "columns": [
+      {"name":"id","type":"integer","nullable":false,"hasDefault":true,"generated":false,"identityAlways":false},
+      {"name":"user_created","type":"uuid","nullable":true,"hasDefault":false,"generated":false,"identityAlways":false},
+      {"name":"date_created","type":"timestamp with time zone","nullable":true,"hasDefault":false,"generated":false,"identityAlways":false},
+      {"name":"user_updated","type":"uuid","nullable":true,"hasDefault":false,"generated":false,"identityAlways":false},
+      {"name":"date_updated","type":"timestamp with time zone","nullable":true,"hasDefault":false,"generated":false,"identityAlways":false},
+      {"name":"room","type":"character varying","nullable":true,"hasDefault":false,"generated":false,"identityAlways":false},
+      {"name":"type","type":"character varying","nullable":true,"hasDefault":false,"generated":false,"identityAlways":false},
+      {"name":"item_identify","type":"character varying","nullable":true,"hasDefault":false,"generated":false,"identityAlways":false}
+    ],
+    "pk": ["id"],
+    "fks": [
+      {"name":"procedure_item_user_created_foreign","cols":["user_created"],"refTable":"directus_users","refCols":["id"]},
+      {"name":"procedure_item_user_updated_foreign","cols":["user_updated"],"refTable":"directus_users","refCols":["id"]}
+    ],
+    "hasSerial": true
+  },
+  "rows": [
+    {"date_created":"2026-03-13 07:07:02.256+00","date_updated":"2026-03-26 16:34:17.357+00","id":"1","item_identify":null,"room":"Stereotactic guided","type":"-","user_created":"f0e0b60d-69de-45ef-aab0-14da792a6145","user_updated":"f0e0b60d-69de-45ef-aab0-14da792a6145"},
+    {"date_created":"2026-03-13 07:07:30.958+00","date_updated":"2026-11-19 08:00:29.115+00","id":"2","item_identify":"P616","room":"Stereotactic guided","type":"MC-MGN 1416","user_created":"f0e0b60d-69de-45ef-aab0-14da792a6145","user_updated":"f0e0b60d-69de-45ef-aab0-14da792a6145"},
+    {"date_created":"2026-03-13 07:07:46.806+00","date_updated":"2026-11-19 08:00:39.199+00","id":"3","item_identify":"P616","room":"Stereotactic guided","type":"BARD 1416","user_created":"f0e0b60d-69de-45ef-aab0-14da792a6145","user_updated":"f0e0b60d-69de-45ef-aab0-14da792a6145"},
+    {"date_created":"2026-03-13 07:07:58.544+00","date_updated":"2026-11-19 08:01:00.898+00","id":"4","item_identify":"P606","room":"Stereotactic guided","type":"EVIVA 15","user_created":"f0e0b60d-69de-45ef-aab0-14da792a6145","user_updated":"f0e0b60d-69de-45ef-aab0-14da792a6145"},
+    {"date_created":"2026-03-13 07:08:21.091+00","date_updated":"2026-11-19 08:01:06.88+00","id":"5","item_identify":"P606","room":"Stereotactic guided","type":"EVIVA 23","user_created":"f0e0b60d-69de-45ef-aab0-14da792a6145","user_updated":"f0e0b60d-69de-45ef-aab0-14da792a6145"},
+    {"date_created":"2026-03-13 07:08:33.638+00","date_updated":"2026-11-19 08:01:29.547+00","id":"6","item_identify":"P611","room":"Stereotactic guided","type":"TRIMARK","user_created":"f0e0b60d-69de-45ef-aab0-14da792a6145","user_updated":"f0e0b60d-69de-45ef-aab0-14da792a6145"},
+    {"date_created":"2026-03-13 07:08:48.498+00","date_updated":"2026-11-19 08:01:40.97+00","id":"7","item_identify":"P612","room":"Stereotactic guided","type":"ACCURA 7.5","user_created":"f0e0b60d-69de-45ef-aab0-14da792a6145","user_updated":"f0e0b60d-69de-45ef-aab0-14da792a6145"},
+    {"date_created":"2026-03-13 07:09:16.442+00","date_updated":"2026-03-26 16:34:48.069+00","id":"8","item_identify":null,"room":"Ultrasound guided","type":"-","user_created":"f0e0b60d-69de-45ef-aab0-14da792a6145","user_updated":"f0e0b60d-69de-45ef-aab0-14da792a6145"},
+    {"date_created":"2026-03-13 07:09:25.388+00","date_updated":"2026-11-19 08:01:54.31+00","id":"9","item_identify":"P613","room":"Ultrasound guided","type":"TSK","user_created":"f0e0b60d-69de-45ef-aab0-14da792a6145","user_updated":"f0e0b60d-69de-45ef-aab0-14da792a6145"},
+    {"date_created":"2026-03-13 07:09:37.36+00","date_updated":"2026-11-19 08:02:00.615+00","id":"10","item_identify":"P613","room":"Ultrasound guided","type":"ACHIEVE","user_created":"f0e0b60d-69de-45ef-aab0-14da792a6145","user_updated":"f0e0b60d-69de-45ef-aab0-14da792a6145"},
+    {"date_created":"2026-03-13 07:09:47.56+00","date_updated":"2026-11-19 08:02:06.36+00","id":"11","item_identify":"P613","room":"Ultrasound guided","type":"GT400","user_created":"f0e0b60d-69de-45ef-aab0-14da792a6145","user_updated":"f0e0b60d-69de-45ef-aab0-14da792a6145"},
+    {"date_created":"2026-03-13 07:10:02.97+00","date_updated":"2026-11-19 08:02:39.5+00","id":"12","item_identify":"P612","room":"Ultrasound guided","type":"ACCURA 7.5","user_created":"f0e0b60d-69de-45ef-aab0-14da792a6145","user_updated":"f0e0b60d-69de-45ef-aab0-14da792a6145"},
+    {"date_created":"2026-03-13 07:10:14.177+00","date_updated":"2026-11-19 08:02:59.018+00","id":"13","item_identify":"P614","room":"Ultrasound guided","type":"LIGA CLIP","user_created":"f0e0b60d-69de-45ef-aab0-14da792a6145","user_updated":"f0e0b60d-69de-45ef-aab0-14da792a6145"},
+    {"date_created":"2026-03-13 07:10:25.95+00","date_updated":"2026-03-26 16:35:10.334+00","id":"14","item_identify":null,"room":"Ultrasound guided","type":"SCOUT","user_created":"f0e0b60d-69de-45ef-aab0-14da792a6145","user_updated":"f0e0b60d-69de-45ef-aab0-14da792a6145"},
+    {"date_created":"2026-11-19 07:48:54.66+00","date_updated":"2026-11-19 08:03:25.867+00","id":"15","item_identify":"P616","room":"Stereotactic guided","type":"Ultracore","user_created":"f0e0b60d-69de-45ef-aab0-14da792a6145","user_updated":"f0e0b60d-69de-45ef-aab0-14da792a6145"},
+    {"date_created":"2026-11-19 08:09:56.218+00","date_updated":null,"id":"16","item_identify":"P615","room":"Ultrasound guided","type":"Coaxcial","user_created":"f0e0b60d-69de-45ef-aab0-14da792a6145","user_updated":null}
+  ]
+}

@@ -1,0 +1,2455 @@
+[
+  {
+    "many_collection": "address",
+    "many_field": "patient_info",
+    "one_collection": "patient_info",
+    "one_deselect_action": "nullify",
+    "one_field": "addresses"
+  },
+  {
+    "many_collection": "address",
+    "many_field": "user_created",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "address",
+    "many_field": "user_updated",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "appointment",
+    "many_field": "appointed_by",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "appointment",
+    "many_field": "bx_created_by",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "appointment",
+    "many_field": "location",
+    "one_collection": "locations",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "appointment",
+    "many_field": "mobile_location",
+    "one_collection": "mobile_location",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "appointment",
+    "many_field": "patient_info",
+    "one_collection": "patient_info",
+    "one_deselect_action": "nullify",
+    "one_field": "appointments"
+  },
+  {
+    "many_collection": "appointment",
+    "many_field": "patient_type",
+    "one_collection": "patient_type",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "appointment",
+    "many_field": "payment_type",
+    "one_collection": "payment_type",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "appointment",
+    "many_field": "previous_result_uploaded_by",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "appointment",
+    "many_field": "requested_doctor",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "appointment",
+    "many_field": "source_coordinate",
+    "one_collection": "coordinate",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "appointment",
+    "many_field": "time_slot",
+    "one_collection": "time_slot",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "appointment",
+    "many_field": "user_created",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "appointment",
+    "many_field": "user_updated",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "junction_field": "directus_files_id",
+    "many_collection": "appointment_files",
+    "many_field": "appointment_id",
+    "one_collection": "appointment",
+    "one_deselect_action": "nullify",
+    "one_field": "referral_form"
+  },
+  {
+    "junction_field": "appointment_id",
+    "many_collection": "appointment_files",
+    "many_field": "directus_files_id",
+    "one_collection": "directus_files",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "appointment_reschedules",
+    "many_field": "appointed_by",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "appointment_reschedules",
+    "many_field": "appointment",
+    "one_collection": "appointment",
+    "one_deselect_action": "nullify",
+    "one_field": "appointment_reschedules"
+  },
+  {
+    "many_collection": "appointment_reschedules",
+    "many_field": "time_slot",
+    "one_collection": "time_slot",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "appointment_reschedules",
+    "many_field": "user_created",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "appointment_reschedules",
+    "many_field": "user_updated",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "beds",
+    "many_field": "user_created",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "beds",
+    "many_field": "user_updated",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "billing",
+    "many_field": "appointment",
+    "one_collection": "appointment",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "billing",
+    "many_field": "center_income",
+    "one_collection": "center_income",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "billing",
+    "many_field": "exam",
+    "one_collection": "examination",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "billing",
+    "many_field": "finance_case_owner",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "billing",
+    "many_field": "finance_work",
+    "one_collection": "finance_work",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "billing",
+    "many_field": "patient",
+    "one_collection": "patient_info",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "billing",
+    "many_field": "patient_type",
+    "one_collection": "patient_type",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "billing",
+    "many_field": "payment_type",
+    "one_collection": "payment_type",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "billing",
+    "many_field": "user_created",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "billing",
+    "many_field": "user_updated",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "billing_discount",
+    "many_field": "user_created",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "billing_discount",
+    "many_field": "user_updated",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "junction_field": "exam_costs_id",
+    "many_collection": "billing_discount_exam_costs",
+    "many_field": "billing_discount_id",
+    "one_collection": "billing_discount",
+    "one_deselect_action": "nullify",
+    "one_field": "types_combination"
+  },
+  {
+    "junction_field": "billing_discount_id",
+    "many_collection": "billing_discount_exam_costs",
+    "many_field": "exam_costs_id",
+    "one_collection": "exam_costs",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "bx_code",
+    "many_field": "user_created",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "bx_code",
+    "many_field": "user_updated",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "bx_options",
+    "many_field": "user_created",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "bx_options",
+    "many_field": "user_updated",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "junction_field": "related_bx_options_id",
+    "many_collection": "bx_options_bx_options",
+    "many_field": "bx_options_id",
+    "one_collection": "bx_options",
+    "one_deselect_action": "nullify",
+    "one_field": "parent"
+  },
+  {
+    "junction_field": "bx_options_id",
+    "many_collection": "bx_options_bx_options",
+    "many_field": "related_bx_options_id",
+    "one_collection": "bx_options",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "bx_statuses",
+    "many_field": "user_created",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "bx_statuses",
+    "many_field": "user_updated",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "center_income",
+    "many_field": "billing",
+    "one_collection": "billing",
+    "one_deselect_action": "nullify",
+    "one_field": "center_incomes"
+  },
+  {
+    "many_collection": "center_income",
+    "many_field": "location",
+    "one_collection": "place",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "center_income",
+    "many_field": "patient_info",
+    "one_collection": "patient_info",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "center_income",
+    "many_field": "user_created",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "center_income",
+    "many_field": "user_updated",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "chat_message",
+    "many_field": "room_id",
+    "one_collection": "chat_room",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "chat_message",
+    "many_field": "user_created",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "chat_message",
+    "many_field": "user_updated",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "chat_room",
+    "many_field": "user_created",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "chat_room",
+    "many_field": "user_updated",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "coordinate",
+    "many_field": "appointment",
+    "one_collection": "appointment",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "coordinate",
+    "many_field": "case_owner_doctor",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "coordinate",
+    "many_field": "case_owner_staff",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "coordinate",
+    "many_field": "doctor",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "coordinate",
+    "many_field": "doctor_work",
+    "one_collection": "doctor_work",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "coordinate",
+    "many_field": "exam",
+    "one_collection": "examination",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "coordinate",
+    "many_field": "finance_work",
+    "one_collection": "finance_work",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "coordinate",
+    "many_field": "location",
+    "one_collection": "locations",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "coordinate",
+    "many_field": "user_created",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "coordinate",
+    "many_field": "user_updated",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "doctor_work",
+    "many_field": "appointment",
+    "one_collection": "appointment",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "doctor_work",
+    "many_field": "doctor",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "doctor_work",
+    "many_field": "exam",
+    "one_collection": "examination",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "doctor_work",
+    "many_field": "nurse_work",
+    "one_collection": "nurse_work",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "doctor_work",
+    "many_field": "user_created",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "doctor_work",
+    "many_field": "user_updated",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "doctorletter",
+    "many_field": "user_created",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "doctorletter",
+    "many_field": "user_updated",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "donate_for",
+    "many_field": "user_created",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "donate_for",
+    "many_field": "user_updated",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "error_report",
+    "many_field": "user_created",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "error_report",
+    "many_field": "user_updated",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "exam_costs",
+    "many_field": "user_created",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "exam_costs",
+    "many_field": "user_updated",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "exam_reason",
+    "many_field": "parent",
+    "one_collection": "exam_reason",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "exam_reason",
+    "many_field": "user_created",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "exam_reason",
+    "many_field": "user_updated",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "examination",
+    "many_field": "appointment",
+    "one_collection": "appointment",
+    "one_deselect_action": "nullify",
+    "one_field": "examination"
+  },
+  {
+    "many_collection": "examination",
+    "many_field": "case_owner_doctor",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "examination",
+    "many_field": "case_owner_tech",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "examination",
+    "many_field": "consult_interviewer",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "examination",
+    "many_field": "consult_mammo_tech",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "examination",
+    "many_field": "interview_technician",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "examination",
+    "many_field": "interviewer",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "examination",
+    "many_field": "location",
+    "one_collection": "locations",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "examination",
+    "many_field": "mammo_tech",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "examination",
+    "many_field": "mammogram_technician",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "examination",
+    "many_field": "mobile_location",
+    "one_collection": "mobile_location",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "examination",
+    "many_field": "nurse_work",
+    "one_collection": "nurse_work",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "examination",
+    "many_field": "patient",
+    "one_collection": "patient_info",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "examination",
+    "many_field": "referring_md",
+    "one_collection": "referring_md",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "examination",
+    "many_field": "user_created",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "examination",
+    "many_field": "user_updated",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "examination_cost",
+    "many_field": "user_created",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "examination_cost",
+    "many_field": "user_updated",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "junction_field": "examination_id",
+    "many_collection": "examination_directus_users",
+    "many_field": "directus_users_id",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "junction_field": "directus_users_id",
+    "many_collection": "examination_directus_users",
+    "many_field": "examination_id",
+    "one_collection": "examination",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "junction_field": "examination_id",
+    "many_collection": "examination_directus_users_1",
+    "many_field": "directus_users_id",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "junction_field": "directus_users_id",
+    "many_collection": "examination_directus_users_1",
+    "many_field": "examination_id",
+    "one_collection": "examination",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "junction_field": "examination_id",
+    "many_collection": "examination_directus_users_2",
+    "many_field": "directus_users_id",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "junction_field": "directus_users_id",
+    "many_collection": "examination_directus_users_2",
+    "many_field": "examination_id",
+    "one_collection": "examination",
+    "one_deselect_action": "delete",
+    "one_field": "spot_technicians"
+  },
+  {
+    "junction_field": "examination_id",
+    "many_collection": "examination_directus_users_3",
+    "many_field": "directus_users_id",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "junction_field": "directus_users_id",
+    "many_collection": "examination_directus_users_3",
+    "many_field": "examination_id",
+    "one_collection": "examination",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "junction_field": "examination_id",
+    "many_collection": "examination_directus_users_4",
+    "many_field": "directus_users_id",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "junction_field": "directus_users_id",
+    "many_collection": "examination_directus_users_4",
+    "many_field": "examination_id",
+    "one_collection": "examination",
+    "one_deselect_action": "nullify",
+    "one_field": "post_us_spot_techs"
+  },
+  {
+    "junction_field": "examination_id",
+    "many_collection": "examination_exam_reason",
+    "many_field": "exam_reason_id",
+    "one_collection": "exam_reason",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "junction_field": "exam_reason_id",
+    "many_collection": "examination_exam_reason",
+    "many_field": "examination_id",
+    "one_collection": "examination",
+    "one_deselect_action": "delete",
+    "one_field": "exam_reason_multi"
+  },
+  {
+    "junction_field": "related_examination_id",
+    "many_collection": "examination_examination",
+    "many_field": "examination_id",
+    "one_collection": "examination",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "junction_field": "examination_id",
+    "many_collection": "examination_examination",
+    "many_field": "related_examination_id",
+    "one_collection": "examination",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "examination_general",
+    "many_field": "cosign",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "examination_general",
+    "many_field": "exam",
+    "one_collection": "examination",
+    "one_deselect_action": "nullify",
+    "one_field": "examination_general"
+  },
+  {
+    "many_collection": "examination_general",
+    "many_field": "user_created",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "examination_general",
+    "many_field": "user_updated",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "examination_history",
+    "many_field": "examination",
+    "one_collection": "examination",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "examination_history",
+    "many_field": "user_created",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "examination_history",
+    "many_field": "user_updated",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "junction_field": "examination_id",
+    "many_collection": "examination_pre_us_spot_users",
+    "many_field": "directus_users_id",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "junction_field": "directus_users_id",
+    "many_collection": "examination_pre_us_spot_users",
+    "many_field": "examination_id",
+    "one_collection": "examination",
+    "one_deselect_action": "delete",
+    "one_field": "pre_us_spot_techs"
+  },
+  {
+    "many_collection": "examination_recommend_birads45",
+    "many_field": "exam",
+    "one_collection": "examination",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "examination_recommend_birads45",
+    "many_field": "user_created",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "examination_recommend_birads45",
+    "many_field": "user_updated",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "external_exam_records",
+    "many_field": "appointment",
+    "one_collection": "appointment",
+    "one_deselect_action": "nullify",
+    "one_field": "external_exam_records"
+  },
+  {
+    "many_collection": "external_exam_records",
+    "many_field": "uploaded_by",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "external_exam_records",
+    "many_field": "user_created",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "external_exam_records",
+    "many_field": "user_updated",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "finance_cost",
+    "many_field": "user_created",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "finance_cost",
+    "many_field": "user_updated",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "finance_work",
+    "many_field": "appointment",
+    "one_collection": "appointment",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "finance_work",
+    "many_field": "billing",
+    "one_collection": "billing",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "finance_work",
+    "many_field": "exam",
+    "one_collection": "examination",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "finance_work",
+    "many_field": "location",
+    "one_collection": "locations",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "finance_work",
+    "many_field": "queue",
+    "one_collection": "queue",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "form_consent",
+    "many_field": "appointment",
+    "one_collection": "appointment",
+    "one_deselect_action": "nullify",
+    "one_field": "consent_form"
+  },
+  {
+    "many_collection": "form_consent",
+    "many_field": "doctor_signature",
+    "one_collection": "directus_files",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "form_consent",
+    "many_field": "info_provider_signature",
+    "one_collection": "directus_files",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "form_consent",
+    "many_field": "patient_signature",
+    "one_collection": "directus_files",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "form_consent",
+    "many_field": "scanned_consent_form",
+    "one_collection": "directus_files",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "form_consent",
+    "many_field": "user_created",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "form_consent",
+    "many_field": "user_updated",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "form_consent",
+    "many_field": "witness1_signature",
+    "one_collection": "directus_files",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "form_consent",
+    "many_field": "witness2_signature",
+    "one_collection": "directus_files",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "history_report",
+    "many_field": "examination_general",
+    "one_collection": "examination_general",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "history_report",
+    "many_field": "user_created",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "history_report",
+    "many_field": "user_updated",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "hospitals",
+    "many_field": "user_created",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "hospitals",
+    "many_field": "user_updated",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "income",
+    "many_field": "user_created",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "income",
+    "many_field": "user_updated",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "junction_field": "directus_users_id",
+    "many_collection": "junction_directus_users_directus_roles",
+    "many_field": "directus_roles_id",
+    "one_collection": "directus_roles",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "junction_field": "directus_roles_id",
+    "many_collection": "junction_directus_users_directus_roles",
+    "many_field": "directus_users_id",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify",
+    "one_field": "roles"
+  },
+  {
+    "many_collection": "locations",
+    "many_field": "user_created",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "locations",
+    "many_field": "user_updated",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "mammogram",
+    "many_field": "exam",
+    "one_collection": "examination",
+    "one_deselect_action": "nullify",
+    "one_field": "mam"
+  },
+  {
+    "many_collection": "mammogram",
+    "many_field": "user_created",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "mammogram",
+    "many_field": "user_updated",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "mammogram_cal",
+    "many_field": "exam",
+    "one_collection": "examination",
+    "one_deselect_action": "nullify",
+    "one_field": "mammogram_cal"
+  },
+  {
+    "many_collection": "mammogram_cal",
+    "many_field": "user_created",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "mammogram_cal",
+    "many_field": "user_updated",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "mammogram_mass",
+    "many_field": "exam",
+    "one_collection": "examination",
+    "one_deselect_action": "nullify",
+    "one_field": "mammogram_mass"
+  },
+  {
+    "many_collection": "mammogram_mass",
+    "many_field": "user_created",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "mammogram_mass",
+    "many_field": "user_updated",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "medical_certificate",
+    "many_field": "case_owner_doctor",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "medical_certificate",
+    "many_field": "examining_physician",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "medical_certificate",
+    "many_field": "patient_info",
+    "one_collection": "patient_info",
+    "one_deselect_action": "nullify",
+    "one_field": "medical_certificate"
+  },
+  {
+    "many_collection": "medical_certificate",
+    "many_field": "user_created",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "medical_certificate",
+    "many_field": "user_updated",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "notification",
+    "many_field": "appointment",
+    "one_collection": "appointment",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "notification",
+    "many_field": "doctor_work",
+    "one_collection": "doctor_work",
+    "one_deselect_action": "nullify",
+    "one_field": "notification"
+  },
+  {
+    "many_collection": "notification",
+    "many_field": "from_user",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "notification",
+    "many_field": "location",
+    "one_collection": "locations",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "notification",
+    "many_field": "to_user",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "notification",
+    "many_field": "ultrasound_work",
+    "one_collection": "ultrasound_work",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "notification",
+    "many_field": "user_created",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "notification",
+    "many_field": "user_updated",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "notification_message",
+    "many_field": "receiver",
+    "one_collection": "directus_roles",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "notification_message",
+    "many_field": "user_created",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "nurse_work",
+    "many_field": "appointed_by",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "nurse_work",
+    "many_field": "appointment",
+    "one_collection": "appointment",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "nurse_work",
+    "many_field": "bx_doctor",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "nurse_work",
+    "many_field": "bx_prepared_doctor",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "nurse_work",
+    "many_field": "create_appointment_queue",
+    "one_collection": "queue",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "nurse_work",
+    "many_field": "examination",
+    "one_collection": "examination",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "nurse_work",
+    "many_field": "radiologist",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "nurse_work",
+    "many_field": "referring_physician",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "nurse_work",
+    "many_field": "spot",
+    "one_collection": "spot",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "nurse_work",
+    "many_field": "user_created",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "nurse_work",
+    "many_field": "user_updated",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "nurse_work_statuses",
+    "many_field": "user_created",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "nurse_work_statuses",
+    "many_field": "user_updated",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "pacs_export_pdf",
+    "many_field": "user_created",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "pacs_export_pdf",
+    "many_field": "user_updated",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "pacs_riscode",
+    "many_field": "user_created",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "pacs_riscode",
+    "many_field": "user_updated",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "pacs_sync_info",
+    "many_field": "exam",
+    "one_collection": "examination",
+    "one_deselect_action": "nullify",
+    "one_field": "pacs_sync_infos"
+  },
+  {
+    "many_collection": "pacs_sync_info",
+    "many_field": "operator",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "pacs_sync_info",
+    "many_field": "patient",
+    "one_collection": "patient_info",
+    "one_deselect_action": "nullify",
+    "one_field": "pacs_sync_infos"
+  },
+  {
+    "many_collection": "pacs_sync_info",
+    "many_field": "user_created",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "pacs_sync_info",
+    "many_field": "user_updated",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "pacs_upload_details",
+    "many_field": "examination",
+    "one_collection": "examination",
+    "one_deselect_action": "delete",
+    "one_field": "pacs_upload_details"
+  },
+  {
+    "many_collection": "pacs_upload_details",
+    "many_field": "pacs_upload_tech",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "pacs_upload_details",
+    "many_field": "user_created",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "pacs_upload_details",
+    "many_field": "user_updated",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "pathology_code",
+    "many_field": "user_created",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "pathology_code",
+    "many_field": "user_updated",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "patient_info",
+    "many_field": "donate_type",
+    "one_collection": "donate_type",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "patient_info",
+    "many_field": "user_created",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "patient_info",
+    "many_field": "user_updated",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "patient_result",
+    "many_field": "user_created",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "patient_result",
+    "many_field": "user_updated",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "junction_field": "patient_result_id",
+    "many_collection": "patient_result_appointment",
+    "many_field": "appointment_id",
+    "one_collection": "appointment",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "junction_field": "appointment_id",
+    "many_collection": "patient_result_appointment",
+    "many_field": "patient_result_id",
+    "one_collection": "patient_result",
+    "one_deselect_action": "nullify",
+    "one_field": "appointments"
+  },
+  {
+    "junction_field": "patient_result_id",
+    "many_collection": "patient_result_files",
+    "many_field": "directus_files_id",
+    "one_collection": "directus_files",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "junction_field": "directus_files_id",
+    "many_collection": "patient_result_files",
+    "many_field": "patient_result_id",
+    "one_collection": "patient_result",
+    "one_deselect_action": "nullify",
+    "one_field": "result_request_form"
+  },
+  {
+    "many_collection": "patient_type",
+    "many_field": "user_created",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "patient_type",
+    "many_field": "user_updated",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "payment_type",
+    "many_field": "user_created",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "payment_type",
+    "many_field": "user_updated",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "place",
+    "many_field": "user_created",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "place",
+    "many_field": "user_updated",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "procedure",
+    "many_field": "exam",
+    "one_collection": "examination",
+    "one_deselect_action": "nullify",
+    "one_field": "procedure"
+  },
+  {
+    "many_collection": "procedure",
+    "many_field": "pathocode_fillby",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "procedure",
+    "many_field": "user_created",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "procedure",
+    "many_field": "user_updated",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "procedure_item",
+    "many_field": "user_created",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "procedure_item",
+    "many_field": "user_updated",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "progress",
+    "many_field": "user_created",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "progress",
+    "many_field": "user_updated",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "progress",
+    "many_field": "worklist",
+    "one_collection": "worklist",
+    "one_deselect_action": "nullify",
+    "one_field": "progress"
+  },
+  {
+    "many_collection": "queue",
+    "many_field": "appointment",
+    "one_collection": "appointment",
+    "one_deselect_action": "nullify",
+    "one_field": "queue"
+  },
+  {
+    "many_collection": "queue",
+    "many_field": "location",
+    "one_collection": "locations",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "queue",
+    "many_field": "patient_info",
+    "one_collection": "patient_info",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "queue",
+    "many_field": "patient_result",
+    "one_collection": "patient_result",
+    "one_deselect_action": "nullify",
+    "one_field": "queues"
+  },
+  {
+    "many_collection": "queue",
+    "many_field": "user_created",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "queue",
+    "many_field": "user_updated",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "recommend_bx_form",
+    "many_field": "examination",
+    "one_collection": "examination",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "recommend_bx_form",
+    "many_field": "ultrasound_work",
+    "one_collection": "ultrasound_work",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "recommend_bx_form",
+    "many_field": "user_created",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "recommend_bx_form",
+    "many_field": "user_updated",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "junction_field": "recommend_bx_form_id",
+    "many_collection": "recommend_bx_form_bx_code_1",
+    "many_field": "bx_code_id",
+    "one_collection": "bx_code",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "junction_field": "bx_code_id",
+    "many_collection": "recommend_bx_form_bx_code_1",
+    "many_field": "recommend_bx_form_id",
+    "one_collection": "recommend_bx_form",
+    "one_deselect_action": "nullify",
+    "one_field": "bx_code"
+  },
+  {
+    "many_collection": "recommended_lab_orders",
+    "many_field": "user_created",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "recommended_lab_orders",
+    "many_field": "user_updated",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "recommended_procedures",
+    "many_field": "breast_quadrant",
+    "one_collection": "bx_options",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "recommended_procedures",
+    "many_field": "nurse_work",
+    "one_collection": "nurse_work",
+    "one_deselect_action": "nullify",
+    "one_field": "recommended_procedures"
+  },
+  {
+    "many_collection": "recommended_procedures",
+    "many_field": "procedure",
+    "one_collection": "bx_options",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "recommended_procedures",
+    "many_field": "technique",
+    "one_collection": "bx_options",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "recommended_procedures",
+    "many_field": "user_created",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "recommended_procedures",
+    "many_field": "user_updated",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "referring_md",
+    "many_field": "user_created",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "referring_md",
+    "many_field": "user_updated",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "role_menu",
+    "many_field": "parent",
+    "one_collection": "role_menu",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "junction_field": "role_menu_id",
+    "many_collection": "role_menu_directus_policies",
+    "many_field": "directus_policies_id",
+    "one_collection": "directus_policies",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "junction_field": "directus_policies_id",
+    "many_collection": "role_menu_directus_policies",
+    "many_field": "role_menu_id",
+    "one_collection": "role_menu",
+    "one_deselect_action": "nullify",
+    "one_field": "policies"
+  },
+  {
+    "junction_field": "role_menu_id",
+    "many_collection": "role_menu_directus_roles",
+    "many_field": "directus_roles_id",
+    "one_collection": "directus_roles",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "junction_field": "directus_roles_id",
+    "many_collection": "role_menu_directus_roles",
+    "many_field": "role_menu_id",
+    "one_collection": "role_menu",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "settings",
+    "many_field": "user_created",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "settings",
+    "many_field": "user_updated",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "special_case",
+    "many_field": "patient_info",
+    "one_collection": "patient_info",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "special_case",
+    "many_field": "user_created",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "special_case",
+    "many_field": "user_updated",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "special_procedure_plans",
+    "many_field": "approach",
+    "one_collection": "bx_options",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "special_procedure_plans",
+    "many_field": "breast_compression",
+    "one_collection": "bx_options",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "special_procedure_plans",
+    "many_field": "breast_quadrant",
+    "one_collection": "bx_options",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "special_procedure_plans",
+    "many_field": "nurse_work",
+    "one_collection": "nurse_work",
+    "one_deselect_action": "nullify",
+    "one_field": "special_procedure_plans"
+  },
+  {
+    "many_collection": "special_procedure_plans",
+    "many_field": "patient_position",
+    "one_collection": "bx_options",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "special_procedure_plans",
+    "many_field": "procedure",
+    "one_collection": "bx_options",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "special_procedure_plans",
+    "many_field": "technique",
+    "one_collection": "bx_options",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "special_procedure_plans",
+    "many_field": "user_created",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "special_procedure_plans",
+    "many_field": "user_updated",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "junction_field": "special_procedure_plans_id",
+    "many_collection": "special_procedure_plans_bx_options",
+    "many_field": "bx_options_id",
+    "one_collection": "bx_options",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "junction_field": "bx_options_id",
+    "many_collection": "special_procedure_plans_bx_options",
+    "many_field": "special_procedure_plans_id",
+    "one_collection": "special_procedure_plans",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "junction_field": "special_procedure_plans_id",
+    "many_collection": "special_procedure_plans_bx_options_1",
+    "many_field": "bx_options_id",
+    "one_collection": "bx_options",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "junction_field": "bx_options_id",
+    "many_collection": "special_procedure_plans_bx_options_1",
+    "many_field": "special_procedure_plans_id",
+    "one_collection": "special_procedure_plans",
+    "one_deselect_action": "nullify",
+    "one_field": "patho_labs"
+  },
+  {
+    "junction_field": "special_procedure_plans_id",
+    "many_collection": "special_procedure_plans_lab_list",
+    "many_field": "lab_list_id",
+    "one_collection": "lab_list",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "junction_field": "lab_list_id",
+    "many_collection": "special_procedure_plans_lab_list",
+    "many_field": "special_procedure_plans_id",
+    "one_collection": "special_procedure_plans",
+    "one_deselect_action": "nullify",
+    "one_field": "other_labs"
+  },
+  {
+    "many_collection": "special_procedures",
+    "many_field": "approach",
+    "one_collection": "bx_options",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "special_procedures",
+    "many_field": "breast_compression",
+    "one_collection": "bx_options",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "special_procedures",
+    "many_field": "breast_quadrant",
+    "one_collection": "bx_options",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "special_procedures",
+    "many_field": "bx_doctor",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "special_procedures",
+    "many_field": "nurse_work",
+    "one_collection": "nurse_work",
+    "one_deselect_action": "nullify",
+    "one_field": "special_procedures"
+  },
+  {
+    "many_collection": "special_procedures",
+    "many_field": "patient_position",
+    "one_collection": "bx_options",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "special_procedures",
+    "many_field": "procedure",
+    "one_collection": "bx_options",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "special_procedures",
+    "many_field": "scrub",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "special_procedures",
+    "many_field": "tech_circulate",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "special_procedures",
+    "many_field": "technique",
+    "one_collection": "bx_options",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "special_procedures",
+    "many_field": "user_created",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "special_procedures",
+    "many_field": "user_updated",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "junction_field": "special_procedures_id",
+    "many_collection": "special_procedures_bx_options",
+    "many_field": "bx_options_id",
+    "one_collection": "bx_options",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "junction_field": "bx_options_id",
+    "many_collection": "special_procedures_bx_options",
+    "many_field": "special_procedures_id",
+    "one_collection": "special_procedures",
+    "one_deselect_action": "nullify",
+    "one_field": "patho_labs"
+  },
+  {
+    "junction_field": "special_procedures_id",
+    "many_collection": "special_procedures_lab_list",
+    "many_field": "lab_list_id",
+    "one_collection": "lab_list",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "junction_field": "lab_list_id",
+    "many_collection": "special_procedures_lab_list",
+    "many_field": "special_procedures_id",
+    "one_collection": "special_procedures",
+    "one_deselect_action": "nullify",
+    "one_field": "other_labs"
+  },
+  {
+    "junction_field": "lab_orders_id",
+    "many_collection": "special_procedures_lab_orders",
+    "many_field": "special_procedures_id",
+    "one_collection": "special_procedures",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "junction_field": "special_procedures_id",
+    "many_collection": "special_procedures_procedure_item",
+    "many_field": "procedure_item_id",
+    "one_collection": "procedure_item",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "junction_field": "procedure_item_id",
+    "many_collection": "special_procedures_procedure_item",
+    "many_field": "special_procedures_id",
+    "one_collection": "special_procedures",
+    "one_deselect_action": "nullify",
+    "one_field": "equipment"
+  },
+  {
+    "many_collection": "spot",
+    "many_field": "doctor_work",
+    "one_collection": "doctor_work",
+    "one_deselect_action": "nullify",
+    "one_field": "spots"
+  },
+  {
+    "many_collection": "spot",
+    "many_field": "exam",
+    "one_collection": "examination",
+    "one_deselect_action": "nullify",
+    "one_field": "spots"
+  },
+  {
+    "many_collection": "spot",
+    "many_field": "user_created",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "spot",
+    "many_field": "user_updated",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "spot_shape",
+    "many_field": "spot",
+    "one_collection": "spot",
+    "one_deselect_action": "nullify",
+    "one_field": "spot_shapes"
+  },
+  {
+    "many_collection": "spot_shape",
+    "many_field": "user_created",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "spot_shape",
+    "many_field": "user_updated",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "surgical_patho",
+    "many_field": "exam",
+    "one_collection": "examination",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "surgical_patho",
+    "many_field": "last_exam",
+    "one_collection": "examination",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "surgical_patho",
+    "many_field": "patient_info",
+    "one_collection": "patient_info",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "surgical_patho",
+    "many_field": "procedure",
+    "one_collection": "procedure",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "surgical_patho",
+    "many_field": "user_created",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "surgical_patho",
+    "many_field": "user_updated",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "tab_assessment_options",
+    "many_field": "procedure_id",
+    "one_collection": "tab_procedure_options",
+    "one_deselect_action": "nullify",
+    "one_field": "assessment_id"
+  },
+  {
+    "many_collection": "tab_assessment_options",
+    "many_field": "user_created",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "tab_assessment_options",
+    "many_field": "user_updated",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "tab_clinical_options",
+    "many_field": "procedure_id",
+    "one_collection": "tab_procedure_options",
+    "one_deselect_action": "nullify",
+    "one_field": "clinical_id"
+  },
+  {
+    "many_collection": "tab_clinical_options",
+    "many_field": "user_created",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "tab_clinical_options",
+    "many_field": "user_updated",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "junction_field": "tab_exam_option_id",
+    "many_collection": "tab_exam_option_tab_exam_option",
+    "many_field": "related_tab_exam_option_id",
+    "one_collection": "tab_exam_option",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "junction_field": "related_tab_exam_option_id",
+    "many_collection": "tab_exam_option_tab_exam_option",
+    "many_field": "tab_exam_option_id",
+    "one_collection": "tab_exam_option",
+    "one_deselect_action": "nullify",
+    "one_field": "child_option"
+  },
+  {
+    "many_collection": "tab_location_options",
+    "many_field": "procedure_id",
+    "one_collection": "tab_procedure_options",
+    "one_deselect_action": "nullify",
+    "one_field": "location_id"
+  },
+  {
+    "many_collection": "tab_location_options",
+    "many_field": "user_created",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "tab_location_options",
+    "many_field": "user_updated",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "tab_procedure_options",
+    "many_field": "user_created",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "tab_procedure_options",
+    "many_field": "user_updated",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "tab_procedures_options",
+    "many_field": "procedure_id",
+    "one_collection": "tab_procedure_options",
+    "one_deselect_action": "nullify",
+    "one_field": "procedures_id"
+  },
+  {
+    "many_collection": "tab_procedures_options",
+    "many_field": "user_created",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "tab_procedures_options",
+    "many_field": "user_updated",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "tab_recommendation_options",
+    "many_field": "procedure_id",
+    "one_collection": "tab_procedure_options",
+    "one_deselect_action": "nullify",
+    "one_field": "recommendation_id"
+  },
+  {
+    "many_collection": "tab_recommendation_options",
+    "many_field": "user_created",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "tab_recommendation_options",
+    "many_field": "user_updated",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "tab_result_options",
+    "many_field": "procedure_id_1",
+    "one_collection": "tab_procedure_options",
+    "one_deselect_action": "nullify",
+    "one_field": "result_id_1"
+  },
+  {
+    "many_collection": "tab_result_options",
+    "many_field": "procedure_id_10",
+    "one_collection": "tab_procedure_options",
+    "one_deselect_action": "nullify",
+    "one_field": "result_id_10"
+  },
+  {
+    "many_collection": "tab_result_options",
+    "many_field": "procedure_id_2",
+    "one_collection": "tab_procedure_options",
+    "one_deselect_action": "nullify",
+    "one_field": "result_id_2"
+  },
+  {
+    "many_collection": "tab_result_options",
+    "many_field": "procedure_id_3",
+    "one_collection": "tab_procedure_options",
+    "one_deselect_action": "nullify",
+    "one_field": "result_id_3"
+  },
+  {
+    "many_collection": "tab_result_options",
+    "many_field": "procedure_id_4",
+    "one_collection": "tab_procedure_options",
+    "one_deselect_action": "nullify",
+    "one_field": "result_id_4"
+  },
+  {
+    "many_collection": "tab_result_options",
+    "many_field": "procedure_id_5",
+    "one_collection": "tab_procedure_options",
+    "one_deselect_action": "nullify",
+    "one_field": "result_id_5"
+  },
+  {
+    "many_collection": "tab_result_options",
+    "many_field": "procedure_id_6",
+    "one_collection": "tab_procedure_options",
+    "one_deselect_action": "nullify",
+    "one_field": "result_id_6"
+  },
+  {
+    "many_collection": "tab_result_options",
+    "many_field": "procedure_id_7",
+    "one_collection": "tab_procedure_options",
+    "one_deselect_action": "nullify",
+    "one_field": "result_id_7"
+  },
+  {
+    "many_collection": "tab_result_options",
+    "many_field": "procedure_id_8",
+    "one_collection": "tab_procedure_options",
+    "one_deselect_action": "nullify",
+    "one_field": "result_id_8"
+  },
+  {
+    "many_collection": "tab_result_options",
+    "many_field": "procedure_id_9",
+    "one_collection": "tab_procedure_options",
+    "one_deselect_action": "nullify",
+    "one_field": "result_id_9"
+  },
+  {
+    "many_collection": "tab_result_options",
+    "many_field": "user_created",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "tab_result_options",
+    "many_field": "user_updated",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "tab_technique_options",
+    "many_field": "procedure_id_1",
+    "one_collection": "tab_procedure_options",
+    "one_deselect_action": "nullify",
+    "one_field": "technique_id_1"
+  },
+  {
+    "many_collection": "tab_technique_options",
+    "many_field": "procedure_id_10",
+    "one_collection": "tab_procedure_options",
+    "one_deselect_action": "nullify",
+    "one_field": "technique_id_10"
+  },
+  {
+    "many_collection": "tab_technique_options",
+    "many_field": "procedure_id_2",
+    "one_collection": "tab_procedure_options",
+    "one_deselect_action": "nullify",
+    "one_field": "technique_id_2"
+  },
+  {
+    "many_collection": "tab_technique_options",
+    "many_field": "procedure_id_3",
+    "one_collection": "tab_procedure_options",
+    "one_deselect_action": "nullify",
+    "one_field": "technique_id_3"
+  },
+  {
+    "many_collection": "tab_technique_options",
+    "many_field": "procedure_id_4",
+    "one_collection": "tab_procedure_options",
+    "one_deselect_action": "nullify",
+    "one_field": "technique_id_4"
+  },
+  {
+    "many_collection": "tab_technique_options",
+    "many_field": "procedure_id_5",
+    "one_collection": "tab_procedure_options",
+    "one_deselect_action": "nullify",
+    "one_field": "technique_id_5"
+  },
+  {
+    "many_collection": "tab_technique_options",
+    "many_field": "procedure_id_6",
+    "one_collection": "tab_procedure_options",
+    "one_deselect_action": "nullify",
+    "one_field": "technique_id_6"
+  },
+  {
+    "many_collection": "tab_technique_options",
+    "many_field": "procedure_id_7",
+    "one_collection": "tab_procedure_options",
+    "one_deselect_action": "nullify",
+    "one_field": "technique_id_7"
+  },
+  {
+    "many_collection": "tab_technique_options",
+    "many_field": "procedure_id_8",
+    "one_collection": "tab_procedure_options",
+    "one_deselect_action": "nullify",
+    "one_field": "technique_id_8"
+  },
+  {
+    "many_collection": "tab_technique_options",
+    "many_field": "procedure_id_9",
+    "one_collection": "tab_procedure_options",
+    "one_deselect_action": "nullify",
+    "one_field": "technique_id_9"
+  },
+  {
+    "many_collection": "tab_technique_options",
+    "many_field": "user_created",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "tab_technique_options",
+    "many_field": "user_updated",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "ultrasound",
+    "many_field": "exam",
+    "one_collection": "examination",
+    "one_deselect_action": "nullify",
+    "one_field": "us"
+  },
+  {
+    "many_collection": "ultrasound",
+    "many_field": "user_created",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "ultrasound",
+    "many_field": "user_updated",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "ultrasound_cyst",
+    "many_field": "exam",
+    "one_collection": "examination",
+    "one_deselect_action": "nullify",
+    "one_field": "ultrasound_cyst"
+  },
+  {
+    "many_collection": "ultrasound_cyst",
+    "many_field": "user_created",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "ultrasound_cyst",
+    "many_field": "user_updated",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "ultrasound_mass",
+    "many_field": "exam",
+    "one_collection": "examination",
+    "one_deselect_action": "nullify",
+    "one_field": "ultrasound_mass"
+  },
+  {
+    "many_collection": "ultrasound_mass",
+    "many_field": "user_created",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "ultrasound_mass",
+    "many_field": "user_updated",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "ultrasound_non_mass",
+    "many_field": "exam",
+    "one_collection": "examination",
+    "one_deselect_action": "nullify",
+    "one_field": "ultrasound_non_mass"
+  },
+  {
+    "many_collection": "ultrasound_non_mass",
+    "many_field": "user_created",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "ultrasound_non_mass",
+    "many_field": "user_updated",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "ultrasound_work",
+    "many_field": "appointment",
+    "one_collection": "appointment",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "ultrasound_work",
+    "many_field": "bed",
+    "one_collection": "beds",
+    "one_deselect_action": "nullify",
+    "one_field": "ultrasound_works"
+  },
+  {
+    "many_collection": "ultrasound_work",
+    "many_field": "case_owner_ultrasound",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "ultrasound_work",
+    "many_field": "doctor_work",
+    "one_collection": "doctor_work",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "ultrasound_work",
+    "many_field": "exam",
+    "one_collection": "examination",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "ultrasound_work",
+    "many_field": "last_signed_to_pacs",
+    "one_collection": "examination",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "ultrasound_work",
+    "many_field": "location",
+    "one_collection": "locations",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "ultrasound_work",
+    "many_field": "user_created",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "ultrasound_work",
+    "many_field": "user_updated",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "underlying_disease",
+    "many_field": "user_created",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "underlying_disease",
+    "many_field": "user_updated",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "vital_signs",
+    "many_field": "appointment",
+    "one_collection": "appointment",
+    "one_deselect_action": "nullify",
+    "one_field": "vital_signs"
+  },
+  {
+    "many_collection": "vital_signs",
+    "many_field": "user_created",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "vital_signs",
+    "many_field": "user_updated",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "worklist",
+    "many_field": "appointment",
+    "one_collection": "appointment",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "worklist",
+    "many_field": "patient_info",
+    "one_collection": "patient_info",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "worklist",
+    "many_field": "queue",
+    "one_collection": "queue",
+    "one_deselect_action": "nullify",
+    "one_field": "worklist"
+  },
+  {
+    "many_collection": "worklist",
+    "many_field": "user_created",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "worklist",
+    "many_field": "user_updated",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  }
+]

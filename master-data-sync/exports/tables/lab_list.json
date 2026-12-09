@@ -1,0 +1,19 @@
+{
+  "table": "lab_list",
+  "catalog": {
+    "columns": [
+      {"name":"id","type":"integer","nullable":false,"hasDefault":true,"generated":false,"identityAlways":false},
+      {"name":"key","type":"integer","nullable":true,"hasDefault":false,"generated":false,"identityAlways":false},
+      {"name":"value","type":"character varying","nullable":true,"hasDefault":false,"generated":false,"identityAlways":false}
+    ],
+    "pk": ["id"],
+    "fks": [],
+    "hasSerial": true
+  },
+  "rows": [
+    {"id":"1","key":"1","value":"Gram stain"},
+    {"id":"2","key":"2","value":"Culture"},
+    {"id":"3","key":"3","value":"Mycobacteria PROFILE 2"},
+    {"id":"4","key":"4","value":"AFB"}
+  ]
+}

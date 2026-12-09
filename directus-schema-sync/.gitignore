@@ -1,0 +1,5 @@
+# Secrets (copy from schema.config.example.json)
+schema.config.json
+
+# Runtime backups of dest rows/DDL written by apply
+/backups/
