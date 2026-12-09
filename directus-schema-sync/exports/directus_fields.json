@@ -8908,6 +8908,15 @@
   },
   {
     "collection": "finance_cost",
+    "field": "excess_price_sso_uc",
+    "hidden": false,
+    "interface": "input",
+    "readonly": false,
+    "required": false,
+    "width": "full"
+  },
+  {
+    "collection": "finance_cost",
     "field": "hospital_code",
     "hidden": false,
     "interface": "input",
@@ -18074,6 +18083,15 @@
   {
     "collection": "procedure_cost",
     "field": "excess_price",
+    "hidden": false,
+    "interface": "input",
+    "readonly": false,
+    "required": false,
+    "width": "full"
+  },
+  {
+    "collection": "procedure_cost",
+    "field": "excess_price_sso_uc",
     "hidden": false,
     "interface": "input",
     "readonly": false,
