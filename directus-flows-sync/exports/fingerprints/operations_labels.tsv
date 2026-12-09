@@ -271,6 +271,7 @@
 4819fc81-9648-44b0-915d-acde3354d0ff	สร้างข้อมูล Center Income
 48eff0a9-e03f-41bb-80d7-f18e791d205f	สร้าง nurse_work แบบเรียกคิวแล้ว
 48f72ef2-fe49-41ee-bff1-27b2a4937247	เช็ค + return array ของ exam.id ออกมา
+49ab85ff-8a06-44ed-ab0c-1b2288c77367	เช็คเคสถ่ายเพิ่มคิว E ไม่คิดเงิน (US)
 49e61863-885a-4038-ae87-68630e5f0e8d	อ่านข้อมูล queue ที่ถูก trigger
 4a0e20d9-0f45-4377-8d71-352e93ab575c	เช็คสถานะ finance_work
 4ab4a5a7-73eb-4a6a-9c38-0bc1a52f8e1c	อ่านข้อมูล finance_work
@@ -379,6 +380,7 @@
 665a2583-20b3-412b-8334-41445c2548c6	เช็ค result_type
 665df4b0-a862-47e5-8ef9-37fc04f90fcb	อัพเดต doctor_work เป็น "F14/ยกเลิก"
 674ff7c9-3e3c-4fd5-b64c-a232c1dd2c0d	อ่านข้อมูล exam_cost
+67b3cc16-f455-4b1c-978e-45ffc691dc79	อ่าน coordinate ที่หมอรับเคสจาก doctor_work ของงาน US นี้ (เช็คคิว E)
 68578121-e432-4a13-a584-ad31e1bc0cdc	อัพเดทสถานะ Queue ให้เป็น เสร็จสิ้น
 686f8f72-f5e5-423d-9a8c-c29f7d8132fc	เช็คว่า progress ตัวสุดท้ายไม่ใช่ เจ้าหน้าที่บันทึกเลขที่ใบเสร็จ
 68f48c30-c81d-43a1-a183-e7100e34d095	return ค่าวัน-เวลาของตอนนี้
@@ -672,6 +674,7 @@ b597abd0-fc07-4f3c-9ca7-9b7588ff2c5e	return ค่า array ของ ID ทั�
 b5d95e32-7633-4e47-beaa-c88bdba34352	check_queue_r
 b6e11f73-e864-42e5-9904-37e6ce51aa7b	เช็คว่า data ที่มาจาก read_us_pacs_sync_infos มี length > 0 ไหม
 b6e61aa7-982a-4458-9146-04b7f7eaa65b	เพิ่มเลขที่ใบแนะนำเจาะลงใน recommend_bx_form
+b728a4ea-4ada-4e16-8a1f-260cf8f21cb5	ไม่คิดเงิน: Confirm Bx ไปสร้างงาน BX ต่อ (throw = ไป BX)
 b72ff5d2-ced8-4cae-8eb7-b4492bbbab9c	read_data_last_progress
 b73f254f-febf-450d-8505-ac60e79fb5d5	อัพเดท status nurse_work 
 b7e0b4f2-9a16-474f-8736-68414837ceea	ปรับ status เป็น "แพทย์ตอบกลับ - รอเรียกคิว"
@@ -737,6 +740,7 @@ c7445fce-beaf-4eae-a06e-9fcef5d9f1d0	Is sign to PACS
 c74646e2-c4dd-41c5-9561-9f3a3efe79c0	return ค่า array ของ ID ทั้งหมดจาก notification
 c76bb48f-7f93-4e14-9e87-b0f25209a16e	สร้าง progress บันทึกเลขใบเสร็จ
 c7bd34c1-9c17-412b-abfb-f7523dd106e4	Update Data (รับผล)
+c7eb35d5-2820-4910-bcaa-eafffabda821	อ่าน finance_work ของ exam เดิม (เช็คสถานะการเงิน)
 c8078bfc-22df-4ccc-9b67-fed3b293d31b	เช็คสถานะ queue ว่าเป็น ยกเลิก หรือไม่
 c80ec306-91ce-4c7d-a50a-d739013ac9a9	เช็คว่าเคสนี้มีหมอรับเคสไปแล้วหรือยัง
 c88e3fee-92ad-4628-bf28-077119a73670	อ่านข้อมูล address
