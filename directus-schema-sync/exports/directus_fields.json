@@ -4277,6 +4277,24 @@
   },
   {
     "collection": "coordinate",
+    "display": "related-values",
+    "display_options": {
+      "template": "{{number}}"
+    },
+    "field": "queue_e",
+    "hidden": false,
+    "interface": "select-dropdown-m2o",
+    "note": "คิว E ที่คนไข้กดตอนกลับมาถ่ายเพิ่ม tech/US ใส่ตอนส่งต่อแพทย์ แล้ว id-033 ก๊อปไปแถว F14 ใช้โชว์เลขคิวใน F14 (appointment ยังเป็นนัดเดิม)",
+    "options": {
+      "template": "{{number}}"
+    },
+    "readonly": false,
+    "required": false,
+    "special": "m2o",
+    "width": "full"
+  },
+  {
+    "collection": "coordinate",
     "field": "reason",
     "hidden": false,
     "interface": "input",

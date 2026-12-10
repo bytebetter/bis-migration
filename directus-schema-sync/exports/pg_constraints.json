@@ -82,6 +82,7 @@
   {"def":"FOREIGN KEY (finance_work) REFERENCES finance_work(id) ON DELETE SET NULL","name":"coordinate_finance_work_foreign","table":"coordinate","type":"foreign key"},
   {"def":"FOREIGN KEY (location) REFERENCES locations(id) ON DELETE SET NULL","name":"coordinate_location_foreign","table":"coordinate","type":"foreign key"},
   {"def":"PRIMARY KEY (id)","name":"coordinate_pkey","table":"coordinate","type":"primary key"},
+  {"def":"FOREIGN KEY (queue_e) REFERENCES queue(id) ON DELETE SET NULL","name":"coordinate_queue_e_foreign","table":"coordinate","type":"foreign key"},
   {"def":"FOREIGN KEY (user_created) REFERENCES directus_users(id)","name":"coordinate_user_created_foreign","table":"coordinate","type":"foreign key"},
   {"def":"FOREIGN KEY (user_updated) REFERENCES directus_users(id)","name":"coordinate_user_updated_foreign","table":"coordinate","type":"foreign key"},
   {"def":"PRIMARY KEY (id)","name":"daily_note_pkey","table":"daily_note","type":"primary key"},
