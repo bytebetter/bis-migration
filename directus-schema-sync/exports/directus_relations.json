@@ -404,6 +404,12 @@
   },
   {
     "many_collection": "coordinate",
+    "many_field": "queue_e",
+    "one_collection": "queue",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "coordinate",
     "many_field": "user_created",
     "one_collection": "directus_users",
     "one_deselect_action": "nullify"

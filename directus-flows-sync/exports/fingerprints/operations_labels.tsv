@@ -765,6 +765,7 @@ ce63b7a1-d71c-4e0e-8c5a-492052c83732	อ่านข้อมูล examination
 ce671c3a-a057-4f0a-87d1-857b2c40da9c	read_last_examination
 ce79afdb-237d-4889-9f12-12b84b9fa9ee	อัพเดทฟิลด์ status, close_case_time ของ progress ตัวสุดท้าย
 cf3ebc88-3620-4778-81ce-6b499fcbd81e	อ่านข้อมูล doctor_work
+d0133198-8b66-4062-82bf-8aedf76fdcd3	เลือกคิว E (queue_e) จาก coordinate ที่หมอรับเคส ไว้ใส่แถว F14
 d046f335-999e-4ef3-9361-53be155f14b9		Skip - not unsign
 d086f883-d9ee-4a25-9973-46defa0a30a3	เช็คว่าเป็นคิว M หรือไม่
 d0aed853-9e61-4baf-8926-c3c91df65dbd	เช็คว่า status เป็นกรณี "รับเคส" หรือไม่
