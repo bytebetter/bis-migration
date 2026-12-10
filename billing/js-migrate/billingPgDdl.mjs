@@ -77,7 +77,8 @@ CREATE TABLE migrate_stg.billing_mssql (
   schedule_date TEXT,
   opd TEXT,
   opd_price TEXT,
-  foreigner TEXT
+  foreigner TEXT,
+  location_id TEXT
 );
 `.trim();
 
@@ -97,6 +98,17 @@ CREATE TABLE migrate_stg.billing_exam_map (
   await pgClient.query(
     "COMMENT ON TABLE migrate_stg.billing_mssql IS 'Staging: billing จาก MSSQL ก่อน map เข้า public.billing';",
   );
+
+  // [Location_ID] ของ dbo.BILLING เก็บดิบไว้ (แบบ examination.mobile_loc) — ขั้นแรกของกติกา location
+  // ของ finance_work / ICS (sqlFinanceLocationExpr); ระบบใหม่ไม่มีช่องนี้ใน billing
+  await pgClient.query(`
+DO $$
+BEGIN
+  IF to_regclass('public.billing') IS NOT NULL THEN
+    ALTER TABLE public.billing ADD COLUMN IF NOT EXISTS old_location_id integer;
+  END IF;
+END $$;
+`.trim());
 
   await pgClient.query(`
 DO $$

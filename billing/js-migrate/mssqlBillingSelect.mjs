@@ -84,7 +84,8 @@ export function buildBillingSelectColumns(tablePrefix = "") {
   CONVERT(VARCHAR(30), ${t}[ScheduleDate], 126) AS schedule_date,
   CAST(${t}[OPD] AS NVARCHAR(MAX)) AS opd,
   ${n("OPD_Price", "opd_price")},
-  CAST(${t}[Foreigner] AS NVARCHAR(MAX)) AS foreigner
+  CAST(${t}[Foreigner] AS NVARCHAR(MAX)) AS foreigner,
+  ${n("Location_ID", "location_id")}
 `.trim();
 }
 

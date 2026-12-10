@@ -187,7 +187,8 @@ function sqlThaiWallClockToTimestamptz(colExpr, colMeta) {
 
 /**
  * location ของเคสการเงิน (finance_work.location / เช็ก ICS ของบิล) — กติกาเดียวกันทุกที่:
- *   1) billing เอง (billing.location / billing.mobile = 1 → MOBILE ถ้าปลายทางมีคอลัมน์)
+ *   1) billing เอง: old_location_id (= [Location_ID] ของ dbo.BILLING) / billing.location / billing.mobile = 1 → MOBILE
+ *      (ใช้เฉพาะคอลัมน์ที่ปลายทางมี)
  *   2) examination.location → exam mobile = 1 ได้ MOBILE (2)
  *   3) location ของนัด (schedule) ของ exam / ของบิล
  *   4) ไม่มี = TYR (1)
@@ -209,6 +210,7 @@ function sqlFinanceLocationExpr({
     `(CASE WHEN btrim(${col}::text) ~ '^[0-9]+$' THEN NULLIF(btrim(${col}::text)::int, 0) END)`;
 
   const candidates = [];
+  if (billingAlias && billingCols.has("old_location_id")) candidates.push(intLocation(`${billingAlias}.old_location_id`));
   if (billingAlias && billingCols.has("location")) candidates.push(intLocation(`${billingAlias}.location`));
   if (billingAlias && billingCols.has("mobile")) candidates.push(mobileFlag(`${billingAlias}.mobile`));
   let usesExam = false;
@@ -286,7 +288,8 @@ async function getBillingFinanceWorkSqlBuilder(pgClient) {
   });
   const locationRawExpr = financeLocation.expr;
   const locationExamJoinNeeded = financeLocation.needsExamJoin;
-  const locationBillingJoinNeeded = billingCols.has("location") || billingCols.has("mobile");
+  const locationBillingJoinNeeded =
+    billingCols.has("old_location_id") || billingCols.has("location") || billingCols.has("mobile");
   // FK → public.locations: id ที่ไม่มีในตาราง = null แทนที่จะทำทั้ง chunk ล้ม
   const locationValueExpr = hasLocationsTable ? "loc.id" : locationRawExpr;
 
@@ -804,6 +807,8 @@ const SOURCE_FIELD_BY_TARGET = {
   cash: "cash",
   appointment_datetime: "schedule_date",
   is_foreigner: "foreigner",
+  // [Location_ID] ของ dbo.BILLING (ดิบ) — ใช้เป็นขั้นแรกของ location ใน sqlFinanceLocationExpr
+  old_location_id: "location_id",
   is_out_patient: "opd",
 };
 
@@ -1398,6 +1403,7 @@ export function normalizeMssqlRow(raw) {
     opd: text("opd") || text("OPD"),
     opd_price: num("opd_price") || num("OPD_Price"),
     foreigner: text("foreigner") || text("Foreigner"),
+    location_id: num("location_id") || num("Location_ID"),
   };
 }
 
@@ -1477,4 +1483,5 @@ export const BILLING_STAGING_COLUMNS = [
   "opd",
   "opd_price",
   "foreigner",
+  "location_id",
 ];
