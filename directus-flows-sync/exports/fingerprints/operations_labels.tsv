@@ -720,7 +720,6 @@ c1e7dcb2-0125-4c82-b544-85bcd78b8c5e	วิเคราะห์ pacs_sync_infos
 c210995d-6697-4e7b-be3d-dda8c386e122	เข้า Trigger Flow Progress Created
 c237e2b8-08d0-4232-8844-692f55dfa02b	update_current_examination_history
 c23cbf7f-d3a5-4925-ba2e-f92297cba54f	check_queue_status_2
-c24d515b-ac1c-4334-94f2-99399e1044ee	หน่วงเวลาเปลี่ยนสถานะ
 c29aa505-d3bb-4459-8884-8f9115546685	Log to Console
 c2af3dfb-6550-414f-b337-13ec7113eb30	อ่านข้อมูล queue
 c35e0bb8-bcdc-4067-92c2-fec71bd6c0a3	เช็คว่ามี statusTriggerFlows และ status เป็น ถ่ายสำเร็จ หรือไม่
