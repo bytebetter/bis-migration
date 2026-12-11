@@ -153,6 +153,7 @@
 27dda91c-9019-46a5-a62a-5cb565e24cac	Update Data
 27facdb2-9e65-4b42-832b-b8a22b1fc5af	sort data by id
 280fef7a-1654-40da-baa5-5920798d50ad	อ่านข้อมูล Ultrasound_work
+2848f7c8-4e68-4880-a4e5-50e34df73cf9	ปิด coordinate [ถ่ายเพิ่ม-E] เป็นเสร็จสิ้น (US ปล่อยกลับบ้าน คิดเงิน)
 2907bc57-8828-4905-98e7-7a3140907267	คืนค่าเวลาเริ่มต้นของวันนี้
 293072f3-3387-496f-b1ba-9924d1c6e09f	เช็คว่ามี Coordinate ปล่อยกลับบ้านแล้วหรือยัง
 293d3eb0-fe12-499b-a2c1-87c34eb25257	อัพเดทฟิลด์ status, close_cast_time ของ progress ตัวสุดท้าย
@@ -320,6 +321,7 @@
 547922f3-82c0-440a-9f92-66a3d2e698ec	สร้าง Coordinate แนะนำ BX (DISABLED — ไม่สร้าง)
 54dbe423-a960-4bab-8716-e176a93d6511	อัพเดทข้อมูล Ultrasound_Work ให้ตัด Relation เตียง + staff ออก
 55e01ae5-451b-4ccb-9575-1e258b1645fa	Update Data
+563c6fa8-f641-4ff8-a3fa-cf579fe75f36	ปิด coordinate [ถ่ายเพิ่ม-E] เป็นเสร็จสิ้น (US ปล่อยกลับบ้าน ไม่คิดเงิน)
 569ebfff-9609-4b87-8d13-54e8cf6ace48	copy_cd_price
 5702e65a-983a-4809-b9b1-9d1b6c7e4f8f	สร้างข้อมูล Finance_work
 5844810b-e0b9-41d8-a0b7-194bb088346f	check_queu_status_4
