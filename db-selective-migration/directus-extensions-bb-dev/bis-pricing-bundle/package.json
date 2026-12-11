@@ -1,8 +1,8 @@
 {
   "name": "bis-pricing-bundle",
-  "description": "Please enter a description for your extension",
+  "description": "คิดเงิน billing ด้วยตรรกะชุดเดียวกับฟอร์มการเงิน bis-backoffice (Flow operation + endpoint)",
   "icon": "extension",
-  "version": "1.0.3",
+  "version": "2.0.0",
   "keywords": [
     "directus",
     "directus-extension",
@@ -40,9 +40,15 @@
     "dev": "directus-extension build -w --no-minify",
     "link": "directus-extension link",
     "validate": "directus-extension validate",
-    "add": "directus-extension add"
+    "add": "directus-extension add",
+    "sync": "node scripts/sync-backoffice.mjs",
+    "sync:check": "node scripts/sync-backoffice.mjs --check",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "node tests/engine/run.mjs"
   },
   "devDependencies": {
-    "@directus/extensions-sdk": "17.0.4"
+    "@directus/extensions-sdk": "17.0.4",
+    "dayjs": "^1.11.23",
+    "typescript": "^5.9.3"
   }
 }
