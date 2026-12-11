@@ -154,7 +154,7 @@ let billingPostLoadSqlCache = null;
  * บิลที่ย้ายมาจึงต้องมีด้วย ไม่งั้นหน้าที่อ่านสถานะผ่าน billing.finance_work ไม่เห็นเคสเก่า
  *
  * - status "3" = ชำระเงินแล้ว
- * - location ตาม sqlFinanceLocationExpr: billing เอง → examination.location → exam mobile = 1 ได้ 2 (MOBILE)
+ * - location ตาม sqlFinanceLocationExpr: billing เอง → exam mobile = 1 ได้ 2 (MOBILE)
  *   → location ของนัด (schedule) ของ exam / ของบิล → ไม่มี = 1 (TYR)
  * - date_created = วันตรวจ (examination.exam_date) — หน้าการเงินทุกแท็บ/รายงานกรองวันจากฟิลด์นี้ ต้องเป็นวันรับบริการจริง
  *   exam ไม่มีวัน → billing.exam_datetime → appointment.appointment_datetime (แบบที่ฟอร์มการเงินใช้แทนเมื่อ exam_date ว่าง)
@@ -189,7 +189,7 @@ function sqlThaiWallClockToTimestamptz(colExpr, colMeta) {
  * location ของเคสการเงิน (finance_work.location / เช็ก ICS ของบิล) — กติกาเดียวกันทุกที่:
  *   1) billing เอง: old_location_id (= [Location_ID] ของ dbo.BILLING) / billing.location / billing.mobile = 1 → MOBILE
  *      (ใช้เฉพาะคอลัมน์ที่ปลายทางมี)
- *   2) examination.location → exam mobile = 1 ได้ MOBILE (2)
+ *   2) exam mobile = 1 ได้ MOBILE (2) — ไม่ใช้ examination.location (exam ไม่มี location)
  *   3) location ของนัด (schedule) ของ exam / ของบิล
  *   4) ไม่มี = TYR (1)
  * alias: billing = billingAlias, examination = e, appointment ที่ใช้หา location = apl (join ด้วย aptJoinOn)
@@ -214,10 +214,8 @@ function sqlFinanceLocationExpr({
   if (billingAlias && billingCols.has("location")) candidates.push(intLocation(`${billingAlias}.location`));
   if (billingAlias && billingCols.has("mobile")) candidates.push(mobileFlag(`${billingAlias}.mobile`));
   let usesExam = false;
-  if (hasExam && examCols.has("location")) {
-    candidates.push(intLocation("e.location"));
-    usesExam = true;
-  }
+  // ไม่ใช้ examination.location: exam ระบบเก่าไม่มี location — ค่าในระบบใหม่เป็น 1 ทุกแถว
+  // ถ้าใช้ จะได้ 1 ก่อนถึงขั้นเช็ก mobile — exam mobile = 1 ทั้งหมดได้ TYR และไม่มีเคส MOBILE เลย
   if (hasExam && examCols.has("mobile")) {
     candidates.push(mobileFlag("e.mobile"));
     usesExam = true;
@@ -277,7 +275,7 @@ async function getBillingFinanceWorkSqlBuilder(pgClient) {
     "SELECT to_regclass('public.locations') IS NOT NULL AS ok",
   );
   const hasLocationsTable = locRows[0]?.ok === true;
-  // location ตาม sqlFinanceLocationExpr: billing → exam location → exam mobile → นัด → TYR
+  // location ตาม sqlFinanceLocationExpr: billing → exam mobile → นัด → TYR
   const financeLocation = sqlFinanceLocationExpr({
     billingCols,
     billingAlias: "bl",
@@ -365,7 +363,7 @@ async function getBillingFinanceWorkSqlBuilder(pgClient) {
 
   /**
    * finance_work ของบิลที่ย้ายมา (old_exam_id) ที่ location ยังไม่ตรงกติกา (เคยลงเป็น 1 หมด) → คำนวณใหม่
-   * เฉพาะเมื่อ examination.location ว่าง — exam ที่มี location แล้วใช้ค่านั้น; $1 = billing.id ล่าสุด, $2 = ขนาดชุด
+   * ตามกติกา sqlFinanceLocationExpr (old_location_id → exam mobile → นัด → 1); $1 = billing.id ล่าสุด, $2 = ขนาดชุด
    */
   const fixLocationSql = needLocation
     ? `
