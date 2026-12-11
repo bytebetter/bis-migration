@@ -69,6 +69,7 @@
 12e2b43a-c1d8-4caf-84a4-6525553c1e86	ลงเวลาเป็น spot_called_time
 1335a958-bc05-4407-bbd4-ae35d213bb28	เช็คว่าเป็นเคสเปลี่ยนแพทย์ไหม
 1345e278-0f35-44f0-b55a-4e0b208ef5dd	read_data_worklist
+139e8f2d-6ed7-4dac-b741-78a69f29dd0f	เลือก coordinate ที่จะเปลี่ยนแพทย์ (รักษา [ถ่ายเพิ่ม-E] ใน detail)
 139f0871-c81b-4e8b-8dc5-de5c0dbed4fc	Create Data
 13d37aff-8aee-448d-bfc4-63761444ba84	อ่านข้อมูล queue ของ appointment ที่อ่านมาก่อนหน้านี้
 13d6161f-737f-41df-8f21-16876fd9f5ff	อ่านข้อมูล appointment
