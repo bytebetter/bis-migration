@@ -48,7 +48,7 @@
     {"department":"doctor","id":"31","link":"bx","menu_detail":null,"menu_icon_name":"ClipboardPlus","menu_order":null,"menu_type":"main","notificaton":"0","parent":null,"role_name":"ลงรายละเอียดก่อนเจาะ"},
     {"department":"nurse","id":"33","link":"lab","menu_detail":null,"menu_icon_name":"Microscope","menu_order":null,"menu_type":"main","notificaton":"0","parent":null,"role_name":"ส่งตรวจชิ้นเนื้อ"},
     {"department":null,"id":"34","link":"home/report_appointment/insert_appointment","menu_detail":"รายงานนัดแทรก","menu_icon_name":null,"menu_order":"6","menu_type":"sidebar","notificaton":"0","parent":"5","role_name":null},
-    {"department":"nurse","id":"35","link":"editer","menu_detail":"ค้นหานัดหมายทำหัตถการ","menu_icon_name":"ListOrdered","menu_order":null,"menu_type":"main","notificaton":"0","parent":null,"role_name":"ค้นหานัดหมายทำหัตถการ"},
+    {"department":"nurse","id":"35","link":"procedure-appointment-search","menu_detail":"ค้นหานัดหมายทำหัตถการ","menu_icon_name":"ListOrdered","menu_order":null,"menu_type":"main","notificaton":"0","parent":null,"role_name":"ค้นหานัดหมายทำหัตถการ"},
     {"department":null,"id":"36","link":"patient-info","menu_detail":"ค้นหาคนไข้","menu_icon_name":"UserRoundSearch","menu_order":"11","menu_type":"sidebar","notificaton":"0","parent":null,"role_name":null},
     {"department":null,"id":"37","link":"pacs-sync-history","menu_detail":"PACs Sync History","menu_icon_name":"FileText","menu_order":"12","menu_type":"sidebar","notificaton":"0","parent":null,"role_name":null},
     {"department":"tech","id":"38","link":"tech/report","menu_detail":null,"menu_icon_name":"ClipboardMinus","menu_order":null,"menu_type":"main","notificaton":"0","parent":null,"role_name":"รายงานการปฏิบัติงาน"},

@@ -1,7 +1,7 @@
 {
   "tool": "master-data-sync",
   "format": 1,
-  "exportedAt": "2026-12-08T08:27:37.118Z",
+  "exportedAt": "2026-12-13T05:10:18.787Z",
   "group": "Master_Data",
   "collections": [
     {"collection":"Center_Income","group":"Finance"},
@@ -153,7 +153,7 @@
     "donate_type": {"file":"tables/donate_type.json","rows":5},
     "exam_reason": {"file":"tables/exam_reason.json","rows":51},
     "examination_cost": {"file":"tables/examination_cost.json","rows":26},
-    "finance_cost": {"file":"tables/finance_cost.json","rows":38},
+    "finance_cost": {"file":"tables/finance_cost.json","rows":39},
     "holiday": {"file":"tables/holiday.json","rows":22},
     "hospitals": {"file":"tables/hospitals.json","rows":9},
     "lab_cost": {"file":"tables/lab_cost.json","rows":6},
