@@ -2208,6 +2208,15 @@
   },
   {
     "collection": "billing",
+    "field": "collected_total",
+    "hidden": false,
+    "interface": "input",
+    "readonly": false,
+    "required": false,
+    "width": "full"
+  },
+  {
+    "collection": "billing",
     "field": "copy_film_film",
     "hidden": false,
     "interface": "input",
@@ -4683,6 +4692,10 @@
         {
           "text": "F14/ตามกลับมาถ่ายเพิ่ม",
           "value": "32"
+        },
+        {
+          "text": "ถ่ายเพิ่ม (E)",
+          "value": "33"
         }
       ]
     },
@@ -12939,6 +12952,27 @@
     "hidden": false,
     "interface": "boolean",
     "note": "ไว้แยกว่าเป็นวันมาตรวจหรือเปล่า",
+    "readonly": false,
+    "required": false,
+    "special": "cast-boolean",
+    "width": "half"
+  },
+  {
+    "collection": "nurse_work",
+    "field": "mam_confirm_position_at",
+    "hidden": false,
+    "interface": "datetime",
+    "note": "เวลาที่กดส่งถ่าย Mammogram ยืนยันตำแหน่ง",
+    "readonly": false,
+    "required": false,
+    "width": "half"
+  },
+  {
+    "collection": "nurse_work",
+    "field": "mam_confirm_position_pending",
+    "hidden": false,
+    "interface": "boolean",
+    "note": "ส่งถ่าย Mammogram ยืนยันตำแหน่งระหว่างทำหัตถการ — โผล่แท็บ tech queue-e",
     "readonly": false,
     "required": false,
     "special": "cast-boolean",
@@ -22662,7 +22696,7 @@
   {
     "collection": "tab_location_options",
     "field": "id",
-    "hidden": true,
+    "hidden": false,
     "interface": "input",
     "readonly": true,
     "required": false,

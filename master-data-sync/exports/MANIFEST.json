@@ -1,7 +1,7 @@
 {
   "tool": "master-data-sync",
   "format": 1,
-  "exportedAt": "2026-12-13T05:10:18.787Z",
+  "exportedAt": "2026-12-16T17:46:32.500Z",
   "group": "Master_Data",
   "collections": [
     {"collection":"Center_Income","group":"Finance"},
@@ -174,9 +174,9 @@
     "tab_clinical_options": {"file":"tables/tab_clinical_options.json","rows":5},
     "tab_exam_option": {"file":"tables/tab_exam_option.json","rows":279},
     "tab_exam_option_tab_exam_option": {"file":"tables/tab_exam_option_tab_exam_option.json","rows":403},
-    "tab_location_options": {"file":"tables/tab_location_options.json","rows":6},
+    "tab_location_options": {"file":"tables/tab_location_options.json","rows":7},
     "tab_procedure_options": {"file":"tables/tab_procedure_options.json","rows":1},
-    "tab_procedures_options": {"file":"tables/tab_procedures_options.json","rows":10},
+    "tab_procedures_options": {"file":"tables/tab_procedures_options.json","rows":11},
     "tab_recommendation_options": {"file":"tables/tab_recommendation_options.json","rows":12},
     "tab_result_options": {"file":"tables/tab_result_options.json","rows":43},
     "tab_technique_options": {"file":"tables/tab_technique_options.json","rows":119},
