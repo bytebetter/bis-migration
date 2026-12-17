@@ -2,7 +2,7 @@
   "name": "bis-api",
   "description": "Please enter a description for your extension",
   "icon": "extension",
-  "version": "0.1.27",
+  "version": "0.1.28",
   "keywords": [
     "directus",
     "directus-extension",
@@ -27,7 +27,10 @@
     "build:staging": "dotenv -e .env.staging directus-extension build",
     "build:prod": "dotenv -e .env.production directus-extension build",
     "dev": "directus-extension build -w --no-minify",
-    "link": "directus-extension link"
+    "link": "directus-extension link",
+    "typecheck": "tsc --noEmit -p .",
+    "test": "vitest run",
+    "test:watch": "vitest"
   },
   "devDependencies": {
     "@directus/extensions-sdk": "11.0.7",
@@ -36,7 +39,8 @@
     "@types/jsonwebtoken": "^9.0.6",
     "@types/node": "^20.14.2",
     "dotenv-cli": "^7.4.2",
-    "typescript": "^5.4.5"
+    "typescript": "^5.4.5",
+    "vitest": "^2.1.9"
   },
   "dependencies": {
     "@directus/api": "^19.3.0",
