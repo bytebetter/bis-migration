@@ -83,6 +83,7 @@
 1627869e-b77a-4b13-a172-af92c3b92b02	อ่านค่า ultrasound ทั้งหมด ของ patient คนนี้
 1630c621-d1c2-4595-b70c-b0489e6d0f74	เช็คว่ามี triggerFlows หรือไม่
 168ea2bd-36b9-4813-a6ee-10fe3c196280	เข้า Trigger Flow Read environment data
+16ea6102-16fd-41e0-ae30-3d0fb46c5916	ผูก nurse_work เข้า examination ของ BX ใหม่
 17985bc1-e566-49c1-ad4e-d63077ce9769	เช็คว่า F14 Report คือ ยกเลิกเคส หรือไม่
 17b4d5f1-639e-4108-b79b-336097ca100a	return ค่าวัน-เวลาของตอนนี้
 1804bd3d-ceb0-4387-9c58-c0ee0423d685	อัพเดท bx_status เป็น "รอเรียกคิว"

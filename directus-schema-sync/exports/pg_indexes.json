@@ -30,6 +30,7 @@
   {"def":"CREATE INDEX idx_medical_certificate_patient ON medical_certificate USING btree (patient_info) WHERE (patient_info IS NOT NULL)","name":"idx_medical_certificate_patient","table":"medical_certificate"},
   {"def":"CREATE INDEX idx_nurse_work_appointment ON nurse_work USING btree (appointment) WHERE (appointment IS NOT NULL)","name":"idx_nurse_work_appointment","table":"nurse_work"},
   {"def":"CREATE INDEX idx_nurse_work_date_created ON nurse_work USING btree (date_created DESC)","name":"idx_nurse_work_date_created","table":"nurse_work"},
+  {"def":"CREATE INDEX idx_bis_pacs_sync_info_exam ON pacs_sync_info USING btree (exam)","name":"idx_bis_pacs_sync_info_exam","table":"pacs_sync_info"},
   {"def":"CREATE INDEX pacs_sync_info_modality_index ON pacs_sync_info USING btree (modality)","name":"pacs_sync_info_modality_index","table":"pacs_sync_info"},
   {"def":"CREATE INDEX idx_patient_info_date_created ON patient_info USING btree (date_created DESC)","name":"idx_patient_info_date_created","table":"patient_info"},
   {"def":"CREATE INDEX idx_patient_info_id ON patient_info USING btree (id)","name":"idx_patient_info_id","table":"patient_info"},
