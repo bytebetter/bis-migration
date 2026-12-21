@@ -16,6 +16,7 @@
 39fa8fb9-ea1b-4962-aeb5-1c92a10e8dde	[id-042]<queue.create>[patient_result.create]
 3d941e73-445e-466c-b537-c1fa1d85d7fd	[id-043]<patient_result.update>[queue.update]
 3d94c102-f959-4758-bf95-58c7f165f1d3	[id-032]<examination.update>[pacs_sync_info.update]
+3def51eb-3a91-46a5-87bf-1956630701f5	[id-095]<coordinate.update>[examination.create, appointment.create, nurse_work.create] F14 Confirm BX
 41a5a56f-a402-4c2d-af82-734c4c1b4aaf	[id-074]<coordinate.update>[notification.update]
 4287333e-7c64-4aaa-af5c-8ce884e508b8	[id-039]<appointment.update>[patient_info.update, queue.update, patient_result.create]
 440911df-8ca7-45e3-ad93-9e6587180683	[id-050]<WORKLIST> Call Queue (R)

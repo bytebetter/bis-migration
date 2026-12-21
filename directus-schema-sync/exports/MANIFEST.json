@@ -1,12 +1,12 @@
 {
   "tool": "directus-schema-sync",
-  "exportedAt": "2026-12-20T15:42:03.598Z",
+  "exportedAt": "2026-12-21T15:30:11.212Z",
   "schema": "bis_dev",
   "counts": {
     "directus_collections": 138,
-    "directus_fields": 2025,
+    "directus_fields": 2026,
     "directus_relations": 389,
-    "pg_columns": 1985,
+    "pg_columns": 1986,
     "pg_constraints": 513,
     "pg_indexes": 55,
     "directus_roles": 22,

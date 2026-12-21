@@ -1034,6 +1034,7 @@
   {"column":"title","data_type":"character varying","default":"NULL::character varying","max_length":255,"nullable":true,"table":"notification_message"},
   {"column":"user_created","data_type":"uuid","nullable":true,"table":"notification_message"},
   {"column":"CD_Pacs","data_type":"boolean","default":"false","nullable":true,"table":"nurse_work"},
+  {"column":"additional_imaging","data_type":"json","nullable":true,"table":"nurse_work"},
   {"column":"additional_info","data_type":"text","nullable":true,"table":"nurse_work"},
   {"column":"anesthesia","data_type":"character varying","max_length":255,"nullable":true,"table":"nurse_work"},
   {"column":"appointed_by","data_type":"uuid","nullable":true,"table":"nurse_work"},

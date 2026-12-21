@@ -12577,6 +12577,16 @@
   },
   {
     "collection": "nurse_work",
+    "field": "additional_imaging",
+    "hidden": false,
+    "interface": "input-code",
+    "readonly": false,
+    "required": false,
+    "special": "cast-json",
+    "width": "full"
+  },
+  {
+    "collection": "nurse_work",
     "field": "additional_info",
     "hidden": false,
     "interface": "input",
