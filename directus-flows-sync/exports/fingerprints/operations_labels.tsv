@@ -636,6 +636,9 @@ a7280461-38fb-4321-8f14-373c9fa6616b	สร้าง Coordinate ที่ F14 �
 a7612dcc-1ccb-4cff-addd-a7386682d468	update status และล้าง doctor_work ออก
 a78b7bd6-c501-4e38-a718-68e634bacd9b	เข้า Trigger Flow Progress Created
 a7bd35c0-c69b-4ccc-a643-9f896371f569	เข้า Trigger Flow ของ read_environment data
+a7c3e1d0-4b2f-4a91-9c6e-1d0970a11e01	อ่าน doctor_work เดิมของ nurse_work นี้
+a7c3e1d0-4b2f-4a91-9c6e-1d0970a11e02	มี doctor_work ของ nurse_work นี้แล้วหรือไม่
+a7c3e1d0-4b2f-4a91-9c6e-1d0970a11e03	อัปเดต doctor_work เดิมเป็นรออ่านผลก่อนเจาะ
 a7c71161-35c4-4810-9446-3d678e707998	อ่านข้อมูล examination
 a957c5f1-a6e8-4f68-add4-a4e33ae169db	อ่านข้อมูล appointment
 a9b38de3-3c19-44a0-9f4f-f0f40c89947c	last_no_progress
