@@ -106,6 +106,7 @@
 1b7fe772-ac3d-4ff7-a86c-8b8ea0cfd41c	อัพเดต last_signed_to_pacs ของ ultrasound_work ของวันนี้
 1ba3594a-94eb-40fd-bb49-dab4bca02584	สร้าง progress รอจัดสรรเตียง
 1be48ccd-0eeb-4a56-996c-d0e13e981767	return ค่าวัน-เวลาของตอนนี้
+1bf079a4-87be-4c90-99c2-95d5841e0941	place_location
 1cb214ce-ee14-4934-8da7-08db3f281dd2	อ่านข้อมูล appointment ที่ฟิลด์ referral_form
 1d2de90c-6e4d-40ca-8389-edfa02a45233	เข้า Trigger Flow Progress Created
 1daa21e5-3b4f-4d94-999f-a1599fb83a81	เช็คสถานะ patient_result ว่าเป็น รอจัดส่ง หรือไม่
@@ -187,6 +188,7 @@
 2f5ac5b4-9eca-4bb8-b97c-698ceaec3260	อ่านข้อมูล patient_result ที่ผูกอยู่กับ queue
 2f635067-7335-4aff-beaf-1129a764de71	อัพเดทสถานะนัดหมายทั้งหมดให้เป็น ไม่มาตามนัด
 2f986b00-f715-4af3-978e-0ddd48c7e8c8	ลบ doctor_work เฉพาะตอนคืนเคส (action = คืนเคส)
+2fd53289-c2e2-40dc-bbb0-ec72114e8d81	place_location
 30d36054-8b51-42fb-8666-fd41defdcf99	อ่านค่า ultrasound_work ตัวล่าสุด
 312976a3-7fb9-4a90-9dc4-048d207b0eaa	check_queue_status_4
 3163ab61-acbf-417b-84fd-7c66cc831f3d	อ่าน ultrasound ที่ส่งเข้ามา
@@ -449,10 +451,12 @@
 764ea632-a224-4f15-ac2c-d9b79b958c87	เข้า Trigger Flow Progress Created (v. ส่ง id)
 76663cfa-8ab6-47db-8af4-17494c94aedb	อัพเดทสถานะ coordinate รับเคส เป็นเสร็จสิ้น (ไม่คิดเงิน)
 767d7834-fffc-4b11-b4cf-18b742d9822e	เช็คว่า status เป็นกรณี "ถ่ายเพิ่ม" หรือไม่
+76a73d11-a6e8-4e3f-a481-03c520c15982	place_location
 7767f57f-572b-4354-84ad-608eccd69933	เช็ค Triggerflows และสถานะ us_work ว่าเป็น ถ่ายสำเร็จ ใช่หรือไม่
 778e3b30-a864-4f69-879d-21f1ab066f48	อ่าน coordinate ที่หมอรับเคส (ผูกกับ doctor_work นี้)
 781a4174-23c0-4904-ab91-de2970dd1d5a	return ค่า array ของ ID ทั้งหมดจาก queue
 781dd8e5-109b-4eef-b37c-1387ed408406	return id ของ progress ตัวสุดท้าย
+78305531-5bc7-44f0-ac10-4cd66f95c740	place_location
 785021fc-633a-4cdd-aec9-e27999481a4d	อ่าน pacs_sync_info ที่ active ทั้งหมดของ exam นี้
 78ce84fd-5660-461d-9113-2eb266c2ae80	เช็คสถานะว่าเป็นยกเลิกไหม
 78d524d5-1a58-422c-8099-1fa03ce36c00	return ค่าวัน-เวลาของตอนนี้
@@ -633,6 +637,7 @@ a6fd97a2-37b2-496f-93b9-1529bf9afa81	เช็ค appointment ว่ารับ
 a712a779-0732-449b-9c73-09d683fb2639	check_queue_status_3
 a726a6d2-5fc9-4e27-b5bf-315170076e05	อ่านข้อมูล doctor_work ที่ผูกกับ exam นี้
 a7280461-38fb-4321-8f14-373c9fa6616b	สร้าง Coordinate ที่ F14 แบบ "ปล่อยเคสกลับบ้าน"
+a7322152-2ad0-4cf7-8559-3bcd5ae21aec	place_location 
 a7612dcc-1ccb-4cff-addd-a7386682d468	update status และล้าง doctor_work ออก
 a78b7bd6-c501-4e38-a718-68e634bacd9b	เข้า Trigger Flow Progress Created
 a7bd35c0-c69b-4ccc-a643-9f896371f569	เข้า Trigger Flow ของ read_environment data
@@ -741,6 +746,7 @@ c41dd34f-b59d-4571-82e8-8c04a7d7de83	หา pacs_sync_info ของ US
 c45d3878-609e-42e0-9dd3-9474ad26c17e	เข้า Trigger Flow Progress Created
 c45f66f6-75f7-4b12-be01-39cdaa820a0f	check_queue_status_2
 c45f6bf9-34f2-40ce-b59f-1d78681c4023	ส่ง keys[0] ไป flow สร้าง file
+c4abea56-f479-4fd3-ae4d-25f98ca26d7b	place_location 
 c4c22da8-7bb5-41bb-a8d8-5b95d3a7dc02	อัพเดต status ของ doctor_work (เคสก่อน US)
 c4d1e9e6-00b5-4b0d-bb49-24e67c13aa55	ลบเวลา called_time + start_time
 c4efc049-c7af-483a-8461-3dd682af83fc	เช็คว่า status เป็นกรณี "คืนเคส" หรือไม่
@@ -941,6 +947,7 @@ fb7073c7-aa55-44b6-a0d3-512d3546ffd7	อ่านข้อมูล Coordinate
 fb953041-e718-4a4a-be55-1a0b67d01d47	อ่านข้อมูล appointment ของ id ที่ส่งเข้ามา
 fcac6ba9-bf8a-430e-8a8f-b0f0214c1680	current_time
 fcbaba78-c0c6-4d1b-b980-2a8d3722a177	อัพเดทสถานะ notification
+fd6d7660-9dcf-4bff-bebb-8e9b46108428	place_location 
 fdc17e3c-7fcf-4f7f-8a26-ebeba2fd609b	เคลียร์ค่า queue ใน appointment
 fdf3b17e-b70b-4de2-bc84-8ee938c1b1fd	check_queue_status_1
 fdf7cae3-6067-4d16-b85a-c10fd4f07f1b	อ่าน coordinate ที่หมอรับเคสจาก doctor_work นี้ (เช็คคิว E)
