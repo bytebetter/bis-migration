@@ -1,7 +1,7 @@
 /**
  * center_income — dbo.income + dbo.income2 (MSSQL) -> public.center_income (Postgres/Directus)
  *
- * รายรับของศูนย์ที่ไม่ใช่ค่าตรวจ (บริจาค / ขอ Copy CD) หลักหมื่นแถว ไม่มี CreatedDate — เดินครบทุกแถวทุกรอบ ไม่ใช้ checkpoint
+ * รายรับของศูนย์ที่ไม่ใช่ค่าตรวจ (บริจาค / ขอ Copy CD / อื่นๆ) หลักหมื่นแถว ไม่มี CreatedDate — เดินครบทุกแถวทุกรอบ ไม่ใช้ checkpoint
  * เทียบด้วย old_db_id ("income:ID" / "income2:ID"): ไม่มีปลายทาง = insert, มีแล้ว = ไม่ทับข้อมูล
  * แต่เติม patient_info ที่ยังว่าง (insert-only) หรือเขียนทับให้ตรงต้นทาง (overwrite) — รันซ้ำได้ ไม่เกิดแถวซ้ำ
  * แถว income2 ที่มีคู่ก๊อปใน income (Income_ID + 364480) ถูกตัดทิ้งตั้งแต่ฝั่ง MSSQL (ดู mssqlCenterIncomeSelect.mjs)
@@ -137,8 +137,9 @@ async function main() {
     rowsRelationFilled: 0,
     rowsSkippedExisting: 0,
     duplicateKeys: 0,
-    /** Copy CD (Income_type 0 + Donate_type 0) / บริจาค — นับจากแถวที่อ่านรอบนี้ */
+    /** Copy CD (Income_type 0 + Donate_type 0) / อื่นๆ (Income_type 4) / บริจาค — นับจากแถวที่อ่านรอบนี้ */
     copyCdRows: 0,
+    otherRows: 0,
     donationRows: 0,
     /** แถวที่มี PID ให้ผูก / ผูกได้ */
     patientWanted: 0,
@@ -382,6 +383,7 @@ async function main() {
         runLog.rowsSkippedExisting += postResult.rowsSkippedExisting;
         runLog.duplicateKeys += postResult.duplicateKeys;
         runLog.copyCdRows += postResult.copyCdRows;
+        runLog.otherRows += postResult.otherRows;
         runLog.donationRows += postResult.donationRows;
         runLog.patientWanted += postResult.patientWanted;
         runLog.patientResolved += postResult.patientResolved;
@@ -478,7 +480,7 @@ async function main() {
       );
       runLog.targetRowCount = Number(targetCount.rows[0]?.cnt ?? 0);
       console.error(
-        `>>> [${KEY}] done, อ่านต้นทาง ${runLog.rowsRead} แถว (Copy CD ${runLog.copyCdRows}, บริจาค ${runLog.donationRows}) → insert ${runLog.rowsInserted}` +
+        `>>> [${KEY}] done, อ่านต้นทาง ${runLog.rowsRead} แถว (Copy CD ${runLog.copyCdRows}, อื่นๆ ${runLog.otherRows}, บริจาค ${runLog.donationRows}) → insert ${runLog.rowsInserted}` +
           (migrateRowMode === "insert-only"
             ? `, มีอยู่แล้ว ${runLog.rowsSkippedExisting} (เติม patient_info ที่ว่าง ${runLog.rowsRelationFilled} แถว)`
             : `, update ${runLog.rowsUpdated}`) +

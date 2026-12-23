@@ -6,12 +6,14 @@
  * ค่าที่เขียน (รหัสตามฟอร์มรายรับศูนย์ BIS-Backoffice finance/form-center-income.tsx):
  *   Income_type = 0 และ Donate_type = 0 → type "1" (ค่าบริการต่างๆ) + service_fee "1" (ขอ Copy CD)
  *                                          + donate_for = PID (ฟอร์มเก็บรหัสผู้ป่วยของค่าบริการไว้ช่องนี้)
- *   ที่เหลือ                              → type "0" (บริจาค), service_fee ว่าง
+ *   Income_type = 4                      → type "1" + service_fee "3" (อื่นๆ) ไม่สน Donate_type
+ *   ที่เหลือ (3 = บริจาค)                 → type "0" (บริจาค), service_fee ว่าง
  *   Income_date  → date_time_created (เวลาไทยไม่มี tz — แท็บกรองวันด้วยช่องนี้)
  *                 + date_created (timestamptz ของเวลาเดียวกัน — แท็บใช้เรียงแถว)
  *   Receipt → amount, Receipt_No → receipt_number, FullName → full_name
  *   PID → patient_info (ไม่สนตัวพิมพ์ แถวจริงก่อน placeholder) PID ว่าง/"0" ไม่ผูก หาไม่เจอ = NULL + field issue
- *   Mobile = 1 → location = CENTER_INCOME_MOBILE_LOCATION, ไม่ใช่ → Location_ID ตามเดิม
+ *   Mobile = 1 → location = CENTER_INCOME_MOBILE_LOCATION, ไม่ใช่ → Location_ID
+ *     โดย Location_ID 3 ของระบบเก่า = ICS → place 2 (ยืนยันจากข้อมูล ต.ค. 2026) เลขอื่นคงเดิม
  *     (ค่าที่ไม่มีในตารางที่ FK ชี้ = NULL + field issue)
  *   status "0" (ใช้งาน — ยกเลิกในระบบใหม่ = "1")
  *
@@ -19,7 +21,7 @@
  *   insert-only (resume / migrate:all ทุกคืน) — insert เฉพาะคีย์ใหม่ ไม่ทับข้อมูลแถวเดิม
  *       แต่เติม patient_info ของแถวเดิมที่ยังเป็น NULL ถ้ารอบนี้หาเจอ (เช่นคนไข้ถูก migrate ทีหลัง)
  *   overwrite — แถวเดิมเขียนช่องที่มาจากต้นทางทับให้ตรง (ไม่แตะ status ที่ยกเลิกในระบบใหม่,
- *       donate_for ของบริจาคคงค่าเดิม, patient_info หาไม่เจอคงค่าเดิม)
+ *       donate_for ของบริจาค/อื่นๆ คงค่าเดิม, patient_info หาไม่เจอคงค่าเดิม)
  * แถวที่ไม่มี old_db_id (บันทึกในระบบใหม่) ไม่ถูกแตะทุกโหมด
  */
 
@@ -39,6 +41,9 @@ const THAI_TIME_ZONE = "Asia/Bangkok";
 const TYPE_DONATION = "0";
 const TYPE_SERVICE = "1";
 const SERVICE_FEE_COPY_CD = "1";
+const SERVICE_FEE_OTHER = "3";
+/** dbo.income.Income_type ของรายการ "อื่นๆ" */
+const SOURCE_INCOME_TYPE_OTHER = 4;
 const STATUS_ACTIVE = "0";
 
 /**
@@ -47,6 +52,10 @@ const STATUS_ACTIVE = "0";
  * หมายเหตุ: หน้า "รายรับศูนย์" ของ Backoffice ยังอ่านช่องนี้ด้วย location-mapping (TYR=1, MOBILE=2, ICS=3)
  */
 export const CENTER_INCOME_MOBILE_LOCATION = 3;
+
+/** Location_ID ของ ICS ในระบบเก่า (3) ชนกับ place 3 = MOBILE → ต้องแปลงเป็น place 2 = ICS */
+const SOURCE_ICS_LOCATION_ID = 3;
+const CENTER_INCOME_ICS_LOCATION = 2;
 
 /** "income2:" + Income_ID (int สูงสุด 10 หลัก) */
 const OLD_DB_ID_MIN_LENGTH = 20;
@@ -190,7 +199,7 @@ const PID_SQL = `NULLIF(NULLIF(btrim(s.${q("pid")}), ''), '0')`;
 function decodedSelectSql(locationRef) {
   const amountText = `replace(btrim(s.${q("receipt")}), ',', '')`;
   const dateText = `btrim(s.${q("income_date")})`;
-  const locRaw = `(CASE WHEN COALESCE(${intOf("mobile")} = 1, false) THEN ${CENTER_INCOME_MOBILE_LOCATION} ELSE ${intOf("location_id")} END)`;
+  const locRaw = `(CASE WHEN COALESCE(${intOf("mobile")} = 1, false) THEN ${CENTER_INCOME_MOBILE_LOCATION} WHEN ${intOf("location_id")} = ${SOURCE_ICS_LOCATION_ID} THEN ${CENTER_INCOME_ICS_LOCATION} ELSE ${intOf("location_id")} END)`;
   const locChecked = locationRef
     ? `(SELECT f.${q(locationRef.column)} FROM ${q(locationRef.schema)}.${q(locationRef.table)} f WHERE f.${q(locationRef.column)} = ${locRaw})`
     : locRaw;
@@ -198,7 +207,8 @@ function decodedSelectSql(locationRef) {
   SELECT
     s.${q("old_db_id")} AS old_db_id,
     s.r_patient,
-    (COALESCE(${intOf("income_type")} = 0, false) AND COALESCE(${intOf("donate_type")} = 0, false)) AS is_service,
+    (COALESCE(${intOf("income_type")} = 0, false) AND COALESCE(${intOf("donate_type")} = 0, false)) AS is_copy_cd,
+    COALESCE(${intOf("income_type")} = ${SOURCE_INCOME_TYPE_OTHER}, false) AS is_other,
     ${PID_SQL} AS pid_n,
     (CASE WHEN ${amountText} ~ '^-?[0-9]+(\\.[0-9]+)?$' THEN ${amountText}::numeric END) AS amount,
     NULLIF(btrim(s.${q("receipt_no")}), '') AS receipt_no_n,
@@ -220,9 +230,9 @@ mapped AS (
   SELECT
     x.old_db_id,
     x.r_patient AS patient_info,
-    CASE WHEN x.is_service THEN '${TYPE_SERVICE}' ELSE '${TYPE_DONATION}' END AS ${q("type")},
-    CASE WHEN x.is_service THEN '${SERVICE_FEE_COPY_CD}' END AS service_fee,
-    CASE WHEN x.is_service THEN ${fitLen("x.pid_n", cols.get("donate_for"))} END AS donate_for,
+    CASE WHEN x.is_copy_cd OR x.is_other THEN '${TYPE_SERVICE}' ELSE '${TYPE_DONATION}' END AS ${q("type")},
+    CASE WHEN x.is_copy_cd THEN '${SERVICE_FEE_COPY_CD}' WHEN x.is_other THEN '${SERVICE_FEE_OTHER}' END AS service_fee,
+    CASE WHEN x.is_copy_cd THEN ${fitLen("x.pid_n", cols.get("donate_for"))} END AS donate_for,
     x.amount,
     ${fitLen("x.receipt_no_n", cols.get("receipt_number"))} AS receipt_number,
     x.dt AS date_time_created,
@@ -420,6 +430,7 @@ export async function runCenterIncomeChunkPostLoad(
     patientWanted: 0,
     patientResolved: 0,
     copyCdRows: 0,
+    otherRows: 0,
     donationRows: 0,
     fieldIssues: null,
   };
@@ -452,8 +463,8 @@ WHERE EXISTS (SELECT 1 FROM public.center_income t WHERE t.old_db_id = s.${q("ol
   if (overwrite) {
     const setExpr = (c) => {
       if (c === "donate_for") {
-        // บริจาค: donate_for = วัตถุประสงค์ที่เลือกในระบบใหม่ (ต้นทางไม่มี) — คงค่าเดิม
-        return `CASE WHEN m.${q("type")} = '${TYPE_SERVICE}' THEN m.donate_for ELSE t.donate_for END`;
+        // บริจาค: วัตถุประสงค์ / อื่นๆ: รายละเอียดบริการ ที่กรอกในระบบใหม่ (ต้นทางไม่มี) — คงค่าเดิม
+        return `CASE WHEN m.service_fee = '${SERVICE_FEE_COPY_CD}' THEN m.donate_for ELSE t.donate_for END`;
       }
       return `m.${q(c)}`;
     };
@@ -503,11 +514,13 @@ SELECT
   count(r_patient)::int AS ok,
   count(*) FILTER (
     WHERE COALESCE(${intOf("income_type")} = 0, false) AND COALESCE(${intOf("donate_type")} = 0, false)
-  )::int AS copy_cd
+  )::int AS copy_cd,
+  count(*) FILTER (WHERE ${intOf("income_type")} = ${SOURCE_INCOME_TYPE_OTHER})::int AS other
 FROM ${STAGING_TABLE} s
 `.trim(),
   );
   const copyCdRows = Number(stats.rows[0]?.copy_cd ?? 0);
+  const otherRows = Number(stats.rows[0]?.other ?? 0);
   const issues = await collectFieldIssues(pgClient, meta, duplicateKeys);
   if (issues.fieldIssues) issues.fieldIssues.rowsInserted = rowsInserted;
 
@@ -521,7 +534,8 @@ FROM ${STAGING_TABLE} s
     patientWanted: Number(stats.rows[0]?.wanted ?? 0),
     patientResolved: Number(stats.rows[0]?.ok ?? 0),
     copyCdRows,
-    donationRows: loaded - copyCdRows,
+    otherRows,
+    donationRows: loaded - copyCdRows - otherRows,
     fieldIssues: issues.fieldIssues,
   };
 }
