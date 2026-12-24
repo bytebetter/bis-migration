@@ -493,7 +493,9 @@ let billingDerivedFillSqlCache = undefined;
  * - is_invoice_requested ว่าง → payment_method = "3"
  * - is_overtime ว่าง → นัด time_slot 25–28 หรือวันเสาร์/อาทิตย์ (ไม่ใช่ ICS) — แบบที่ฟอร์มติ๊กให้เองตอนเปิด
  *     ICS = location ตาม sqlFinanceLocationExpr เป็น 3; บิล ICS ที่เคยได้ true → false
- * - patient_category ว่าง → care_type "3" = "3" (อื่นๆ ของศูนย์), นอกนั้นตาม appointment.is_new_patient (1 ใหม่ / 0,2 เก่า)
+ * - patient_category ว่าง → คนไข้มี exam (ที่ย้ายมา) ก่อนวันตรวจของบิล = "2" เก่า, ไม่มี = "1" ใหม่ ทุก care_type
+ *     เกณฑ์เดียวกับรายงานรายวันระบบเก่า (dbo.SP_RPT_M001 ptype) — ไม่ใช้ schedule.Patient_Type / is_new_patient
+ *     บิลที่ไม่มี exam / exam ไม่มีคนไข้หรือวันตรวจ → ปล่อยว่าง; ต้อง migrate examination ให้ครบก่อน billing
  *
  * @returns {Promise<{ build: (tgtSql: string) => string, preFilterSql: string } | null>} null = ไม่มีฟิลด์ให้เติม
  */
@@ -551,15 +553,27 @@ async function getBillingDerivedFillSqlBuilder(pgClient) {
       ELSE ${[slotExpr, weekendExpr].filter(Boolean).join(" OR ")}
     END`
     : null;
-  const newPatientExpr = hasAptJoin && aptCols.has("is_new_patient")
-    ? `WHEN ap.is_new_patient = 1 THEN '1'
-      WHEN ap.is_new_patient IN (0, 2) THEN '2'`
-    : "";
-  const patientCategoryExpr = `CASE
-      WHEN ${careExpr} = '3' THEN '3'
-      ${newPatientExpr}
-      ELSE NULL
-    END`;
+  const examPatientCol = ["patient_id", "patient"].find((c) => examCols.has(c));
+  const examClock = cols.has("exam") && examCols.has("exam_date")
+    ? sqlThaiWallClock("ex.exam_date", examCols.get("exam_date"))
+    : null;
+  const canFillPatientCategory =
+    cols.has("patient_category") &&
+    examPatientCol != null &&
+    examClock != null &&
+    examCols.has("old_exam_id");
+  const patientCategoryExpr = canFillPatientCategory
+    ? `CASE
+      WHEN ex.${examPatientCol} IS NULL OR ex.exam_date IS NULL THEN NULL
+      WHEN EXISTS (
+        SELECT 1 FROM public.examination prev
+        WHERE prev.${examPatientCol} = ex.${examPatientCol}
+          AND prev.old_exam_id IS NOT NULL
+          AND ${sqlThaiWallClock("prev.exam_date", examCols.get("exam_date"))}::date < ${examClock}::date
+      ) THEN '2'
+      ELSE '1'
+    END`
+    : null;
 
   /** [คอลัมน์, ค่าที่เติม (อ้าง p.*), เงื่อนไขว่าต้องเติม (อ้าง b.* + p.*), เงื่อนไขกรองล่วงหน้า (อ้าง b.* เท่านั้น)] */
   const fields = [];
@@ -591,7 +605,7 @@ async function getBillingDerivedFillSqlBuilder(pgClient) {
       "(b.is_overtime IS NULL OR b.is_overtime IS TRUE)",
     ]);
   }
-  if (cols.has("patient_category")) {
+  if (canFillPatientCategory) {
     pickExprs.push(`${patientCategoryExpr} AS patient_category`);
     fields.push([
       "patient_category",
@@ -611,6 +625,7 @@ async function getBillingDerivedFillSqlBuilder(pgClient) {
     icsLocation.aptJoinOn
       ? `LEFT JOIN public.appointment apl ON apl.id = ${icsLocation.aptJoinOn}`
       : "",
+    canFillPatientCategory ? "LEFT JOIN public.examination ex ON ex.id = b.exam" : "",
   ].filter(Boolean).join("\n  ");
 
   /** tgtSql คืน billing_id — บิลที่จะเติม */

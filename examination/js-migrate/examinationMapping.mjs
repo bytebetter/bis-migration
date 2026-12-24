@@ -946,6 +946,27 @@ export async function completeAppointmentsWithMigratedExam(pgClient) {
   return upd.rowCount ?? 0;
 }
 
+/**
+ * ท้าย job: คนไข้ที่มี exam ย้ายมาจากระบบเก่า → patient_info.patient_category = "2" (เก่า)
+ * คนที่ยังไม่เคยตรวจคงค่า default "1" (ใหม่) — ไม่เปลี่ยนเก่ากลับเป็นใหม่ เพราะ flow ของระบบใหม่ตั้งเป็นเก่าหลังชำระเงิน
+ * นับเฉพาะ exam ที่มี old_exam_id: exam ที่สร้างให้นัด BX / ของระบบใหม่ คนไข้อาจยังไม่ได้ตรวจจริง
+ * @returns {Promise<number>} จำนวนคนไข้ที่เปลี่ยน
+ */
+export async function markPatientsWithMigratedExamAsOld(pgClient) {
+  const patientCol = await resolvePublicExaminationPatientColumn(pgClient);
+  const upd = await pgClient.query(`
+    UPDATE public.patient_info AS p
+    SET patient_category = '2'
+    WHERE p.patient_category IS DISTINCT FROM '2'
+      AND EXISTS (
+        SELECT 1 FROM public.examination e
+        WHERE e.${patientCol} = p.id
+          AND e.old_exam_id IS NOT NULL
+      )
+  `);
+  return upd.rowCount ?? 0;
+}
+
 let cachedAppointmentPatientColForExam;
 
 /**

@@ -174,18 +174,6 @@ export function mapSchedulePatientTypeToIsNewPatient(mssqlPatientType) {
 }
 
 /**
- * MSSQL schedule Patient_Type: 0 = คนไข้เก่า, 1 = คนไข้ใหม่
- * Directus patient_info.patient_category: '1' = ใหม่, '2' = เก่า
- * @returns {'1'|'2'|null}
- */
-export function mapSchedulePatientTypeToPatientCategory(mssqlPatientType) {
-  const n = toInt(mssqlPatientType);
-  if (n === 0) return "2";
-  if (n === 1) return "1";
-  return null;
-}
-
-/**
  * map แถวจาก MSSQL schedule ให้เป็น payload สำหรับ Directus appointment
  * หมายเหตุ:
  * - เก็บ Schedule_ID ไปที่ old_db_id เพื่อ trace กลับข้อมูลต้นทาง
@@ -775,34 +763,6 @@ async function bulkUpdateAppointmentsByOldDbId(pgClient, insertDefs) {
   return upd.rowCount ?? params[0]?.length ?? 0;
 }
 
-/**
- * อัปเดต patient_info.patient_category จาก Patient_Type ของ schedule
- * แยกส่วนกับ appointment.is_new_patient — ตัวนี้เก็บสถานะระดับ "คนไข้", อีกตัวเก็บระดับ "ใบนัด"
- * @param {{ patientInfoId: number, patientCategory: string }[]} updates
- */
-async function bulkUpdatePatientCategoryFromSchedule(pgClient, updates) {
-  /** @type {Map<number, string>} */
-  const byId = new Map();
-  for (const { patientInfoId, patientCategory } of updates) {
-    if (patientInfoId == null || patientCategory == null) continue;
-    byId.set(Number(patientInfoId), patientCategory);
-  }
-  if (byId.size === 0) return 0;
-
-  const ids = [...byId.keys()];
-  const categories = ids.map((id) => byId.get(id));
-  const upd = await pgClient.query(
-    `
-    UPDATE public.patient_info AS p
-    SET patient_category = v.cat
-    FROM unnest($1::int[], $2::text[]) AS v(id, cat)
-    WHERE p.id = v.id
-    `,
-    [ids, categories],
-  );
-  return upd.rowCount ?? 0;
-}
-
 let cachedExaminationPatientColumn;
 
 /**
@@ -842,16 +802,13 @@ async function loadExamPatientByAppointmentId(pgClient, appointmentIds) {
  * - placeholder ที่ examination สร้าง → ใช้คนไข้ของ exam นั้นถ้าชี้คนเดียว
  * - มีชื่อ + นามสกุลตรงคนไข้จริงใน patient_info (ชื่อซ้ำใช้เบอร์ตัดสิน) → ใช้คนไข้จริง
  * - นอกนั้น → คนไข้ K (ชื่อ+นามสกุล+เบอร์ตรงกันใช้ตัวเดิม)
- * @returns {Promise<{ patientIdByRow: Map<number, number>, kLinkedRows: Set<number> }>}
- *   kLinkedRows = index ที่ผูกคนไข้ K — นัดที่ไม่มี PID ใช้ Patient_Type ทับ patient_category ได้แค่ของ K
- *   (คนไข้จริงที่ได้จากชื่อ / exam หลักฐานไม่พอจะทับสถานะระดับคนไข้)
+ * @returns {Promise<Map<number, number>>}
  */
 async function resolveKPatientIdsForRows(pgClient, rows, payloads, ctx) {
   const { existingMetaByOldDbId, insertOnly, fkMeta, patientColumn, kStats } =
     ctx;
   /** @type {Map<number, number>} */
   const out = new Map();
-  const kLinkedRows = new Set();
   const placeholderIdx = [];
   const needK = [];
   for (let i = 0; i < rows.length; i++) {
@@ -859,7 +816,6 @@ async function resolveKPatientIdsForRows(pgClient, rows, payloads, ctx) {
     const existing = existingMetaByOldDbId.get(String(payloads[i].old_db_id));
     if (existing?.patientId != null) {
       out.set(i, existing.patientId);
-      if (existing.patientIsK) kLinkedRows.add(i);
     } else if (existing?.isPlaceholder) {
       placeholderIdx.push(i);
     } else if (existing == null || !insertOnly) {
@@ -914,14 +870,13 @@ async function resolveKPatientIdsForRows(pgClient, rows, payloads, ctx) {
     );
     stillK.forEach((j, n) => {
       out.set(needK[j], ids[n]);
-      kLinkedRows.add(needK[j]);
     });
     addToCachedAllowedFkSet(fkMeta, patientColumn, ids);
     kStats.kLinkedRows += stillK.length;
     kStats.kPatientsCreated += created;
     kStats.kPatientsReused += reused;
   }
-  return { patientIdByRow: out, kLinkedRows };
+  return out;
 }
 
 /**
@@ -1008,8 +963,8 @@ export async function fillAppointmentOldLoginNameFull(pgClient, userRows) {
 }
 
 /**
- * Patient_Type ตัวเดียวป้อน 2 ปลายทาง (is_new_patient + patient_category)
- * แปลงไม่ผ่าน = พังทั้งคู่ จึง log ครั้งเดียวไม่ให้ยอด issue ซ้ำซ้อน
+ * Patient_Type → appointment.is_new_patient เท่านั้น (คัดลอกตามต้นทาง)
+ * patient_info.patient_category คำนวณจากประวัติ exam ที่ step examination (markPatientsWithMigratedExamAsOld)
  */
 function collectPatientTypeFieldIssues(row) {
   const issues = [];
@@ -1027,10 +982,7 @@ function collectPatientTypeFieldIssues(row) {
     source_raw: srcRaw,
     mapped: null,
     detail: {
-      target_fields: [
-        "appointment.is_new_patient",
-        "patient_info.patient_category",
-      ],
+      target_fields: ["appointment.is_new_patient"],
     },
   });
   return issues;
@@ -1123,7 +1075,7 @@ export async function runAppointmentChunkPostLoad(
     }
   }
   const patientIdByPid = await resolvePatientIdByPidMap(pgClient, rows);
-  const { patientIdByRow: kPatientIdByRow, kLinkedRows } = patientColumn
+  const kPatientIdByRow = patientColumn
     ? await resolveKPatientIdsForRows(pgClient, rows, payloads, {
         existingMetaByOldDbId,
         insertOnly,
@@ -1131,9 +1083,7 @@ export async function runAppointmentChunkPostLoad(
         patientColumn,
         kStats,
       })
-    : { patientIdByRow: new Map(), kLinkedRows: new Set() };
-  /** @type {{ patientInfoId: number, patientCategory: string }[]} */
-  const patientCategoryUpdates = [];
+    : new Map();
 
   for (let i = 0; i < rows.length; i++) {
     const row = rows[i];
@@ -1149,10 +1099,6 @@ export async function runAppointmentChunkPostLoad(
       patientInfoId: patientId,
     };
 
-    const patientCategory = mapSchedulePatientTypeToPatientCategory(
-      getField(row, "Patient_Type"),
-    );
-
     const clock = clockFromDirectusDateTime(payloads[i].appointment_datetime);
     if (clock != null) {
       payloads[i].time_slot = slotByClock.get(clock) ?? null;
@@ -1166,17 +1112,6 @@ export async function runAppointmentChunkPostLoad(
       }),
       ...collectPatientTypeFieldIssues(row),
     ]);
-
-    if (
-      patientId != null &&
-      patientCategory != null &&
-      (pid != null || kLinkedRows.has(i))
-    ) {
-      patientCategoryUpdates.push({
-        patientInfoId: Number(patientId),
-        patientCategory,
-      });
-    }
 
     if (patientColumn) {
       payloads[i][patientColumn] =
@@ -1304,8 +1239,6 @@ export async function runAppointmentChunkPostLoad(
     for (const id of relink.kIds) kCandidateIds.add(id);
   }
   kStats.kCandidateIds = [...kCandidateIds];
-
-  await bulkUpdatePatientCategoryFromSchedule(pgClient, patientCategoryUpdates);
 
   if (oldDbIds.length > 0) {
     const { rows: presentRows } = await pgClient.query(
@@ -1500,7 +1433,6 @@ export const SCHEDULE_TO_APPOINTMENT_FIELD_MAP = [
   ["Name", "first_name"],
   ["Surname", "last_name"],
   ["Patient_Type", "is_new_patient"],
-  ["Patient_Type", "patient_info.patient_category"],
   ["Payment_Type", "payment_type_old"],
   ["Receive_Date", "receive_date"],
   ["LoginName", "old_login_name"],

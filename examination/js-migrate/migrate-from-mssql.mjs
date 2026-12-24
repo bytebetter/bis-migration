@@ -34,6 +34,7 @@ import {
   completeAppointmentsWithMigratedExam,
   createFieldIssueAccumulator,
   getField,
+  markPatientsWithMigratedExamAsOld,
   mergeFieldIssueChunk,
   normExamId,
   countExaminationTargetRows,
@@ -1538,6 +1539,12 @@ LIMIT 200;
     if (appointmentsCompleted > 0) {
       console.error(
         `>>> [${key}] หมายเหตุ: นัดที่ยังไม่ถึงเวลานัด/ยังไม่มา แต่มี exam แล้ว → เสร็จสิ้น ${appointmentsCompleted} แถว`,
+      );
+    }
+    const patientsMarkedOld = await markPatientsWithMigratedExamAsOld(pgClient);
+    if (patientsMarkedOld > 0) {
+      console.error(
+        `>>> [${key}] หมายเหตุ: คนไข้ที่มี exam จากระบบเก่า → patient_category เป็นเก่า ${patientsMarkedOld} คน`,
       );
     }
     const bxNurseWorkMsg = describeMigratedBxNurseWorkResult(bxNurseWork);

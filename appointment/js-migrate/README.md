@@ -81,7 +81,7 @@ node appointment/js-migrate/migrate-from-mssql.mjs --config ./migration.config.l
     - **ก่อนสร้าง K** นัดที่มีทั้งชื่อและนามสกุล → หาคนไข้จริงใน `public.patient_info` ด้วยชื่อ + นามสกุล (ตัด BOM / ยุบช่องว่างทั้งสองฝั่ง; ไม่นับคนไข้ K `pid = 'K' || id` และ placeholder `ไม่ทราบชื่อ`) — ตกลง 2026-10-21
       - ตรงคนเดียว → ผูกคนนั้นเลย
       - ตรงหลายคน → เบอร์ของนัด (`Mobile` / `Telephone`) ต้องตรง `mobile_phone` / `phone_home` / `phone_biz` (ช่องเดียวหลายเบอร์ได้, `+66` = `0`) เหลือคนเดียวจึงผูก; ไม่มีเบอร์ / ยังหลายคน → สร้าง K (นับใน `nameAmbiguousRows`)
-      - นัดที่ไม่มี PID ใช้ `Patient_Type` ทับ `patient_info.patient_category` ได้เฉพาะเมื่อผูก K — คนไข้จริงที่ได้จากชื่อ / exam ไม่ถูกทับ
+      - `Patient_Type` ลงแค่ `appointment.is_new_patient` — ไม่แตะ `patient_info.patient_category` (step examination ตั้งเป็นเก่าเมื่อคนไข้มี exam ที่ย้ายมา)
     - K ที่ migration สร้างระบุได้ด้วย `pid = 'K' || id AND old_db_id = pid` (K ที่ระบบใหม่สร้างเอง `old_db_id` ว่าง — ไม่ถูกจับคู่/ลบ)
     - ชื่อ + นามสกุล (ว่างได้) + เบอร์ (ตัวเลข ≥ 9 หลัก มือถือก่อน ไม่มีใช้เบอร์บ้าน) ตรงกัน = คนเดียวกัน ใช้ K เดิม; ไม่มีชื่อหรือไม่มีเบอร์ → สร้าง K ใหม่ทุกนัด
     - placeholder ที่ examination สร้างไว้และ exam ชี้คนไข้คนเดียว → ใช้คนไข้ของ exam แทนการสร้าง K
