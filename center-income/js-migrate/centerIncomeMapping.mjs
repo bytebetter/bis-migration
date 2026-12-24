@@ -6,8 +6,10 @@
  * ค่าที่เขียน (รหัสตามฟอร์มรายรับศูนย์ BIS-Backoffice finance/form-center-income.tsx):
  *   Income_type = 0 และ Donate_type = 0 → type "1" (ค่าบริการต่างๆ) + service_fee "1" (ขอ Copy CD)
  *                                          + donate_for = PID (ฟอร์มเก็บรหัสผู้ป่วยของค่าบริการไว้ช่องนี้)
+ *                                          ยกเว้น Mobile = 1 → service_fee "3" (อื่นๆ) เพราะ Mobile ไม่มี Copy CD
  *   Income_type = 4                      → type "1" + service_fee "3" (อื่นๆ) ไม่สน Donate_type
  *   ที่เหลือ (3 = บริจาค)                 → type "0" (บริจาค), service_fee ว่าง
+ *   Donate_type = 2 ของบริจาค → is_donation_box = true (เงินตู้บริจาค รายงานแยกไว้ใต้ตาราง) นอกนั้น false
  *   Income_date  → date_time_created (เวลาไทยไม่มี tz — แท็บกรองวันด้วยช่องนี้)
  *                 + date_created (timestamptz ของเวลาเดียวกัน — แท็บใช้เรียงแถว)
  *   Receipt → amount, Receipt_No → receipt_number, FullName → full_name
@@ -44,6 +46,8 @@ const SERVICE_FEE_COPY_CD = "1";
 const SERVICE_FEE_OTHER = "3";
 /** dbo.income.Income_type ของรายการ "อื่นๆ" */
 const SOURCE_INCOME_TYPE_OTHER = 4;
+/** dbo.income.Donate_type ของเงินตู้บริจาค */
+const SOURCE_DONATE_TYPE_BOX = 2;
 const STATUS_ACTIVE = "0";
 
 /**
@@ -74,6 +78,7 @@ const REQUIRED_TARGET_COLUMNS = [
   "location",
   "patient_info",
   "status",
+  "is_donation_box",
 ];
 
 /** ช่องที่มาจากต้นทาง (overwrite เขียนทับชุดนี้) */
@@ -87,6 +92,7 @@ const SOURCE_DATA_COLUMNS = [
   "date_created",
   "full_name",
   "location",
+  "is_donation_box",
 ];
 
 function q(ident) {
@@ -189,6 +195,12 @@ function intOf(col) {
   return `(CASE WHEN ${t} ~ '^-?[0-9]{1,9}$' THEN ${t}::int END)`;
 }
 
+const IS_ZERO_TYPE_SQL = `(COALESCE(${intOf("income_type")} = 0, false) AND COALESCE(${intOf("donate_type")} = 0, false))`;
+const IS_MOBILE_SQL = `COALESCE(${intOf("mobile")} = 1, false)`;
+/** Mobile ไม่มีบริการ Copy CD — รหัส 0/0 ของ Mobile จึงเป็น "อื่นๆ" (user ยืนยัน 2026-12-24 ว่าไม่ใช่ Copy CD) */
+const IS_COPY_CD_SQL = `(${IS_ZERO_TYPE_SQL} AND NOT ${IS_MOBILE_SQL})`;
+const IS_OTHER_SQL = `(COALESCE(${intOf("income_type")} = ${SOURCE_INCOME_TYPE_OTHER}, false) OR (${IS_ZERO_TYPE_SQL} AND ${IS_MOBILE_SQL}))`;
+
 /** PID ที่ใช้ผูกคนไข้ — ว่าง / "0" (ผู้บริจาคไม่ระบุตัว) = ไม่ผูก */
 const PID_SQL = `NULLIF(NULLIF(btrim(s.${q("pid")}), ''), '0')`;
 
@@ -207,8 +219,9 @@ function decodedSelectSql(locationRef) {
   SELECT
     s.${q("old_db_id")} AS old_db_id,
     s.r_patient,
-    (COALESCE(${intOf("income_type")} = 0, false) AND COALESCE(${intOf("donate_type")} = 0, false)) AS is_copy_cd,
-    COALESCE(${intOf("income_type")} = ${SOURCE_INCOME_TYPE_OTHER}, false) AS is_other,
+    ${IS_COPY_CD_SQL} AS is_copy_cd,
+    ${IS_OTHER_SQL} AS is_other,
+    COALESCE(${intOf("donate_type")} = ${SOURCE_DONATE_TYPE_BOX}, false) AS is_box,
     ${PID_SQL} AS pid_n,
     (CASE WHEN ${amountText} ~ '^-?[0-9]+(\\.[0-9]+)?$' THEN ${amountText}::numeric END) AS amount,
     NULLIF(btrim(s.${q("receipt_no")}), '') AS receipt_no_n,
@@ -239,6 +252,7 @@ mapped AS (
     (x.dt AT TIME ZONE '${THAI_TIME_ZONE}') AS date_created,
     ${fitLen("x.full_name_n", cols.get("full_name"))} AS full_name,
     x.loc AS location,
+    (x.is_box AND NOT x.is_copy_cd AND NOT x.is_other) AS is_donation_box,
     '${STATUS_ACTIVE}' AS status
   FROM (
 ${decodedSelectSql(locationRef)}
@@ -512,10 +526,8 @@ ORDER BY m.date_time_created NULLS LAST, m.old_db_id
 SELECT
   count(*) FILTER (WHERE ${PID_SQL} IS NOT NULL)::int AS wanted,
   count(r_patient)::int AS ok,
-  count(*) FILTER (
-    WHERE COALESCE(${intOf("income_type")} = 0, false) AND COALESCE(${intOf("donate_type")} = 0, false)
-  )::int AS copy_cd,
-  count(*) FILTER (WHERE ${intOf("income_type")} = ${SOURCE_INCOME_TYPE_OTHER})::int AS other
+  count(*) FILTER (WHERE ${IS_COPY_CD_SQL})::int AS copy_cd,
+  count(*) FILTER (WHERE ${IS_OTHER_SQL})::int AS other
 FROM ${STAGING_TABLE} s
 `.trim(),
   );
