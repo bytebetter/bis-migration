@@ -126,78 +126,68 @@
 						</ul>
 					</details>
 
+					<section v-if="trackingSection" class="section tracking tracking-below">
+						<details class="section-fold">
+							<summary class="section-title">{{ trackingSection.title }}</summary>
+							<div class="section-columns">
+								<div v-for="column in trackingSection.columns" :key="column.id" class="column">
+									<h4>{{ column.title }}</h4>
+									<div v-for="item in column.boxes" :key="item.key" class="box-stack">
+										<button
+											type="button"
+											class="box"
+											:class="{ missing: item.missing, mismatch: item.mismatch, active: selectedBox?.key === item.key }"
+											@click="openDetail(item)"
+										>
+											<span class="table-name">{{ item.collection }}</span>
+											<strong>{{ item.title }}</strong>
+											<span v-for="line in item.lines" :key="line" class="line">{{ line }}</span>
+											<span v-for="link in item.links" :key="link.field" class="link">{{ link.field }} → {{ link.value }}</span>
+										</button>
+									</div>
+								</div>
+							</div>
+						</details>
+					</section>
+
 					<div class="board-wrap">
 						<div class="board">
 							<section
-								v-for="section in graph.sections"
+								v-for="section in boardSections"
 								:key="section.id"
 								class="section"
 								:class="section.id"
 							>
-								<details v-if="section.id === 'tracking'" class="section-fold">
-									<summary class="section-title">{{ section.title }}</summary>
-									<div class="section-columns">
-										<div v-for="column in section.columns" :key="column.id" class="column">
-											<h4>{{ column.title }}</h4>
-											<div v-for="item in column.boxes" :key="item.key" class="box-stack">
-												<button
-													type="button"
-													class="box"
-													:class="{ missing: item.missing, mismatch: item.mismatch, active: selectedBox?.key === item.key }"
-													@click="openDetail(item)"
-												>
-													<span class="table-name">{{ item.collection }}</span>
-													<strong>{{ item.title }}</strong>
-													<span v-for="line in item.lines" :key="line" class="line">{{ line }}</span>
-													<span v-for="link in item.links" :key="link.field" class="link">{{ link.field }} → {{ link.value }}</span>
-												</button>
-												<button
-													v-for="result in item.results"
-													:key="result.key"
-													type="button"
-													class="exam-result"
-													:class="{ active: selectedBox?.key === result.key }"
-													@click="openDetail(examResultBox(result))"
-												>
-													<span class="table-name">{{ result.collection }}</span>
-													<span>{{ result.id }}</span>
-												</button>
-											</div>
+								<h3 class="section-title">{{ section.title }}</h3>
+								<div class="section-columns">
+									<div v-for="column in section.columns" :key="column.id" class="column">
+										<h4>{{ column.title }}</h4>
+										<div v-for="item in column.boxes" :key="item.key" class="box-stack">
+											<button
+												type="button"
+												class="box"
+												:class="{ missing: item.missing, mismatch: item.mismatch, active: selectedBox?.key === item.key }"
+												@click="openDetail(item)"
+											>
+												<span class="table-name">{{ item.collection }}</span>
+												<strong>{{ item.title }}</strong>
+												<span v-for="line in item.lines" :key="line" class="line">{{ line }}</span>
+												<span v-for="link in item.links" :key="link.field" class="link">{{ link.field }} → {{ link.value }}</span>
+											</button>
+											<button
+												v-for="result in item.results"
+												:key="result.key"
+												type="button"
+												class="exam-result"
+												:class="{ active: selectedBox?.key === result.key }"
+												@click="openDetail(examResultBox(result))"
+											>
+												<span class="table-name">{{ result.collection }}</span>
+												<span>{{ result.id }}</span>
+											</button>
 										</div>
 									</div>
-								</details>
-								<template v-else>
-									<h3 class="section-title">{{ section.title }}</h3>
-									<div class="section-columns">
-										<div v-for="column in section.columns" :key="column.id" class="column">
-											<h4>{{ column.title }}</h4>
-											<div v-for="item in column.boxes" :key="item.key" class="box-stack">
-												<button
-													type="button"
-													class="box"
-													:class="{ missing: item.missing, mismatch: item.mismatch, active: selectedBox?.key === item.key }"
-													@click="openDetail(item)"
-												>
-													<span class="table-name">{{ item.collection }}</span>
-													<strong>{{ item.title }}</strong>
-													<span v-for="line in item.lines" :key="line" class="line">{{ line }}</span>
-													<span v-for="link in item.links" :key="link.field" class="link">{{ link.field }} → {{ link.value }}</span>
-												</button>
-												<button
-													v-for="result in item.results"
-													:key="result.key"
-													type="button"
-													class="exam-result"
-													:class="{ active: selectedBox?.key === result.key }"
-													@click="openDetail(examResultBox(result))"
-												>
-													<span class="table-name">{{ result.collection }}</span>
-													<span>{{ result.id }}</span>
-												</button>
-											</div>
-										</div>
-									</div>
-								</template>
+								</div>
 							</section>
 						</div>
 					</div>
@@ -278,6 +268,9 @@ const filter = reactive<SearchFilter>({
 	first_name: '',
 	last_name: '',
 });
+
+const trackingSection = computed(() => graph.value?.sections.find((section) => section.id === 'tracking') ?? null);
+const boardSections = computed(() => graph.value?.sections.filter((section) => section.id !== 'tracking') ?? []);
 
 const detailFields = computed(() => {
 	const row = selectedBox.value?.row;
@@ -662,6 +655,10 @@ input::placeholder {
 
 .section.tracking {
 	border-style: dashed;
+}
+
+.tracking-below {
+	margin: 0 0 12px;
 }
 
 .section-fold {

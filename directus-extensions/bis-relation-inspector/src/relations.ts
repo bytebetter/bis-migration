@@ -750,9 +750,9 @@ export async function loadAppointmentGraph(
 		preQueue,
 		columns: [...queueColumns, ...operationalColumns, ...trackingColumns],
 		sections: [
+			{ id: 'tracking', title: 'Tracking', columns: trackingColumns },
 			{ id: 'queue', title: 'คิว', columns: queueColumns },
 			{ id: 'operational', title: 'งานปฏิบัติการ', columns: operationalColumns },
-			{ id: 'tracking', title: 'Tracking', columns: trackingColumns },
 		],
 	};
 }
