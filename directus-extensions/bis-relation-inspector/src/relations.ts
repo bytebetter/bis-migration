@@ -39,11 +39,6 @@ export type DiagramColumn = {
 	boxes: DiagramBox[];
 };
 
-export type PreQueueItem = {
-	label: string;
-	value: string;
-};
-
 export type DiagramSection = {
 	id: string;
 	title: string;
@@ -55,7 +50,6 @@ export type AppointmentGraph = {
 	appointment: Row;
 	columns: DiagramColumn[];
 	sections: DiagramSection[];
-	preQueue: PreQueueItem[];
 	notes: string[];
 };
 
@@ -467,6 +461,18 @@ export async function loadAppointmentGraph(
 		}
 	}
 
+	const appointmentBox = box({
+		key: `appointment:${appointmentId}`,
+		kind: 'appointment',
+		title: `appointment ${appointmentId}`,
+		id: appointmentId,
+		lines: [asText(appointment.appointment_datetime), asText(appointment.appointment_status)],
+		mismatch: Boolean(appointmentPatient && appointmentPatient !== patientId),
+		collection: 'appointment',
+		row: appointment,
+		links: linkList(appointment, ['patient_info', 'location', 'time_slot', 'source_coordinate']),
+	});
+
 	const queueBoxes: DiagramBox[] = queues.length
 		? queues.map((row) => {
 				const patientLink = asId(row.patient_info);
@@ -698,41 +704,10 @@ export async function loadAppointmentGraph(
 		);
 	}
 
-	const referralCount = Array.isArray(appointment.referral_form) ? appointment.referral_form.length : appointment.referral_form ? 1 : 0;
-	const consentCount = Array.isArray(appointment.consent_form) ? appointment.consent_form.length : appointment.consent_form ? 1 : 0;
-	const vitalCount = Array.isArray(appointment.vital_signs) ? appointment.vital_signs.length : appointment.vital_signs ? 1 : 0;
-	const rescheduleCount = Array.isArray(appointment.appointment_reschedules)
-		? appointment.appointment_reschedules.length
-		: appointment.appointment_reschedules
-			? 1
-			: 0;
-	const externalCount = Array.isArray(appointment.external_exam_records)
-		? appointment.external_exam_records.length
-		: appointment.external_exam_records
-			? 1
-			: 0;
-
-	const patientResults = await readItems(api, 'patient_result_appointment', {
-		fields: ['id', 'appointment_id', 'patient_result_id'],
-		filter: { appointment_id: { _eq: appointmentId } },
-	});
-
-	const preQueue: PreQueueItem[] = [
-		{ label: 'time_slot', value: asText(appointment.time_slot) },
-		{ label: 'location', value: asText(appointment.location) },
-		{ label: 'mobile_location', value: asText(appointment.mobile_location) },
-		{ label: 'payment_type', value: asText(appointment.payment_type) },
-		{ label: 'patient_type', value: asText(appointment.patient_type) },
-		{ label: 'source_coordinate', value: asText(appointment.source_coordinate) },
-		{ label: 'referral_form', value: String(referralCount) },
-		{ label: 'consent_form', value: String(consentCount) },
-		{ label: 'vital_signs', value: String(vitalCount) },
-		{ label: 'appointment_reschedules', value: String(rescheduleCount) },
-		{ label: 'external_exam_records', value: String(externalCount) },
-		{ label: 'patient_result', value: String(patientResults.length) },
+	const queueColumns = [
+		{ id: 'appointment', title: 'appointment', boxes: [appointmentBox] },
+		{ id: 'queue', title: 'queue', boxes: queueBoxes },
 	];
-
-	const queueColumns = [{ id: 'queue', title: 'queue', boxes: queueBoxes }];
 	const trackingColumns = [
 		{ id: 'worklist', title: 'worklist', boxes: worklistBoxes },
 		{ id: 'progress', title: 'progress', boxes: progressBoxes },
@@ -747,7 +722,6 @@ export async function loadAppointmentGraph(
 		patient,
 		appointment,
 		notes,
-		preQueue,
 		columns: [...queueColumns, ...operationalColumns, ...trackingColumns],
 		sections: [
 			{ id: 'tracking', title: 'Tracking', columns: trackingColumns },

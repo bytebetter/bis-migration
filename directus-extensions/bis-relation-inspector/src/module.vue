@@ -116,39 +116,27 @@
 					</div>
 					<p v-for="note in graph.notes" :key="note" class="notice warn">{{ note }}</p>
 
-					<div class="fold-pair">
-						<details class="section fold-card">
-							<summary class="section-title">ของนัดก่อนเข้าคิว</summary>
-							<ul class="prequeue-list">
-								<li v-for="item in graph.preQueue" :key="item.label">
-									<strong>{{ item.label }}</strong>
-									<span>{{ item.value }}</span>
-								</li>
-							</ul>
-						</details>
-
-						<details v-if="trackingSection" class="section fold-card tracking">
-							<summary class="section-title">{{ trackingSection.title }}</summary>
-							<div class="section-columns">
-								<div v-for="column in trackingSection.columns" :key="column.id" class="column">
-									<h4>{{ column.title }}</h4>
-									<div v-for="item in column.boxes" :key="item.key" class="box-stack">
-										<button
-											type="button"
-											class="box"
-											:class="{ missing: item.missing, mismatch: item.mismatch, active: selectedBox?.key === item.key }"
-											@click="openDetail(item)"
-										>
-											<span class="table-name">{{ item.collection }}</span>
-											<strong>{{ item.title }}</strong>
-											<span v-for="line in item.lines" :key="line" class="line">{{ line }}</span>
-											<span v-for="link in item.links" :key="link.field" class="link">{{ link.field }} → {{ link.value }}</span>
-										</button>
-									</div>
+					<details v-if="trackingSection" class="section fold-card tracking">
+						<summary class="section-title">{{ trackingSection.title }}</summary>
+						<div class="section-columns">
+							<div v-for="column in trackingSection.columns" :key="column.id" class="column">
+								<h4>{{ column.title }}</h4>
+								<div v-for="item in column.boxes" :key="item.key" class="box-stack">
+									<button
+										type="button"
+										class="box"
+										:class="{ missing: item.missing, mismatch: item.mismatch, active: selectedBox?.key === item.key }"
+										@click="openDetail(item)"
+									>
+										<span class="table-name">{{ item.collection }}</span>
+										<strong>{{ item.title }}</strong>
+										<span v-for="line in item.lines" :key="line" class="line">{{ line }}</span>
+										<span v-for="link in item.links" :key="link.field" class="link">{{ link.field }} → {{ link.value }}</span>
+									</button>
 								</div>
 							</div>
-						</details>
-					</div>
+						</div>
+					</details>
 
 					<div class="board-wrap">
 						<div class="board">
@@ -615,16 +603,8 @@ input::placeholder {
 	color: var(--theme--warning);
 }
 
-.fold-pair {
-	display: flex;
-	align-items: flex-start;
-	gap: 12px;
-	margin: 12px 0;
-}
-
 .fold-card {
-	flex: 1 1 0;
-	min-width: 0;
+	margin: 12px 0;
 }
 
 .fold-card > summary {
@@ -632,29 +612,8 @@ input::placeholder {
 	list-style: revert;
 }
 
-.fold-card[open] > .prequeue-list,
 .fold-card[open] > .section-columns {
 	margin-top: 8px;
-}
-
-.prequeue-list {
-	display: grid;
-	grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-	gap: 8px;
-	margin: 0;
-	padding: 0;
-	list-style: none;
-}
-
-.prequeue-list li {
-	display: flex;
-	justify-content: space-between;
-	gap: 8px;
-	border: 1px dashed var(--theme--border-color);
-	border-radius: 8px;
-	padding: 8px;
-	background: var(--theme--background);
-	color: var(--theme--foreground);
 }
 
 .board-wrap {
