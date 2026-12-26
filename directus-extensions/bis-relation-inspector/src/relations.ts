@@ -6,7 +6,6 @@ export type Row = Record<string, unknown>;
 
 export type SearchFilter = {
 	hn: string;
-	nid: string;
 	first_name: string;
 	last_name: string;
 };
@@ -143,15 +142,10 @@ function matchClause(field: string, value: string): Row {
 export async function searchPatients(api: ApiClient, filter: SearchFilter): Promise<Row[]> {
 	const and: Row[] = [];
 	const hn = filter.hn.trim();
-	const nid = filter.nid.trim();
 	const first = filter.first_name.trim();
 	const last = filter.last_name.trim();
 
 	if (hn) and.push({ _or: [matchClause('hn', hn), matchClause('pid', hn)] });
-	if (nid) {
-		const sanitized = nid.replaceAll('-', '');
-		and.push({ _or: [matchClause('soc_id', sanitized), matchClause('soc_id', nid)] });
-	}
 	if (first) and.push({ _or: [matchClause('first_name_en', first), matchClause('first_name_th', first)] });
 	if (last) and.push({ _or: [matchClause('last_name_en', last), matchClause('last_name_th', last)] });
 
@@ -160,7 +154,6 @@ export async function searchPatients(api: ApiClient, filter: SearchFilter): Prom
 			'id',
 			'hn',
 			'pid',
-			'soc_id',
 			'prefix_th',
 			'first_name_th',
 			'last_name_th',

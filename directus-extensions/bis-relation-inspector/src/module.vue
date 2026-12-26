@@ -16,59 +16,47 @@
 			<div v-if="gate === 'loading'" class="notice">กำลังตรวจสิทธิ์...</div>
 			<div v-else-if="gate === 'denied'" class="notice danger">ไม่มีสิทธิ์</div>
 			<template v-else>
-				<section class="card search-card">
-					<h2>ค้นหาคนไข้</h2>
-					<form class="search-grid" @submit.prevent="runSearch">
-						<label>
-							HN หรือ PID
-							<input v-model="filter.hn" type="text" @keydown.enter.prevent="runSearch" />
-						</label>
-						<label>
-							เลขบัตร
-							<input v-model="filter.nid" type="text" @keydown.enter.prevent="runSearch" />
-						</label>
-						<label>
-							ชื่อ
-							<input v-model="filter.first_name" type="text" @keydown.enter.prevent="runSearch" />
-						</label>
-						<label>
-							นามสกุล
-							<input v-model="filter.last_name" type="text" @keydown.enter.prevent="runSearch" />
-						</label>
-						<div class="search-actions">
-							<v-button type="submit" :loading="searching">ค้นหา</v-button>
-							<v-button secondary type="button" @click="resetSearch">ล้าง</v-button>
-						</div>
-					</form>
-					<p v-if="searchError" class="notice danger">{{ searchError }}</p>
-					<table v-if="patients.length" class="table">
-						<thead>
-							<tr>
-								<th>รหัส</th>
-								<th>HN</th>
-								<th>PID</th>
-								<th>ชื่อ</th>
-								<th>โทร</th>
-							</tr>
-						</thead>
-						<tbody>
-							<tr
-								v-for="patient in patients"
-								:key="String(patient.id)"
-								:class="{ selected: selectedPatientId === String(patient.id) }"
-								@click="selectPatient(patient)"
-							>
-								<td>{{ patient.id }}</td>
-								<td>{{ patient.hn || '—' }}</td>
-								<td>{{ patient.pid || '—' }}</td>
-								<td>{{ patientName(patient) }}</td>
-								<td>{{ patient.mobile_phone || '—' }}</td>
-							</tr>
-						</tbody>
-					</table>
-					<p v-else-if="searched && !searching" class="muted">ไม่พบคนไข้ตามคำค้น</p>
-				</section>
+				<aside class="search-sidebar">
+					<section class="card search-card">
+						<h2>ค้นหาคนไข้</h2>
+						<form class="search-grid" @submit.prevent="runSearch">
+							<label>
+								HN หรือ PID
+								<input v-model="filter.hn" type="text" @keydown.enter.prevent="runSearch" />
+							</label>
+							<label>
+								ชื่อ
+								<input v-model="filter.first_name" type="text" @keydown.enter.prevent="runSearch" />
+							</label>
+							<label>
+								นามสกุล
+								<input v-model="filter.last_name" type="text" @keydown.enter.prevent="runSearch" />
+							</label>
+							<div class="search-actions">
+								<v-button type="submit" :loading="searching">ค้นหา</v-button>
+								<v-button secondary type="button" @click="resetSearch">ล้าง</v-button>
+							</div>
+						</form>
+						<p v-if="searchError" class="notice danger">{{ searchError }}</p>
+						<ul v-if="patients.length" class="patient-results">
+							<li v-for="patient in patients" :key="String(patient.id)">
+								<button
+									type="button"
+									class="patient-result"
+									:class="{ selected: selectedPatientId === String(patient.id) }"
+									@click="selectPatient(patient)"
+								>
+									<strong>{{ patientName(patient) }}</strong>
+									<span>HN {{ patient.hn || '—' }} · PID {{ patient.pid || '—' }}</span>
+									<span>{{ patient.mobile_phone || '—' }}</span>
+								</button>
+							</li>
+						</ul>
+						<p v-else-if="searched && !searching" class="muted">ไม่พบคนไข้ตามคำค้น</p>
+					</section>
+				</aside>
 
+				<div class="main-pane">
 				<section v-if="selectedPatient" class="card">
 					<h2>นัดของ {{ patientLabel(selectedPatient) }}</h2>
 					<p v-if="loadingAppointments" class="muted">กำลังโหลดนัด...</p>
@@ -165,6 +153,7 @@
 				</section>
 				<p v-else-if="loadingGraph" class="notice">กำลังโหลดแผนภาพ...</p>
 				<p v-if="graphError" class="notice danger">{{ graphError }}</p>
+				</div>
 			</template>
 		</div>
 
@@ -234,7 +223,6 @@ const NAV_STYLE_ID = 'relation-inspector-nav-style';
 
 const filter = reactive<SearchFilter>({
 	hn: '',
-	nid: '',
 	first_name: '',
 	last_name: '',
 });
@@ -323,7 +311,6 @@ async function runSearch() {
 
 function resetSearch() {
 	filter.hn = '';
-	filter.nid = '';
 	filter.first_name = '';
 	filter.last_name = '';
 	patients.value = [];
@@ -380,13 +367,34 @@ onUnmounted(() => {
 .inspector {
 	padding: 12px 16px 64px;
 	display: flex;
-	flex-direction: column;
+	align-items: stretch;
 	gap: 12px;
 	min-width: 0;
 	max-width: 100%;
 	box-sizing: border-box;
 	color: var(--theme--foreground);
 	background: var(--theme--background);
+}
+
+.search-sidebar {
+	flex: 0 0 280px;
+	width: 280px;
+	min-width: 0;
+	max-width: 100%;
+	position: sticky;
+	top: 12px;
+	align-self: flex-start;
+	max-height: calc(100vh - 96px);
+	overflow: auto;
+}
+
+.main-pane {
+	flex: 1 1 auto;
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	min-width: 0;
+	max-width: 100%;
 }
 
 .muted,
@@ -417,16 +425,14 @@ onUnmounted(() => {
 
 .search-grid {
 	display: flex;
-	flex-wrap: wrap;
+	flex-direction: column;
 	gap: 8px;
-	align-items: end;
 	width: 100%;
 	min-width: 0;
 }
 
 label {
 	display: flex;
-	flex: 1 1 140px;
 	flex-direction: column;
 	gap: 4px;
 	min-width: 0;
@@ -459,6 +465,54 @@ input {
 
 .search-actions :deep(.v-button) {
 	max-width: 100%;
+}
+
+.patient-results {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	margin: 12px 0 0;
+	padding: 0;
+	list-style: none;
+}
+
+.patient-result {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 2px;
+	width: 100%;
+	text-align: left;
+	border: 1px solid var(--theme--border-color-subdued);
+	border-radius: 8px;
+	padding: 8px;
+	background: var(--theme--background);
+	color: var(--theme--foreground);
+	cursor: pointer;
+}
+
+.patient-result span {
+	font-size: 12px;
+	color: var(--theme--foreground-subdued);
+}
+
+.patient-result.selected,
+.patient-result:hover {
+	background: var(--theme--background-accent);
+	color: var(--theme--foreground);
+}
+
+@media (max-width: 720px) {
+	.inspector {
+		flex-direction: column;
+	}
+
+	.search-sidebar {
+		flex-basis: auto;
+		width: 100%;
+		position: static;
+		max-height: none;
+	}
 }
 
 .table {
