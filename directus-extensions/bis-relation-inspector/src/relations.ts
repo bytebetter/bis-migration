@@ -225,13 +225,14 @@ function box(partial: Partial<DiagramBox> & Pick<DiagramBox, 'key' | 'kind' | 't
 	};
 }
 
-function missingBox(kind: string, title: string, reason: string): DiagramBox {
+function missingBox(kind: string, title: string, reason: string, collection: string | null = null): DiagramBox {
 	return box({
-		key: `missing:${kind}:${reason}`,
+		key: `missing:${collection ?? kind}:${reason}`,
 		kind,
 		title,
 		lines: [reason],
 		missing: true,
+		collection,
 	});
 }
 
@@ -440,7 +441,7 @@ export async function loadAppointmentGraph(
 				const mismatch = Boolean(patientLink && appointmentPatient && patientLink !== appointmentPatient);
 				return box({
 					key: `queue:${asId(row.id)}`,
-					kind: 'คิว',
+					kind: 'queue',
 					title: `คิว ${asText(row.queue_type)} ${asText(row.number)}`.trim(),
 					id: asId(row.id),
 					lines: [`สถานะ ${asText(row.status)}`, asText(row.queue_datetime)],
@@ -450,7 +451,7 @@ export async function loadAppointmentGraph(
 					links: linkList(row, ['appointment', 'patient_info', 'worklist', 'patient_result']),
 				});
 			})
-		: [missingBox('คิว', 'คิว', 'ยังไม่มีคิวที่ผูกนัดนี้')];
+		: [missingBox('queue', 'คิว', 'ยังไม่มีคิวที่ผูกนัดนี้', 'queue')];
 
 	const worklistBoxes: DiagramBox[] = worklists.length
 		? worklists.map((row) =>
@@ -466,7 +467,7 @@ export async function loadAppointmentGraph(
 					links: linkList(row, ['queue', 'appointment', 'patient_info']),
 				}),
 			)
-		: [missingBox('worklist', 'worklist', queues.length ? 'ยังไม่มี worklist' : 'ยังไม่มี worklist เพราะยังไม่มีคิว')];
+		: [missingBox('worklist', 'worklist', queues.length ? 'ยังไม่มี worklist' : 'ยังไม่มี worklist เพราะยังไม่มีคิว', 'worklist')];
 
 	const progressBoxes: DiagramBox[] = progressRows.length
 		? progressRows.map((row) =>
@@ -481,13 +482,13 @@ export async function loadAppointmentGraph(
 					links: linkList(row, ['worklist']),
 				}),
 			)
-		: [missingBox('progress', 'progress', worklists.length ? 'ยังไม่มี progress' : 'ยังไม่มี progress')];
+		: [missingBox('progress', 'progress', worklists.length ? 'ยังไม่มี progress' : 'ยังไม่มี progress', 'progress')];
 
 	const examBoxes: DiagramBox[] = examinations.length
 		? examinations.map((row) =>
 				box({
 					key: `examination:${asId(row.id)}`,
-					kind: 'การตรวจ',
+					kind: 'examination',
 					title: `การตรวจ ${asText(row.id)}`,
 					id: asId(row.id),
 					lines: [asText(row.exam_date), `สถานะ ${asText(row.status)}`],
@@ -498,14 +499,14 @@ export async function loadAppointmentGraph(
 					counts: visibleExamCounts,
 				}),
 			)
-		: [missingBox('การตรวจ', 'การตรวจ', 'ยังไม่มีการตรวจที่ผูกนัดนี้')];
+		: [missingBox('examination', 'การตรวจ', 'ยังไม่มีการตรวจที่ผูกนัดนี้', 'examination')];
 
 	const deptBoxes: DiagramBox[] = [];
 	for (const row of doctorWorks) {
 		deptBoxes.push(
 			box({
 				key: `doctor_work:${asId(row.id)}`,
-				kind: 'งานแพทย์',
+				kind: 'doctor_work',
 				title: `doctor_work ${asText(row.id)}`,
 				id: asId(row.id),
 				lines: [`สถานะ ${asText(row.status)}`],
@@ -519,7 +520,7 @@ export async function loadAppointmentGraph(
 		deptBoxes.push(
 			box({
 				key: `ultrasound_work:${asId(row.id)}`,
-				kind: 'งานอัลตราซาวด์',
+				kind: 'ultrasound_work',
 				title: `ultrasound_work ${asText(row.id)}`,
 				id: asId(row.id),
 				lines: [`สถานะ ${asText(row.status)}`],
@@ -533,7 +534,7 @@ export async function loadAppointmentGraph(
 		deptBoxes.push(
 			box({
 				key: `nurse_work:${asId(row.id)}`,
-				kind: 'งานพยาบาล',
+				kind: 'nurse_work',
 				title: `nurse_work ${asText(row.id)}`,
 				id: asId(row.id),
 				lines: [`สถานะ ${asText(row.status)}`, `bx ${asText(row.bx_status)}`],
@@ -561,7 +562,7 @@ export async function loadAppointmentGraph(
 		deptBoxes.push(
 			box({
 				key: `notification:${asId(row.id)}`,
-				kind: 'แจ้งเตือน',
+				kind: 'notification',
 				title: `notification ${asText(row.id)}`,
 				id: asId(row.id),
 				lines: [`สถานะ ${asText(row.status)}`],
@@ -572,12 +573,18 @@ export async function loadAppointmentGraph(
 		);
 	}
 	if (deptBoxes.length === 0) {
-		deptBoxes.push(missingBox('งานแผนก', 'งานแผนก', 'ยังไม่มีงานแผนกที่ผูกนัดนี้'));
+		deptBoxes.push(
+			missingBox('doctor_work', 'doctor_work', 'ยังไม่มี doctor_work ที่ผูกนัดนี้', 'doctor_work'),
+			missingBox('ultrasound_work', 'ultrasound_work', 'ยังไม่มี ultrasound_work ที่ผูกนัดนี้', 'ultrasound_work'),
+			missingBox('nurse_work', 'nurse_work', 'ยังไม่มี nurse_work ที่ผูกนัดนี้', 'nurse_work'),
+			missingBox('coordinate', 'coordinate', 'ยังไม่มี coordinate ที่ผูกนัดนี้', 'coordinate'),
+			missingBox('notification', 'notification', 'ยังไม่มี notification ที่ผูกนัดนี้', 'notification'),
+		);
 	}
 
 	const financeBoxes: DiagramBox[] = [];
 	if (financeWorks.length === 0) {
-		financeBoxes.push(missingBox('finance_work', 'finance_work', 'ยังไม่มี finance_work'));
+		financeBoxes.push(missingBox('finance_work', 'finance_work', 'ยังไม่มี finance_work', 'finance_work'));
 	} else {
 		for (const row of financeWorks) {
 			financeBoxes.push(
@@ -596,7 +603,7 @@ export async function loadAppointmentGraph(
 	}
 
 	if (allBillings.length === 0) {
-		financeBoxes.push(missingBox('billing', 'บิล', 'ยังไม่มีบิล'));
+		financeBoxes.push(missingBox('billing', 'บิล', 'ยังไม่มีบิล', 'billing'));
 	} else {
 		for (const row of allBillings) {
 			const billingAppointment = asId(row.appointment);
@@ -612,8 +619,8 @@ export async function loadAppointmentGraph(
 			financeBoxes.push(
 				box({
 					key: `billing:${asId(row.id)}`,
-					kind: 'บิล',
-					title: `บิล ${asText(row.id)}`,
+					kind: 'billing',
+					title: `billing ${asText(row.id)}`,
 					id: asId(row.id),
 					lines: [`ยอด ${asText(row.final_total ?? row.total)}`, `ใบเสร็จ ${asText(row.receipt_no ?? row.receipt)}`],
 					mismatch,
@@ -626,7 +633,7 @@ export async function loadAppointmentGraph(
 	}
 
 	if (centerIncomes.length === 0) {
-		financeBoxes.push(missingBox('center_income', 'center_income', allBillings.length ? 'ยังไม่มี center_income' : 'ยังไม่มี center_income'));
+		financeBoxes.push(missingBox('center_income', 'center_income', 'ยังไม่มี center_income', 'center_income'));
 	} else {
 		for (const row of centerIncomes) {
 			financeBoxes.push(
@@ -648,7 +655,7 @@ export async function loadAppointmentGraph(
 		financeBoxes.push(
 			box({
 				key: `billing_edit_history:${asId(row.id)}`,
-				kind: 'ประวัติแก้บิล',
+				kind: 'billing_edit_history',
 				title: `billing_edit_history ${asText(row.id)}`,
 				id: asId(row.id),
 				lines: [asText(row.occurred_at), asText(row.action), asText(row.actor_name)],
@@ -693,13 +700,13 @@ export async function loadAppointmentGraph(
 		{ label: 'patient_result', value: String(patientResults.length) },
 	];
 
-	const queueColumns = [{ id: 'queue', title: 'คิว', boxes: queueBoxes }];
+	const queueColumns = [{ id: 'queue', title: 'queue', boxes: queueBoxes }];
 	const trackingColumns = [
 		{ id: 'worklist', title: 'worklist', boxes: worklistBoxes },
 		{ id: 'progress', title: 'progress', boxes: progressBoxes },
 	];
 	const operationalColumns = [
-		{ id: 'examination', title: 'การตรวจ', boxes: examBoxes },
+		{ id: 'examination', title: 'examination', boxes: examBoxes },
 		{ id: 'department', title: 'งานแผนก', boxes: deptBoxes },
 		{ id: 'finance', title: 'การเงิน', boxes: financeBoxes },
 	];
@@ -709,11 +716,11 @@ export async function loadAppointmentGraph(
 		appointment,
 		notes,
 		preQueue,
-		columns: [...queueColumns, ...trackingColumns, ...operationalColumns],
+		columns: [...queueColumns, ...operationalColumns, ...trackingColumns],
 		sections: [
 			{ id: 'queue', title: 'คิว', columns: queueColumns },
-			{ id: 'tracking', title: 'Tracking', columns: trackingColumns },
 			{ id: 'operational', title: 'งานปฏิบัติการ', columns: operationalColumns },
+			{ id: 'tracking', title: 'Tracking', columns: trackingColumns },
 		],
 	};
 }

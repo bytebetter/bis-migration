@@ -1,6 +1,5 @@
 <template>
 	<private-view title="ตรวจ relation นัดหมาย">
-		<template #headline>Administrator อ่านอย่างเดียว</template>
 		<template #title-outer:prepend>
 			<v-button class="header-icon" rounded icon secondary disabled>
 				<v-icon name="account_tree" />
@@ -15,10 +14,8 @@
 
 		<div class="inspector">
 			<div v-if="gate === 'loading'" class="notice">กำลังตรวจสิทธิ์...</div>
-			<div v-else-if="gate === 'denied'" class="notice danger">หน้านี้เปิดให้ Administrator อย่างเดียว</div>
+			<div v-else-if="gate === 'denied'" class="notice danger">ไม่มีสิทธิ์</div>
 			<template v-else>
-				<p class="lead">ค้นหาคนไข้ เลือกนัด แล้วดู relation ตั้งแต่คิวเป็นต้นไป อ่านอย่างเดียว ไม่แก้ลิงก์และไม่เปิดฟอร์มแก้</p>
-
 				<section class="card search-card">
 					<h2>ค้นหาคนไข้</h2>
 					<form class="search-grid" @submit.prevent="runSearch">
@@ -151,7 +148,7 @@
 											:class="{ missing: item.missing, mismatch: item.mismatch, active: selectedBox?.key === item.key }"
 											@click="openDetail(item)"
 										>
-											<span class="kind">{{ item.kind }}</span>
+											<span class="table-name">{{ item.collection }}</span>
 											<strong>{{ item.title }}</strong>
 											<span v-for="line in item.lines" :key="line" class="line">{{ line }}</span>
 											<span v-for="link in item.links" :key="link.field" class="link">{{ link.field }} → {{ link.value }}</span>
@@ -173,9 +170,8 @@
 
 		<template #sidebar>
 			<sidebar-detail icon="info" title="รายละเอียด" close>
-				<div v-if="!selectedBox" class="detail-empty">กดกล่องในแผนภาพเพื่อดูรายละเอียด อ่านอย่างเดียว</div>
-				<div v-else class="detail">
-					<p class="detail-kind">{{ selectedBox.kind }}</p>
+				<div v-if="selectedBox" class="detail">
+					<p class="detail-kind">{{ selectedBox.collection }}</p>
 					<p v-if="selectedBox.missing" class="notice warn">ลิงก์นี้ยังไม่มีแถว</p>
 					<p v-else-if="selectedBox.mismatch" class="notice danger">ลิงก์ชี้ไม่ตรงนัดหรือคนไข้</p>
 					<dl>
@@ -393,9 +389,8 @@ onUnmounted(() => {
 	background: var(--theme--background);
 }
 
-.lead,
 .muted,
-.kind,
+.table-name,
 .link,
 .line,
 .counts,
@@ -603,14 +598,14 @@ input {
 }
 
 .box strong,
-.box .kind,
+.box .table-name,
 .box .line,
 .box .link,
 .box .counts {
 	color: inherit;
 }
 
-.box .kind,
+.box .table-name,
 .box .line,
 .box .link,
 .box .counts {
@@ -635,12 +630,17 @@ input {
 	color: var(--theme--foreground);
 }
 
-.kind,
+.table-name,
 .link,
 .line,
 .counts {
 	font-size: 11px;
 	line-height: 1.3;
+}
+
+.table-name {
+	font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+	overflow-wrap: anywhere;
 }
 
 .counts {
