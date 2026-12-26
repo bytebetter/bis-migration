@@ -36,10 +36,17 @@ export type PreQueueItem = {
 	value: string;
 };
 
+export type DiagramSection = {
+	id: string;
+	title: string;
+	columns: DiagramColumn[];
+};
+
 export type AppointmentGraph = {
 	patient: Row;
 	appointment: Row;
 	columns: DiagramColumn[];
+	sections: DiagramSection[];
 	preQueue: PreQueueItem[];
 	notes: string[];
 };
@@ -686,18 +693,27 @@ export async function loadAppointmentGraph(
 		{ label: 'patient_result', value: String(patientResults.length) },
 	];
 
+	const queueColumns = [{ id: 'queue', title: 'คิว', boxes: queueBoxes }];
+	const trackingColumns = [
+		{ id: 'worklist', title: 'worklist', boxes: worklistBoxes },
+		{ id: 'progress', title: 'progress', boxes: progressBoxes },
+	];
+	const operationalColumns = [
+		{ id: 'examination', title: 'การตรวจ', boxes: examBoxes },
+		{ id: 'department', title: 'งานแผนก', boxes: deptBoxes },
+		{ id: 'finance', title: 'การเงิน', boxes: financeBoxes },
+	];
+
 	return {
 		patient,
 		appointment,
 		notes,
 		preQueue,
-		columns: [
-			{ id: 'queue', title: 'คิว', boxes: queueBoxes },
-			{ id: 'worklist', title: 'worklist', boxes: worklistBoxes },
-			{ id: 'progress', title: 'progress', boxes: progressBoxes },
-			{ id: 'examination', title: 'การตรวจ', boxes: examBoxes },
-			{ id: 'department', title: 'งานแผนก', boxes: deptBoxes },
-			{ id: 'finance', title: 'การเงิน', boxes: financeBoxes },
+		columns: [...queueColumns, ...trackingColumns, ...operationalColumns],
+		sections: [
+			{ id: 'queue', title: 'คิว', columns: queueColumns },
+			{ id: 'tracking', title: 'Tracking', columns: trackingColumns },
+			{ id: 'operational', title: 'งานปฏิบัติการ', columns: operationalColumns },
 		],
 	};
 }

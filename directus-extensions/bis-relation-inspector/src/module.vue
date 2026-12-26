@@ -6,6 +6,12 @@
 				<v-icon name="account_tree" />
 			</v-button>
 		</template>
+		<template #actions>
+			<v-button secondary @click="toggleNavbar">
+				<v-icon :name="navbarOpen ? 'left_panel_close' : 'left_panel_open'" left />
+				{{ navbarOpen ? 'พับเมนู Directus' : 'เปิดเมนู Directus' }}
+			</v-button>
+		</template>
 
 		<div class="inspector">
 			<div v-if="gate === 'loading'" class="notice">กำลังตรวจสิทธิ์...</div>
@@ -127,26 +133,36 @@
 
 					<div class="board-wrap">
 						<div class="board">
-							<div v-for="column in graph.columns" :key="column.id" class="column">
-								<h3>{{ column.title }}</h3>
-								<button
-									v-for="item in column.boxes"
-									:key="item.key"
-									type="button"
-									class="box"
-									:class="{ missing: item.missing, mismatch: item.mismatch, active: selectedBox?.key === item.key }"
-									@click="selectedBox = item"
-								>
-									<span class="kind">{{ item.kind }}</span>
-									<strong>{{ item.title }}</strong>
-									<span v-for="line in item.lines" :key="line" class="line">{{ line }}</span>
-									<span v-for="link in item.links" :key="link.field" class="link">{{ link.field }} → {{ link.value }}</span>
-									<span v-if="item.counts.length" class="counts">
-										ผลย่อย:
-										<span v-for="count in item.counts" :key="count.label">{{ count.label }} {{ count.n }}</span>
-									</span>
-								</button>
-							</div>
+							<section
+								v-for="section in graph.sections"
+								:key="section.id"
+								class="section"
+								:class="section.id"
+							>
+								<h3 class="section-title">{{ section.title }}</h3>
+								<div class="section-columns">
+									<div v-for="column in section.columns" :key="column.id" class="column">
+										<h4>{{ column.title }}</h4>
+										<button
+											v-for="item in column.boxes"
+											:key="item.key"
+											type="button"
+											class="box"
+											:class="{ missing: item.missing, mismatch: item.mismatch, active: selectedBox?.key === item.key }"
+											@click="openDetail(item)"
+										>
+											<span class="kind">{{ item.kind }}</span>
+											<strong>{{ item.title }}</strong>
+											<span v-for="line in item.lines" :key="line" class="line">{{ line }}</span>
+											<span v-for="link in item.links" :key="link.field" class="link">{{ link.field }} → {{ link.value }}</span>
+											<span v-if="item.counts.length" class="counts">
+												ผลย่อย:
+												<span v-for="count in item.counts" :key="count.label">{{ count.label }} {{ count.n }}</span>
+											</span>
+										</button>
+									</div>
+								</div>
+							</section>
 						</div>
 					</div>
 				</section>
@@ -155,33 +171,36 @@
 			</template>
 		</div>
 
-		<aside v-if="selectedBox" class="detail">
-			<header>
-				<h2>{{ selectedBox.kind }}</h2>
-				<button type="button" class="close" @click="selectedBox = null">ปิด</button>
-			</header>
-			<p v-if="selectedBox.missing" class="notice warn">ลิงก์นี้ยังไม่มีแถว</p>
-			<p v-else-if="selectedBox.mismatch" class="notice danger">ลิงก์ชี้ไม่ตรงนัดหรือคนไข้</p>
-			<dl>
-				<div>
-					<dt>รหัส</dt>
-					<dd>{{ selectedBox.id || '—' }}</dd>
+		<template #sidebar>
+			<sidebar-detail icon="info" title="รายละเอียด" close>
+				<div v-if="!selectedBox" class="detail-empty">กดกล่องในแผนภาพเพื่อดูรายละเอียด อ่านอย่างเดียว</div>
+				<div v-else class="detail">
+					<p class="detail-kind">{{ selectedBox.kind }}</p>
+					<p v-if="selectedBox.missing" class="notice warn">ลิงก์นี้ยังไม่มีแถว</p>
+					<p v-else-if="selectedBox.mismatch" class="notice danger">ลิงก์ชี้ไม่ตรงนัดหรือคนไข้</p>
+					<dl>
+						<div>
+							<dt>รหัส</dt>
+							<dd>{{ selectedBox.id || '—' }}</dd>
+						</div>
+						<div v-for="link in selectedBox.links" :key="link.field">
+							<dt>{{ link.field }}</dt>
+							<dd>{{ link.value }}</dd>
+						</div>
+						<div v-for="(value, key) in detailFields" :key="key">
+							<dt>{{ key }}</dt>
+							<dd>{{ formatValue(value) }}</dd>
+						</div>
+					</dl>
+					<v-button secondary small @click="selectedBox = null">ปิดรายละเอียด</v-button>
 				</div>
-				<div v-for="link in selectedBox.links" :key="link.field">
-					<dt>{{ link.field }}</dt>
-					<dd>{{ link.value }}</dd>
-				</div>
-				<div v-for="(value, key) in detailFields" :key="key">
-					<dt>{{ key }}</dt>
-					<dd>{{ formatValue(value) }}</dd>
-				</div>
-			</dl>
-		</aside>
+			</sidebar-detail>
+		</template>
 	</private-view>
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue';
+import { computed, onMounted, onUnmounted, reactive, ref } from 'vue';
 import { useApi, useStores } from '@directus/extensions-sdk';
 import { isAdministrator } from './admin';
 import {
@@ -213,6 +232,8 @@ const graph = ref<AppointmentGraph | null>(null);
 const loadingGraph = ref(false);
 const graphError = ref('');
 const selectedBox = ref<DiagramBox | null>(null);
+const navbarOpen = ref(true);
+const previousNavbarOpen = ref<boolean | null>(null);
 
 const filter = reactive<SearchFilter>({
 	hn: '',
@@ -234,6 +255,25 @@ const detailFields = computed(() => {
 	}
 	return out;
 });
+
+function appStore() {
+	return stores.useAppStore() as { navbarOpen: boolean; sidebarOpen: boolean };
+}
+
+function syncNavbarState() {
+	navbarOpen.value = Boolean(appStore().navbarOpen);
+}
+
+function toggleNavbar() {
+	const store = appStore();
+	store.navbarOpen = !store.navbarOpen;
+	syncNavbarState();
+}
+
+function openDetail(item: DiagramBox) {
+	selectedBox.value = item;
+	appStore().sidebarOpen = true;
+}
 
 function patientName(patient: Row): string {
 	return [patient.prefix_th, patient.first_name_th, patient.last_name_th].filter(Boolean).join(' ') || '—';
@@ -318,7 +358,16 @@ async function selectAppointment(appointment: Row) {
 }
 
 onMounted(() => {
+	const store = appStore();
+	previousNavbarOpen.value = Boolean(store.navbarOpen);
+	store.navbarOpen = false;
+	syncNavbarState();
 	void resolveGate();
+});
+
+onUnmounted(() => {
+	if (previousNavbarOpen.value == null) return;
+	appStore().navbarOpen = previousNavbarOpen.value;
 });
 </script>
 
@@ -328,18 +377,28 @@ onMounted(() => {
 	display: flex;
 	flex-direction: column;
 	gap: 16px;
+	color: var(--theme--foreground);
+	background: var(--theme--background);
 }
 
 .lead,
-.muted {
-	color: var(--theme--foreground-subdued, #6b7280);
+.muted,
+.kind,
+.link,
+.line,
+.counts,
+.detail dt,
+.detail-empty,
+.detail-kind {
+	color: var(--theme--foreground-subdued);
 }
 
 .card {
-	background: var(--theme--background, #fff);
-	border: 1px solid var(--theme--border-color-subdued, #e5e7eb);
+	background: var(--theme--background);
+	border: 1px solid var(--theme--border-color-subdued);
 	border-radius: 12px;
 	padding: 16px;
+	color: var(--theme--foreground);
 }
 
 .search-grid {
@@ -354,14 +413,15 @@ label {
 	flex-direction: column;
 	gap: 6px;
 	font-size: 13px;
+	color: var(--theme--foreground);
 }
 
 input {
-	border: 1px solid var(--theme--border-color, #d1d5db);
+	border: 1px solid var(--theme--border-color);
 	border-radius: 8px;
 	padding: 8px 10px;
-	background: var(--theme--background, #fff);
-	color: inherit;
+	background: var(--theme--background);
+	color: var(--theme--foreground);
 }
 
 .search-actions {
@@ -373,13 +433,14 @@ input {
 	width: 100%;
 	border-collapse: collapse;
 	margin-top: 12px;
+	color: var(--theme--foreground);
 }
 
 .table th,
 .table td {
 	text-align: left;
 	padding: 8px;
-	border-bottom: 1px solid var(--theme--border-color-subdued, #e5e7eb);
+	border-bottom: 1px solid var(--theme--border-color-subdued);
 }
 
 .table tbody tr {
@@ -388,27 +449,30 @@ input {
 
 .table tbody tr.selected,
 .table tbody tr:hover {
-	background: var(--theme--background-accent, #eff6ff);
+	background: var(--theme--background-accent);
+	color: var(--theme--foreground);
 }
 
 .notice {
 	padding: 10px 12px;
 	border-radius: 8px;
-	background: var(--theme--background-accent, #f3f4f6);
+	background: var(--theme--background-accent);
+	color: var(--theme--foreground);
 }
 
 .notice.danger {
-	background: #fef2f2;
-	color: #991b1b;
+	background: var(--theme--danger-background);
+	color: var(--theme--danger);
 }
 
 .notice.warn {
-	background: #fffbeb;
-	color: #92400e;
+	background: var(--theme--warning-background);
+	color: var(--theme--warning);
 }
 
 .prequeue {
 	margin: 12px 0;
+	color: var(--theme--foreground);
 }
 
 .prequeue ul {
@@ -424,9 +488,11 @@ input {
 	display: flex;
 	justify-content: space-between;
 	gap: 8px;
-	border: 1px dashed var(--theme--border-color, #d1d5db);
+	border: 1px dashed var(--theme--border-color);
 	border-radius: 8px;
 	padding: 8px;
+	background: var(--theme--background-subdued);
+	color: var(--theme--foreground);
 }
 
 .board-wrap {
@@ -435,9 +501,39 @@ input {
 
 .board {
 	display: flex;
+	align-items: stretch;
 	gap: 16px;
 	min-width: max-content;
 	padding-bottom: 8px;
+}
+
+.section {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	padding: 12px;
+	border: 1px solid var(--theme--border-color-subdued);
+	border-radius: 12px;
+	background: var(--theme--background-subdued);
+}
+
+.section.tracking {
+	border-style: dashed;
+}
+
+.section.operational {
+	background: var(--theme--background);
+}
+
+.section-title,
+.column h4 {
+	margin: 0;
+	color: var(--theme--foreground);
+}
+
+.section-columns {
+	display: flex;
+	gap: 12px;
 }
 
 .column {
@@ -447,37 +543,51 @@ input {
 	gap: 8px;
 }
 
-.column h3 {
-	margin: 0;
-}
-
 .box {
 	display: flex;
 	flex-direction: column;
 	align-items: flex-start;
 	gap: 4px;
 	text-align: left;
-	border: 1px solid #93c5fd;
-	background: #eff6ff;
+	border: 1px solid var(--theme--border-color);
+	background: var(--theme--background-normal, var(--theme--background));
 	border-radius: 10px;
 	padding: 10px;
 	cursor: pointer;
+	color: var(--theme--foreground);
+}
+
+.box strong,
+.box .kind,
+.box .line,
+.box .link,
+.box .counts {
 	color: inherit;
+}
+
+.box .kind,
+.box .line,
+.box .link,
+.box .counts {
+	color: var(--theme--foreground-subdued);
 }
 
 .box.missing {
 	border-style: dashed;
-	background: #f9fafb;
-	color: #6b7280;
+	background: var(--theme--background-subdued);
+	color: var(--theme--foreground-subdued);
 }
 
 .box.mismatch {
-	border-color: #f97316;
-	background: #fff7ed;
+	border-color: var(--theme--warning);
+	background: var(--theme--warning-background);
+	color: var(--theme--foreground);
 }
 
 .box.active {
-	outline: 2px solid #2563eb;
+	outline: 2px solid var(--theme--primary);
+	background: var(--theme--primary-background);
+	color: var(--theme--foreground);
 }
 
 .kind,
@@ -493,39 +603,26 @@ input {
 	gap: 6px;
 }
 
-.detail {
-	position: fixed;
-	top: 64px;
-	right: 0;
-	width: min(360px, 100vw);
-	height: calc(100vh - 64px);
-	background: var(--theme--background, #fff);
-	border-left: 1px solid var(--theme--border-color, #d1d5db);
-	padding: 16px;
-	overflow: auto;
-	z-index: 20;
-}
-
-.detail header {
-	display: flex;
-	justify-content: space-between;
-	align-items: center;
+.detail,
+.detail-empty {
+	padding: 4px 0 12px;
+	color: var(--theme--foreground);
 }
 
 .detail dl {
 	display: flex;
 	flex-direction: column;
 	gap: 8px;
+	margin: 12px 0;
+}
+
+.detail dd {
+	margin: 0;
+	overflow-wrap: anywhere;
+	color: var(--theme--foreground);
 }
 
 .detail dt {
 	font-size: 12px;
-	color: #6b7280;
-}
-
-.close {
-	border: 0;
-	background: transparent;
-	cursor: pointer;
 }
 </style>
