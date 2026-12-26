@@ -11,7 +11,8 @@
  *                 + date_created (timestamptz ของเวลาเดียวกัน — แท็บใช้เรียงแถว)
  *   Receipt → amount, Receipt_No → receipt_number, FullName → full_name
  *   PID → patient_info (ไม่สนตัวพิมพ์ แถวจริงก่อน placeholder) PID ว่าง/"0" ไม่ผูก หาไม่เจอ = NULL + field issue
- *   Mobile = 1 → location = CENTER_INCOME_MOBILE_LOCATION, ไม่ใช่ → Location_ID ตามเดิม
+ *   Mobile = 1 → location = CENTER_INCOME_MOBILE_LOCATION (2 MOBILE), ไม่ใช่ → Location_ID ตามเดิม
+ *     Location_ID 1/2/3 เป็นรหัสเดียวกับ place และ locations (1 TYR, 2 MOBILE, 3 ICS)
  *     (ค่าที่ไม่มีในตารางที่ FK ชี้ = NULL + field issue)
  *   status "0" (ใช้งาน — ยกเลิกในระบบใหม่ = "1")
  *
@@ -43,10 +44,9 @@ const STATUS_ACTIVE = "0";
 
 /**
  * location ของเคสหน่วยตรวจเคลื่อนที่ (Mobile = 1) — center_income.location ผูก collection place
- * (1 TYR, 2 ICS, 3 MOBILE, 5 สภากาชาดไทย) user ยืนยัน 2026-11-10
- * หมายเหตุ: หน้า "รายรับศูนย์" ของ Backoffice ยังอ่านช่องนี้ด้วย location-mapping (TYR=1, MOBILE=2, ICS=3)
+ * (1 TYR, 2 MOBILE, 3 ICS, 5 สภากาชาดไทย) ตรงกับ locations และ location-mapping
  */
-export const CENTER_INCOME_MOBILE_LOCATION = 3;
+export const CENTER_INCOME_MOBILE_LOCATION = 2;
 
 /** "income2:" + Income_ID (int สูงสุด 10 หลัก) */
 const OLD_DB_ID_MIN_LENGTH = 20;
