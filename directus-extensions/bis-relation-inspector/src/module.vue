@@ -38,8 +38,8 @@
 						@keydown.enter.prevent="runSearch"
 					/>
 					<div class="search-actions">
-						<v-button type="submit" :loading="searching">ค้นหา</v-button>
-						<v-button secondary type="button" @click="resetSearch">ล้าง</v-button>
+						<v-button small type="submit" :loading="searching">ค้นหา</v-button>
+						<v-button small secondary type="button" @click="resetSearch">ล้าง</v-button>
 					</div>
 				</form>
 				<p v-if="searchError" class="notice danger">{{ searchError }}</p>
@@ -68,33 +68,35 @@
 				<section v-if="selectedPatient" class="card">
 					<h2>นัดของ {{ patientLabel(selectedPatient) }}</h2>
 					<p v-if="loadingAppointments" class="muted">กำลังโหลดนัด...</p>
-					<table v-else-if="appointments.length" class="table">
-						<thead>
-							<tr>
-								<th>รหัสนัด</th>
-								<th>วันเวลา</th>
-								<th>สถานะ</th>
-								<th>คำขอ</th>
-								<th>สาขา</th>
-								<th>จำนวนคิว</th>
-							</tr>
-						</thead>
-						<tbody>
-							<tr
-								v-for="appointment in appointments"
-								:key="String(appointment.id)"
-								:class="{ selected: selectedAppointmentId === String(appointment.id) }"
-								@click="selectAppointment(appointment)"
-							>
-								<td>{{ appointment.id }}</td>
-								<td>{{ appointment.appointment_datetime || '—' }}</td>
-								<td>{{ appointment.appointment_status || '—' }}</td>
-								<td>{{ appointment.request || '—' }}</td>
-								<td>{{ appointment.location ?? '—' }}</td>
-								<td>{{ appointment.queue_count ?? 0 }}</td>
-							</tr>
-						</tbody>
-					</table>
+					<div v-else-if="appointments.length" class="appointment-table-wrap">
+						<table class="table">
+							<thead>
+								<tr>
+									<th>รหัสนัด</th>
+									<th>วันเวลา</th>
+									<th>สถานะ</th>
+									<th>คำขอ</th>
+									<th>สาขา</th>
+									<th>จำนวนคิว</th>
+								</tr>
+							</thead>
+							<tbody>
+								<tr
+									v-for="appointment in appointments"
+									:key="String(appointment.id)"
+									:class="{ selected: selectedAppointmentId === String(appointment.id) }"
+									@click="selectAppointment(appointment)"
+								>
+									<td>{{ appointment.id }}</td>
+									<td>{{ appointment.appointment_datetime || '—' }}</td>
+									<td>{{ appointment.appointment_status || '—' }}</td>
+									<td>{{ appointment.request || '—' }}</td>
+									<td>{{ appointment.location ?? '—' }}</td>
+									<td>{{ appointment.queue_count ?? 0 }}</td>
+								</tr>
+							</tbody>
+						</table>
+					</div>
 					<p v-else class="muted">คนไข้นี้ยังไม่มีนัด</p>
 				</section>
 
@@ -466,7 +468,13 @@ input::placeholder {
 }
 
 .search-actions :deep(.v-button) {
+	--v-button-height: 28px;
+	--v-button-font-size: 12px;
+	--v-button-padding: 0 10px;
 	max-width: 100%;
+	height: 28px;
+	min-height: 28px;
+	font-size: 12px;
 }
 
 .patient-results {
@@ -504,10 +512,15 @@ input::placeholder {
 	color: var(--theme--foreground);
 }
 
+.appointment-table-wrap {
+	margin-top: 12px;
+	max-height: calc(2.25rem + 5 * 2.25rem);
+	overflow: auto;
+}
+
 .table {
 	width: 100%;
 	border-collapse: collapse;
-	margin-top: 12px;
 	color: var(--theme--foreground);
 }
 
@@ -515,7 +528,17 @@ input::placeholder {
 .table td {
 	text-align: left;
 	padding: 8px;
+	height: 2.25rem;
+	box-sizing: border-box;
 	border-bottom: 1px solid var(--theme--border-color-subdued);
+	white-space: nowrap;
+}
+
+.table thead th {
+	position: sticky;
+	top: 0;
+	background: var(--theme--background);
+	z-index: 1;
 }
 
 .table tbody tr {
