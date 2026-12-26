@@ -116,18 +116,18 @@
 					</div>
 					<p v-for="note in graph.notes" :key="note" class="notice warn">{{ note }}</p>
 
-					<details class="prequeue">
-						<summary>ของนัดก่อนเข้าคิว</summary>
-						<ul>
-							<li v-for="item in graph.preQueue" :key="item.label">
-								<strong>{{ item.label }}</strong>
-								<span>{{ item.value }}</span>
-							</li>
-						</ul>
-					</details>
+					<div class="fold-pair">
+						<details class="section fold-card">
+							<summary class="section-title">ของนัดก่อนเข้าคิว</summary>
+							<ul class="prequeue-list">
+								<li v-for="item in graph.preQueue" :key="item.label">
+									<strong>{{ item.label }}</strong>
+									<span>{{ item.value }}</span>
+								</li>
+							</ul>
+						</details>
 
-					<section v-if="trackingSection" class="section tracking tracking-below">
-						<details class="section-fold">
+						<details v-if="trackingSection" class="section fold-card tracking">
 							<summary class="section-title">{{ trackingSection.title }}</summary>
 							<div class="section-columns">
 								<div v-for="column in trackingSection.columns" :key="column.id" class="column">
@@ -148,7 +148,7 @@
 								</div>
 							</div>
 						</details>
-					</section>
+					</div>
 
 					<div class="board-wrap">
 						<div class="board">
@@ -200,21 +200,28 @@
 		<template #sidebar>
 			<sidebar-detail icon="info" title="รายละเอียด" close>
 				<div v-if="selectedBox" class="detail">
-					<p class="detail-kind">{{ selectedBox.collection }}</p>
+					<p class="detail-kind">
+						<a v-if="selectedHref" :href="selectedHref">{{ selectedBox.collection }} {{ selectedBox.id }}</a>
+						<template v-else>{{ selectedBox.collection }}</template>
+					</p>
 					<p v-if="selectedBox.missing" class="notice warn">ลิงก์นี้ยังไม่มีแถว</p>
 					<p v-else-if="selectedBox.mismatch" class="notice danger">ลิงก์ชี้ไม่ตรงนัดหรือคนไข้</p>
 					<dl>
 						<div>
 							<dt>รหัส</dt>
-							<dd>{{ selectedBox.id || '—' }}</dd>
+							<dd>
+								<a v-if="selectedHref" :href="selectedHref">{{ selectedBox.id }}</a>
+								<template v-else>{{ selectedBox.id || '—' }}</template>
+							</dd>
 						</div>
-						<div v-for="link in selectedBox.links" :key="link.field">
-							<dt>{{ link.field }}</dt>
-							<dd>{{ link.value }}</dd>
-						</div>
-						<div v-for="(value, key) in detailFields" :key="key">
-							<dt>{{ key }}</dt>
-							<dd>{{ formatValue(value) }}</dd>
+						<div v-for="row in detailFields" :key="row.key">
+							<dt>{{ row.key }}</dt>
+							<dd>
+								<template v-if="row.links.length">
+									<a v-for="link in row.links" :key="link.href" :href="link.href">{{ link.id }}</a>
+								</template>
+								<template v-else>{{ row.text }}</template>
+							</dd>
 						</div>
 					</dl>
 					<v-button secondary small @click="selectedBox = null">ปิดรายละเอียด</v-button>
@@ -229,14 +236,17 @@ import { computed, onMounted, onUnmounted, reactive, ref } from 'vue';
 import { useApi, useStores } from '@directus/extensions-sdk';
 import { isAdministrator } from './admin';
 import {
+	detailRows,
+	directusItemHref,
 	examResultBox,
-	formatValue,
 	loadAppointmentGraph,
 	loadAppointments,
+	loadDirectusRelations,
 	patientLabel,
 	searchPatients,
 	type AppointmentGraph,
 	type DiagramBox,
+	type DirectusRelation,
 	type Row,
 	type SearchFilter,
 } from './relations';
@@ -258,6 +268,7 @@ const graph = ref<AppointmentGraph | null>(null);
 const loadingGraph = ref(false);
 const graphError = ref('');
 const selectedBox = ref<DiagramBox | null>(null);
+const relations = ref<DirectusRelation[]>([]);
 let graphRequest = 0;
 const moduleBarCollapsed = ref(false);
 const NAV_COLLAPSE_CLASS = 'relation-inspector-nav-collapsed';
@@ -272,19 +283,16 @@ const filter = reactive<SearchFilter>({
 const trackingSection = computed(() => graph.value?.sections.find((section) => section.id === 'tracking') ?? null);
 const boardSections = computed(() => graph.value?.sections.filter((section) => section.id !== 'tracking') ?? []);
 
-const detailFields = computed(() => {
-	const row = selectedBox.value?.row;
-	if (!row) return {};
-	const skip = new Set(['id']);
-	const out: Record<string, unknown> = {};
-	for (const [key, value] of Object.entries(row)) {
-		if (skip.has(key)) continue;
-		if (value == null || value === '') continue;
-		if (typeof value === 'object') continue;
-		out[key] = value;
-	}
-	return out;
+const selectedHref = computed(() => {
+	const collection = selectedBox.value?.collection;
+	const id = selectedBox.value?.id;
+	if (!collection || !id || selectedBox.value?.missing) return '';
+	return directusItemHref(collection, id);
 });
+
+const detailFields = computed(() =>
+	detailRows(selectedBox.value?.collection ?? null, selectedBox.value?.row ?? null, relations.value),
+);
 
 function appStore() {
 	return stores.useAppStore() as { navbarOpen: boolean; sidebarOpen: boolean };
@@ -337,16 +345,17 @@ async function resolveGate() {
 		const current = (userStore.currentUser ?? null) as Row | null;
 		if (isAdministrator(current as never)) {
 			gate.value = 'ok';
-			return;
+		} else {
+			const response = await api.get('/users/me', {
+				params: { fields: ['id', 'role.id', 'role.name', 'role.admin_access', 'role.role_name_code'] },
+			});
+			const me = (response.data?.data ?? null) as Row | null;
+			gate.value = isAdministrator(me as never) ? 'ok' : 'denied';
 		}
-		const response = await api.get('/users/me', {
-			params: { fields: ['id', 'role.id', 'role.name', 'role.admin_access', 'role.role_name_code'] },
-		});
-		const me = (response.data?.data ?? null) as Row | null;
-		gate.value = isAdministrator(me as never) ? 'ok' : 'denied';
 	} catch {
 		gate.value = 'denied';
 	}
+	if (gate.value === 'ok') relations.value = await loadDirectusRelations(api);
 }
 
 async function runSearch() {
@@ -606,28 +615,45 @@ input::placeholder {
 	color: var(--theme--warning);
 }
 
-.prequeue {
+.fold-pair {
+	display: flex;
+	align-items: flex-start;
+	gap: 12px;
 	margin: 12px 0;
-	color: var(--theme--foreground);
 }
 
-.prequeue ul {
+.fold-card {
+	flex: 1 1 0;
+	min-width: 0;
+}
+
+.fold-card > summary {
+	cursor: pointer;
+	list-style: revert;
+}
+
+.fold-card[open] > .prequeue-list,
+.fold-card[open] > .section-columns {
+	margin-top: 8px;
+}
+
+.prequeue-list {
 	display: grid;
 	grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
 	gap: 8px;
-	margin-top: 8px;
+	margin: 0;
 	padding: 0;
 	list-style: none;
 }
 
-.prequeue li {
+.prequeue-list li {
 	display: flex;
 	justify-content: space-between;
 	gap: 8px;
 	border: 1px dashed var(--theme--border-color);
 	border-radius: 8px;
 	padding: 8px;
-	background: var(--theme--background-subdued);
+	background: var(--theme--background);
 	color: var(--theme--foreground);
 }
 
@@ -651,27 +677,6 @@ input::placeholder {
 	border: 1px solid var(--theme--border-color-subdued);
 	border-radius: 10px;
 	background: var(--theme--background-subdued);
-}
-
-.section.tracking {
-	border-style: dashed;
-}
-
-.tracking-below {
-	margin: 0 0 12px;
-}
-
-.section-fold {
-	margin: 0;
-}
-
-.section-fold > summary {
-	cursor: pointer;
-	list-style: revert;
-}
-
-.section-fold[open] > .section-columns {
-	margin-top: 6px;
 }
 
 .section.operational {
@@ -813,9 +818,16 @@ input::placeholder {
 }
 
 .detail dd {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
 	margin: 0;
 	overflow-wrap: anywhere;
 	color: var(--theme--foreground);
+}
+
+.detail a {
+	color: var(--theme--primary);
 }
 
 .detail dt {

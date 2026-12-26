@@ -765,3 +765,97 @@ export function patientLabel(patient: Row): string {
 export function formatValue(value: unknown): string {
 	return asText(value);
 }
+
+export type DirectusRelation = {
+	many_collection: string;
+	many_field: string;
+	one_collection: string | null;
+	one_field: string | null;
+	junction_field: string | null;
+};
+
+export type DetailLink = {
+	id: string;
+	href: string;
+};
+
+export type DetailRow = {
+	key: string;
+	text: string;
+	links: DetailLink[];
+};
+
+export function directusItemHref(collection: string, id: string): string {
+	const encodedId = encodeURIComponent(id);
+	if (collection === 'directus_users') return `/admin/users/${encodedId}`;
+	if (collection === 'directus_files') return `/admin/files/${encodedId}`;
+	return `/admin/content/${encodeURIComponent(collection)}/${encodedId}`;
+}
+
+export function relatedCollection(
+	relations: DirectusRelation[],
+	collection: string,
+	field: string,
+): string | null {
+	const many = relations.find(
+		(row) => row.many_collection === collection && row.many_field === field && !row.junction_field,
+	);
+	if (many?.one_collection) return many.one_collection;
+
+	const one = relations.find((row) => row.one_collection === collection && row.one_field === field);
+	if (!one) return null;
+	if (one.junction_field) {
+		const junction = relations.find(
+			(row) => row.many_collection === one.many_collection && row.many_field === one.junction_field,
+		);
+		return junction?.one_collection ?? null;
+	}
+	return one.many_collection || null;
+}
+
+function relationIds(value: unknown): string[] {
+	if (Array.isArray(value)) {
+		return value.map((item) => asId(item)).filter((id): id is string => Boolean(id));
+	}
+	const id = asId(value);
+	return id ? [id] : [];
+}
+
+export async function loadDirectusRelations(api: ApiClient): Promise<DirectusRelation[]> {
+	try {
+		const response = await api.get('/relations', { params: { limit: -1 } });
+		const data = response.data?.data;
+		if (!Array.isArray(data)) return [];
+		return data
+			.filter((row): row is Row => Boolean(row) && typeof row === 'object')
+			.map((row) => ({
+				many_collection: String(row.many_collection ?? ''),
+				many_field: String(row.many_field ?? ''),
+				one_collection: row.one_collection == null || row.one_collection === '' ? null : String(row.one_collection),
+				one_field: row.one_field == null || row.one_field === '' ? null : String(row.one_field),
+				junction_field: row.junction_field == null || row.junction_field === '' ? null : String(row.junction_field),
+			}))
+			.filter((row) => row.many_collection && row.many_field);
+	} catch {
+		return [];
+	}
+}
+
+export function detailRows(collection: string | null, row: Row | null, relations: DirectusRelation[]): DetailRow[] {
+	if (!row) return [];
+	const rows: DetailRow[] = [];
+	for (const [key, value] of Object.entries(row)) {
+		if (key === 'id') continue;
+		if (value == null || value === '') continue;
+		const related = collection ? relatedCollection(relations, collection, key) : null;
+		if (related) {
+			const links = relationIds(value).map((id) => ({ id, href: directusItemHref(related, id) }));
+			if (links.length === 0) continue;
+			rows.push({ key, text: links.map((link) => link.id).join(', '), links });
+			continue;
+		}
+		if (typeof value === 'object') continue;
+		rows.push({ key, text: asText(value), links: [] });
+	}
+	return rows;
+}
