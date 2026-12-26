@@ -25,6 +25,7 @@ kubectl --context bb-dev-cluster -n bis-backoffice-dev cp "${POD}:/directus/exte
 | bis-pacs-sync-api |
 | bis-pacs-sync-manager |
 | bis-pricing-bundle |
+| bis-relation-inspector |
 | bis-report |
 | bis-sign-to-pacs-api |
 | bis-status-hook |
