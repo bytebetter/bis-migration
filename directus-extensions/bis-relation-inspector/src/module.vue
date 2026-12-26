@@ -7,19 +7,27 @@
 			</v-button>
 		</template>
 		<template #actions>
-			<v-button secondary @click="toggleNavbar">
-				<v-icon :name="navbarOpen ? 'left_panel_close' : 'left_panel_open'" left />
-				{{ navbarOpen ? 'พับเมนู Directus' : 'เปิดเมนู Directus' }}
+			<v-button secondary @click="toggleModuleBar">
+				<v-icon :name="moduleBarCollapsed ? 'left_panel_open' : 'left_panel_close'" left />
+				{{ moduleBarCollapsed ? 'เปิดแถบโมดูล Directus' : 'พับแถบโมดูล Directus' }}
 			</v-button>
 		</template>
 
 		<div class="inspector">
+			<div class="nav-toolbar">
+				<button type="button" class="nav-toggle-btn" @click="toggleModuleBar">
+					{{ moduleBarCollapsed ? 'เปิดแถบโมดูล Directus' : 'พับแถบโมดูล Directus' }}
+				</button>
+				<span class="nav-toolbar-hint">
+					{{ moduleBarCollapsed ? 'แถบโมดูลด้านซ้ายพับอยู่ กดปุ่มนี้เพื่อเปิดคืน' : 'กดปุ่มนี้เพื่อพับแถบโมดูลด้านซ้าย' }}
+				</span>
+			</div>
 			<div v-if="gate === 'loading'" class="notice">กำลังตรวจสิทธิ์...</div>
 			<div v-else-if="gate === 'denied'" class="notice danger">หน้านี้เปิดให้ Administrator อย่างเดียว</div>
 			<template v-else>
 				<p class="lead">ค้นหาคนไข้ เลือกนัด แล้วดู relation ตั้งแต่คิวเป็นต้นไป อ่านอย่างเดียว ไม่แก้ลิงก์และไม่เปิดฟอร์มแก้</p>
 
-				<section class="card">
+				<section class="card search-card">
 					<h2>ค้นหาคนไข้</h2>
 					<form class="search-grid" @submit.prevent="runSearch">
 						<label>
@@ -232,8 +240,9 @@ const graph = ref<AppointmentGraph | null>(null);
 const loadingGraph = ref(false);
 const graphError = ref('');
 const selectedBox = ref<DiagramBox | null>(null);
-const navbarOpen = ref(true);
-const previousNavbarOpen = ref<boolean | null>(null);
+const moduleBarCollapsed = ref(true);
+const NAV_COLLAPSE_CLASS = 'relation-inspector-nav-collapsed';
+const NAV_STYLE_ID = 'relation-inspector-nav-style';
 
 const filter = reactive<SearchFilter>({
 	hn: '',
@@ -260,14 +269,26 @@ function appStore() {
 	return stores.useAppStore() as { navbarOpen: boolean; sidebarOpen: boolean };
 }
 
-function syncNavbarState() {
-	navbarOpen.value = Boolean(appStore().navbarOpen);
+function ensureNavCollapseStyle() {
+	if (document.getElementById(NAV_STYLE_ID)) return;
+	const style = document.createElement('style');
+	style.id = NAV_STYLE_ID;
+	style.textContent = `
+		html.${NAV_COLLAPSE_CLASS} .private-view #navigation {
+			display: none !important;
+		}
+	`;
+	document.head.appendChild(style);
 }
 
-function toggleNavbar() {
-	const store = appStore();
-	store.navbarOpen = !store.navbarOpen;
-	syncNavbarState();
+function applyModuleBarCollapsed(collapsed: boolean) {
+	moduleBarCollapsed.value = collapsed;
+	ensureNavCollapseStyle();
+	document.documentElement.classList.toggle(NAV_COLLAPSE_CLASS, collapsed);
+}
+
+function toggleModuleBar() {
+	applyModuleBarCollapsed(!moduleBarCollapsed.value);
 }
 
 function openDetail(item: DiagramBox) {
@@ -358,27 +379,54 @@ async function selectAppointment(appointment: Row) {
 }
 
 onMounted(() => {
-	const store = appStore();
-	previousNavbarOpen.value = Boolean(store.navbarOpen);
-	store.navbarOpen = false;
-	syncNavbarState();
+	applyModuleBarCollapsed(true);
 	void resolveGate();
 });
 
 onUnmounted(() => {
-	if (previousNavbarOpen.value == null) return;
-	appStore().navbarOpen = previousNavbarOpen.value;
+	document.documentElement.classList.remove(NAV_COLLAPSE_CLASS);
 });
 </script>
 
 <style scoped>
 .inspector {
-	padding: 20px 24px 80px;
+	padding: 12px 16px 64px;
 	display: flex;
 	flex-direction: column;
-	gap: 16px;
+	gap: 12px;
+	min-width: 0;
+	max-width: 100%;
+	box-sizing: border-box;
 	color: var(--theme--foreground);
 	background: var(--theme--background);
+}
+
+.nav-toolbar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px 12px;
+	padding: 8px 10px;
+	border: 1px solid var(--theme--border-color);
+	border-radius: 8px;
+	background: var(--theme--background-accent);
+	color: var(--theme--foreground);
+}
+
+.nav-toggle-btn {
+	border: 1px solid var(--theme--border-color);
+	border-radius: 8px;
+	padding: 6px 10px;
+	background: var(--theme--background);
+	color: var(--theme--foreground);
+	font-size: 13px;
+	font-weight: 600;
+	cursor: pointer;
+}
+
+.nav-toolbar-hint {
+	font-size: 12px;
+	color: var(--theme--foreground-subdued);
 }
 
 .lead,
@@ -397,36 +445,59 @@ onUnmounted(() => {
 	background: var(--theme--background);
 	border: 1px solid var(--theme--border-color-subdued);
 	border-radius: 12px;
-	padding: 16px;
+	padding: 12px;
+	min-width: 0;
+	max-width: 100%;
+	box-sizing: border-box;
 	color: var(--theme--foreground);
+}
+
+.search-card {
+	overflow: hidden;
 }
 
 .search-grid {
 	display: grid;
-	grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-	gap: 12px;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 148px), 1fr));
+	gap: 8px;
 	align-items: end;
+	width: 100%;
+	min-width: 0;
 }
 
 label {
 	display: flex;
 	flex-direction: column;
-	gap: 6px;
-	font-size: 13px;
+	gap: 4px;
+	min-width: 0;
+	max-width: 100%;
+	font-size: 12px;
 	color: var(--theme--foreground);
 }
 
 input {
+	width: 100%;
+	max-width: 100%;
+	min-width: 0;
+	box-sizing: border-box;
 	border: 1px solid var(--theme--border-color);
 	border-radius: 8px;
-	padding: 8px 10px;
+	padding: 6px 8px;
 	background: var(--theme--background);
 	color: var(--theme--foreground);
 }
 
 .search-actions {
 	display: flex;
+	flex-wrap: wrap;
+	grid-column: 1 / -1;
 	gap: 8px;
+	min-width: 0;
+	max-width: 100%;
+}
+
+.search-actions :deep(.v-button) {
+	max-width: 100%;
 }
 
 .table {
@@ -510,10 +581,10 @@ input {
 .section {
 	display: flex;
 	flex-direction: column;
-	gap: 10px;
-	padding: 12px;
+	gap: 6px;
+	padding: 8px;
 	border: 1px solid var(--theme--border-color-subdued);
-	border-radius: 12px;
+	border-radius: 10px;
 	background: var(--theme--background-subdued);
 }
 
@@ -528,33 +599,41 @@ input {
 .section-title,
 .column h4 {
 	margin: 0;
+	font-size: 12px;
+	line-height: 1.3;
 	color: var(--theme--foreground);
 }
 
 .section-columns {
 	display: flex;
-	gap: 12px;
+	gap: 8px;
 }
 
 .column {
-	width: 240px;
+	width: 176px;
 	display: flex;
 	flex-direction: column;
-	gap: 8px;
+	gap: 6px;
 }
 
 .box {
 	display: flex;
 	flex-direction: column;
 	align-items: flex-start;
-	gap: 4px;
+	gap: 2px;
 	text-align: left;
 	border: 1px solid var(--theme--border-color);
 	background: var(--theme--background-normal, var(--theme--background));
-	border-radius: 10px;
-	padding: 10px;
+	border-radius: 8px;
+	padding: 6px 7px;
 	cursor: pointer;
 	color: var(--theme--foreground);
+	line-height: 1.3;
+}
+
+.box strong {
+	font-size: 12px;
+	font-weight: 600;
 }
 
 .box strong,
@@ -594,13 +673,14 @@ input {
 .link,
 .line,
 .counts {
-	font-size: 12px;
+	font-size: 11px;
+	line-height: 1.3;
 }
 
 .counts {
 	display: flex;
 	flex-wrap: wrap;
-	gap: 6px;
+	gap: 4px;
 }
 
 .detail,
