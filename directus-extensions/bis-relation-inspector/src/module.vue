@@ -9,19 +9,11 @@
 		<template #actions>
 			<v-button secondary @click="toggleModuleBar">
 				<v-icon :name="moduleBarCollapsed ? 'left_panel_open' : 'left_panel_close'" left />
-				{{ moduleBarCollapsed ? 'เปิดแถบโมดูล Directus' : 'พับแถบโมดูล Directus' }}
+				{{ moduleBarCollapsed ? 'เปิดแถบโมดูล' : 'พับแถบโมดูล' }}
 			</v-button>
 		</template>
 
 		<div class="inspector">
-			<div class="nav-toolbar">
-				<button type="button" class="nav-toggle-btn" @click="toggleModuleBar">
-					{{ moduleBarCollapsed ? 'เปิดแถบโมดูล Directus' : 'พับแถบโมดูล Directus' }}
-				</button>
-				<span class="nav-toolbar-hint">
-					{{ moduleBarCollapsed ? 'แถบโมดูลด้านซ้ายพับอยู่ กดปุ่มนี้เพื่อเปิดคืน' : 'กดปุ่มนี้เพื่อพับแถบโมดูลด้านซ้าย' }}
-				</span>
-			</div>
 			<div v-if="gate === 'loading'" class="notice">กำลังตรวจสิทธิ์...</div>
 			<div v-else-if="gate === 'denied'" class="notice danger">หน้านี้เปิดให้ Administrator อย่างเดียว</div>
 			<template v-else>
@@ -401,34 +393,6 @@ onUnmounted(() => {
 	background: var(--theme--background);
 }
 
-.nav-toolbar {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	gap: 8px 12px;
-	padding: 8px 10px;
-	border: 1px solid var(--theme--border-color);
-	border-radius: 8px;
-	background: var(--theme--background-accent);
-	color: var(--theme--foreground);
-}
-
-.nav-toggle-btn {
-	border: 1px solid var(--theme--border-color);
-	border-radius: 8px;
-	padding: 6px 10px;
-	background: var(--theme--background);
-	color: var(--theme--foreground);
-	font-size: 13px;
-	font-weight: 600;
-	cursor: pointer;
-}
-
-.nav-toolbar-hint {
-	font-size: 12px;
-	color: var(--theme--foreground-subdued);
-}
-
 .lead,
 .muted,
 .kind,
@@ -457,8 +421,8 @@ onUnmounted(() => {
 }
 
 .search-grid {
-	display: grid;
-	grid-template-columns: repeat(auto-fit, minmax(min(100%, 148px), 1fr));
+	display: flex;
+	flex-wrap: wrap;
 	gap: 8px;
 	align-items: end;
 	width: 100%;
@@ -467,6 +431,7 @@ onUnmounted(() => {
 
 label {
 	display: flex;
+	flex: 1 1 140px;
 	flex-direction: column;
 	gap: 4px;
 	min-width: 0;
@@ -489,8 +454,9 @@ input {
 
 .search-actions {
 	display: flex;
+	flex: 0 0 auto;
 	flex-wrap: wrap;
-	grid-column: 1 / -1;
+	align-items: end;
 	gap: 8px;
 	min-width: 0;
 	max-width: 100%;
