@@ -134,7 +134,7 @@
 								class="section"
 								:class="section.id"
 							>
-								<details v-if="section.id === 'tracking'" class="section-fold" open>
+								<details v-if="section.id === 'tracking'" class="section-fold">
 									<summary class="section-title">{{ section.title }}</summary>
 									<div class="section-columns">
 										<div v-for="column in section.columns" :key="column.id" class="column">
