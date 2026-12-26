@@ -10,6 +10,14 @@ export type SearchFilter = {
 	last_name: string;
 };
 
+export type ExamResultItem = {
+	key: string;
+	collection: string;
+	id: string;
+	field: string;
+	row: Row;
+};
+
 export type DiagramBox = {
 	key: string;
 	kind: string;
@@ -22,6 +30,7 @@ export type DiagramBox = {
 	row: Row | null;
 	links: { field: string; value: string }[];
 	counts: { label: string; n: number }[];
+	results: ExamResultItem[];
 };
 
 export type DiagramColumn = {
@@ -109,24 +118,25 @@ async function readOne(api: ApiClient, collection: string, id: string, fields: s
 	}
 }
 
-async function countByExam(api: ApiClient, collection: string, field: string, examIds: string[]): Promise<number> {
-	if (examIds.length === 0) return 0;
+async function readExamResults(
+	api: ApiClient,
+	collection: string,
+	field: string,
+	examIds: string[],
+): Promise<Row[]> {
+	if (examIds.length === 0) return [];
+	const filter = { [field]: { _in: examIds } };
 	try {
 		const response = await api.get(`/items/${collection}`, {
-			params: {
-				aggregate: { count: 'id' },
-				filter: { [field]: { _in: examIds } },
-			},
+			params: { limit: -1, fields: ['*'], filter, sort: ['id'] },
 		});
 		const data = response.data?.data;
-		if (Array.isArray(data) && data[0] && typeof data[0] === 'object') {
-			const count = (data[0] as { count?: { id?: number } | number }).count;
-			if (typeof count === 'number') return count;
-			if (count && typeof count === 'object' && typeof count.id === 'number') return count.id;
-		}
-		return 0;
+		return Array.isArray(data) ? (data as Row[]) : [];
 	} catch {
-		return 0;
+		return readItems(api, collection, {
+			filter,
+			sort: ['id'],
+		});
 	}
 }
 
@@ -214,8 +224,21 @@ function box(partial: Partial<DiagramBox> & Pick<DiagramBox, 'key' | 'kind' | 't
 		row: null,
 		links: [],
 		counts: [],
+		results: [],
 		...partial,
 	};
+}
+
+export function examResultBox(item: ExamResultItem): DiagramBox {
+	return box({
+		key: item.key,
+		kind: item.collection,
+		title: item.id,
+		id: item.id,
+		collection: item.collection,
+		row: item.row,
+		links: linkList(item.row, [item.field]),
+	});
 }
 
 function missingBox(kind: string, title: string, reason: string, collection: string | null = null): DiagramBox {
@@ -420,13 +443,29 @@ export async function loadAppointmentGraph(
 			})
 		: [];
 
-	const examCounts = await Promise.all(
+	const examResultGroups = await Promise.all(
 		SUB_RESULT_COUNTS.map(async (item) => ({
-			label: item.label,
-			n: await countByExam(api, item.collection, item.field, examIds),
+			...item,
+			rows: await readExamResults(api, item.collection, item.field, examIds),
 		})),
 	);
-	const visibleExamCounts = examCounts.filter((item) => item.n > 0);
+	const resultsByExam = new Map<string, ExamResultItem[]>();
+	for (const group of examResultGroups) {
+		for (const row of group.rows) {
+			const examId = asId(row[group.field]);
+			const rowId = asId(row.id);
+			if (!examId || !rowId) continue;
+			const list = resultsByExam.get(examId) ?? [];
+			list.push({
+				key: `${group.collection}:${rowId}`,
+				collection: group.collection,
+				id: rowId,
+				field: group.field,
+				row,
+			});
+			resultsByExam.set(examId, list);
+		}
+	}
 
 	const queueBoxes: DiagramBox[] = queues.length
 		? queues.map((row) => {
@@ -489,7 +528,7 @@ export async function loadAppointmentGraph(
 					collection: 'examination',
 					row,
 					links: linkList(row, ['appointment', 'patient']),
-					counts: visibleExamCounts,
+					results: resultsByExam.get(asId(row.id) ?? '') ?? [],
 				}),
 			)
 		: [missingBox('examination', 'การตรวจ', 'ยังไม่มีการตรวจที่ผูกนัดนี้', 'examination')];

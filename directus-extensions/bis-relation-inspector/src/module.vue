@@ -16,18 +16,27 @@
 			<div v-if="gate === 'ok'" class="nav-search">
 				<h2>ค้นหาคนไข้</h2>
 				<form class="search-grid" @submit.prevent="runSearch">
-					<label>
-						HN หรือ PID
-						<input v-model="filter.hn" type="text" @keydown.enter.prevent="runSearch" />
-					</label>
-					<label>
-						ชื่อ
-						<input v-model="filter.first_name" type="text" @keydown.enter.prevent="runSearch" />
-					</label>
-					<label>
-						นามสกุล
-						<input v-model="filter.last_name" type="text" @keydown.enter.prevent="runSearch" />
-					</label>
+					<input
+						v-model="filter.hn"
+						type="text"
+						placeholder="HN หรือ PID"
+						aria-label="HN หรือ PID"
+						@keydown.enter.prevent="runSearch"
+					/>
+					<input
+						v-model="filter.first_name"
+						type="text"
+						placeholder="ชื่อ"
+						aria-label="ชื่อ"
+						@keydown.enter.prevent="runSearch"
+					/>
+					<input
+						v-model="filter.last_name"
+						type="text"
+						placeholder="นามสกุล"
+						aria-label="นามสกุล"
+						@keydown.enter.prevent="runSearch"
+					/>
 					<div class="search-actions">
 						<v-button type="submit" :loading="searching">ค้นหา</v-button>
 						<v-button secondary type="button" @click="resetSearch">ล้าง</v-button>
@@ -127,23 +136,30 @@
 								<div class="section-columns">
 									<div v-for="column in section.columns" :key="column.id" class="column">
 										<h4>{{ column.title }}</h4>
-										<button
-											v-for="item in column.boxes"
-											:key="item.key"
-											type="button"
-											class="box"
-											:class="{ missing: item.missing, mismatch: item.mismatch, active: selectedBox?.key === item.key }"
-											@click="openDetail(item)"
-										>
-											<span class="table-name">{{ item.collection }}</span>
-											<strong>{{ item.title }}</strong>
-											<span v-for="line in item.lines" :key="line" class="line">{{ line }}</span>
-											<span v-for="link in item.links" :key="link.field" class="link">{{ link.field }} → {{ link.value }}</span>
-											<span v-if="item.counts.length" class="counts">
-												ผลย่อย:
-												<span v-for="count in item.counts" :key="count.label">{{ count.label }} {{ count.n }}</span>
-											</span>
-										</button>
+										<div v-for="item in column.boxes" :key="item.key" class="box-stack">
+											<button
+												type="button"
+												class="box"
+												:class="{ missing: item.missing, mismatch: item.mismatch, active: selectedBox?.key === item.key }"
+												@click="openDetail(item)"
+											>
+												<span class="table-name">{{ item.collection }}</span>
+												<strong>{{ item.title }}</strong>
+												<span v-for="line in item.lines" :key="line" class="line">{{ line }}</span>
+												<span v-for="link in item.links" :key="link.field" class="link">{{ link.field }} → {{ link.value }}</span>
+											</button>
+											<button
+												v-for="result in item.results"
+												:key="result.key"
+												type="button"
+												class="exam-result"
+												:class="{ active: selectedBox?.key === result.key }"
+												@click="openDetail(examResultBox(result))"
+											>
+												<span class="table-name">{{ result.collection }}</span>
+												<span>{{ result.id }}</span>
+											</button>
+										</div>
 									</div>
 								</div>
 							</section>
@@ -187,6 +203,7 @@ import { computed, onMounted, onUnmounted, reactive, ref } from 'vue';
 import { useApi, useStores } from '@directus/extensions-sdk';
 import { isAdministrator } from './admin';
 import {
+	examResultBox,
 	formatValue,
 	loadAppointmentGraph,
 	loadAppointments,
@@ -422,16 +439,6 @@ onUnmounted(() => {
 	min-width: 0;
 }
 
-label {
-	display: flex;
-	flex-direction: column;
-	gap: 4px;
-	min-width: 0;
-	max-width: 100%;
-	font-size: 12px;
-	color: var(--theme--foreground);
-}
-
 input {
 	width: 100%;
 	max-width: 100%;
@@ -444,11 +451,15 @@ input {
 	color: var(--theme--foreground);
 }
 
+input::placeholder {
+	color: var(--theme--foreground-subdued);
+}
+
 .search-actions {
 	display: flex;
 	flex: 0 0 auto;
-	flex-wrap: wrap;
-	align-items: end;
+	flex-wrap: nowrap;
+	align-items: center;
 	gap: 8px;
 	min-width: 0;
 	max-width: 100%;
@@ -642,6 +653,35 @@ input {
 .box .link,
 .box .counts {
 	color: var(--theme--foreground-subdued);
+}
+
+.box-stack {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	min-width: 0;
+}
+
+.exam-result {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 1px;
+	width: 100%;
+	text-align: left;
+	border: 1px solid var(--theme--border-color-subdued);
+	border-radius: 6px;
+	padding: 4px 6px;
+	background: var(--theme--background);
+	color: var(--theme--foreground);
+	cursor: pointer;
+	font-size: 11px;
+	line-height: 1.3;
+}
+
+.exam-result.active {
+	outline: 2px solid var(--theme--primary);
+	background: var(--theme--primary-background);
 }
 
 .box.missing {
