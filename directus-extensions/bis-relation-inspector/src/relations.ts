@@ -368,7 +368,16 @@ export async function loadAppointmentGraph(
 		sort: ['id'],
 	});
 	const nurseWorks = await readItems(api, 'nurse_work', {
-		fields: ['id', 'appointment', 'examination', 'status', 'bx_status', 'create_appointment_queue'],
+		fields: [
+			'id',
+			'appointment',
+			'examination',
+			'status',
+			'bx_status',
+			'create_appointment_queue',
+			'appointed_dept',
+			'proceed_dept',
+		],
 		filter: { appointment: { _eq: appointmentId } },
 		sort: ['id'],
 	});
@@ -378,7 +387,7 @@ export async function loadAppointmentGraph(
 		sort: ['id'],
 	});
 	const notifications = await readItems(api, 'notification', {
-		fields: ['id', 'appointment', 'doctor_work', 'ultrasound_work', 'status'],
+		fields: ['id', 'appointment', 'doctor_work', 'ultrasound_work', 'status', 'from_dept', 'to_dept'],
 		filter: { appointment: { _eq: appointmentId } },
 		sort: ['id'],
 	});
@@ -533,86 +542,84 @@ export async function loadAppointmentGraph(
 			)
 		: [missingBox('examination', 'การตรวจ', 'ยังไม่มีการตรวจที่ผูกนัดนี้', 'examination')];
 
-	const deptBoxes: DiagramBox[] = [];
-	for (const row of doctorWorks) {
-		deptBoxes.push(
-			box({
-				key: `doctor_work:${asId(row.id)}`,
-				kind: 'doctor_work',
-				title: `doctor_work ${asText(row.id)}`,
-				id: asId(row.id),
-				lines: [`สถานะ ${asText(row.status)}`],
-				collection: 'doctor_work',
-				row,
-				links: linkList(row, ['appointment', 'exam', 'nurse_work']),
-			}),
-		);
-	}
-	for (const row of ultrasoundWorks) {
-		deptBoxes.push(
-			box({
-				key: `ultrasound_work:${asId(row.id)}`,
-				kind: 'ultrasound_work',
-				title: `ultrasound_work ${asText(row.id)}`,
-				id: asId(row.id),
-				lines: [`สถานะ ${asText(row.status)}`],
-				collection: 'ultrasound_work',
-				row,
-				links: linkList(row, ['appointment', 'exam', 'doctor_work']),
-			}),
-		);
-	}
-	for (const row of nurseWorks) {
-		deptBoxes.push(
-			box({
-				key: `nurse_work:${asId(row.id)}`,
-				kind: 'nurse_work',
-				title: `nurse_work ${asText(row.id)}`,
-				id: asId(row.id),
-				lines: [`สถานะ ${asText(row.status)}`, `bx ${asText(row.bx_status)}`],
-				collection: 'nurse_work',
-				row,
-				links: linkList(row, ['appointment', 'examination', 'create_appointment_queue']),
-			}),
-		);
-	}
-	for (const row of coordinates) {
-		deptBoxes.push(
-			box({
-				key: `coordinate:${asId(row.id)}`,
-				kind: 'coordinate',
-				title: `coordinate ${asText(row.id)}`,
-				id: asId(row.id),
-				lines: [`สถานะ ${asText(row.status)}`, asText(row.reason)],
-				collection: 'coordinate',
-				row,
-				links: linkList(row, ['appointment', 'exam', 'doctor_work', 'finance_work', 'queue_e']),
-			}),
-		);
-	}
-	for (const row of notifications) {
-		deptBoxes.push(
-			box({
-				key: `notification:${asId(row.id)}`,
-				kind: 'notification',
-				title: `notification ${asText(row.id)}`,
-				id: asId(row.id),
-				lines: [`สถานะ ${asText(row.status)}`],
-				collection: 'notification',
-				row,
-				links: linkList(row, ['appointment', 'doctor_work', 'ultrasound_work']),
-			}),
-		);
-	}
-	if (deptBoxes.length === 0) {
-		deptBoxes.push(
-			missingBox('doctor_work', 'doctor_work', 'ยังไม่มี doctor_work ที่ผูกนัดนี้', 'doctor_work'),
-			missingBox('ultrasound_work', 'ultrasound_work', 'ยังไม่มี ultrasound_work ที่ผูกนัดนี้', 'ultrasound_work'),
-			missingBox('nurse_work', 'nurse_work', 'ยังไม่มี nurse_work ที่ผูกนัดนี้', 'nurse_work'),
-			missingBox('coordinate', 'coordinate', 'ยังไม่มี coordinate ที่ผูกนัดนี้', 'coordinate'),
-			missingBox('notification', 'notification', 'ยังไม่มี notification ที่ผูกนัดนี้', 'notification'),
-		);
-	}
+	const doctorBoxes: DiagramBox[] = doctorWorks.length
+		? doctorWorks.map((row) =>
+				box({
+					key: `doctor_work:${asId(row.id)}`,
+					kind: 'doctor_work',
+					title: `doctor_work ${asText(row.id)}`,
+					id: asId(row.id),
+					lines: [`สถานะ ${asText(row.status)}`],
+					collection: 'doctor_work',
+					row,
+					links: linkList(row, ['appointment', 'exam', 'nurse_work']),
+				}),
+			)
+		: [missingBox('doctor_work', 'doctor_work', 'ยังไม่มี doctor_work ที่ผูกนัดนี้', 'doctor_work')];
+
+	const ultrasoundBoxes: DiagramBox[] = ultrasoundWorks.length
+		? ultrasoundWorks.map((row) =>
+				box({
+					key: `ultrasound_work:${asId(row.id)}`,
+					kind: 'ultrasound_work',
+					title: `ultrasound_work ${asText(row.id)}`,
+					id: asId(row.id),
+					lines: [`สถานะ ${asText(row.status)}`],
+					collection: 'ultrasound_work',
+					row,
+					links: linkList(row, ['appointment', 'exam', 'doctor_work']),
+				}),
+			)
+		: [missingBox('ultrasound_work', 'ultrasound_work', 'ยังไม่มี ultrasound_work ที่ผูกนัดนี้', 'ultrasound_work')];
+
+	const nurseBoxes: DiagramBox[] = nurseWorks.length
+		? nurseWorks.map((row) =>
+				box({
+					key: `nurse_work:${asId(row.id)}`,
+					kind: 'nurse_work',
+					title: `nurse_work ${asText(row.id)}`,
+					id: asId(row.id),
+					lines: [
+						`สถานะ ${asText(row.status)}`,
+						`bx ${asText(row.bx_status)}`,
+						`แผนก ${asText(row.proceed_dept ?? row.appointed_dept)}`,
+					],
+					collection: 'nurse_work',
+					row,
+					links: linkList(row, ['appointment', 'examination', 'create_appointment_queue']),
+				}),
+			)
+		: [missingBox('nurse_work', 'nurse_work', 'ยังไม่มี nurse_work ที่ผูกนัดนี้', 'nurse_work')];
+
+	const coordinateBoxes: DiagramBox[] = coordinates.length
+		? coordinates.map((row) =>
+				box({
+					key: `coordinate:${asId(row.id)}`,
+					kind: 'coordinate',
+					title: `coordinate ${asText(row.id)}`,
+					id: asId(row.id),
+					lines: [`สถานะ ${asText(row.status)}`, asText(row.reason)],
+					collection: 'coordinate',
+					row,
+					links: linkList(row, ['appointment', 'exam', 'doctor_work', 'finance_work', 'queue_e']),
+				}),
+			)
+		: [missingBox('coordinate', 'coordinate', 'ยังไม่มี coordinate ที่ผูกนัดนี้', 'coordinate')];
+
+	const notificationBoxes: DiagramBox[] = notifications.length
+		? notifications.map((row) =>
+				box({
+					key: `notification:${asId(row.id)}`,
+					kind: 'notification',
+					title: `notification ${asText(row.id)}`,
+					id: asId(row.id),
+					lines: [`สถานะ ${asText(row.status)}`, `${asText(row.from_dept)} → ${asText(row.to_dept)}`],
+					collection: 'notification',
+					row,
+					links: linkList(row, ['appointment', 'doctor_work', 'ultrasound_work']),
+				}),
+			)
+		: [missingBox('notification', 'notification', 'ยังไม่มี notification ที่ผูกนัดนี้', 'notification')];
 
 	const financeBoxes: DiagramBox[] = [];
 	if (financeWorks.length === 0) {
@@ -739,7 +746,11 @@ export async function loadAppointmentGraph(
 	];
 	const operationalColumns = [
 		{ id: 'examination', title: 'examination', boxes: examBoxes },
-		{ id: 'department', title: 'งานแผนก', boxes: deptBoxes },
+		{ id: 'doctor_work', title: 'doctor_work', boxes: doctorBoxes },
+		{ id: 'ultrasound_work', title: 'ultrasound_work', boxes: ultrasoundBoxes },
+		{ id: 'nurse_work', title: 'nurse_work', boxes: nurseBoxes },
+		{ id: 'coordinate', title: 'coordinate', boxes: coordinateBoxes },
+		{ id: 'notification', title: 'notification', boxes: notificationBoxes },
 		{ id: 'finance', title: 'การเงิน', boxes: financeBoxes },
 	];
 

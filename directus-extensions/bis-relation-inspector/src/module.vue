@@ -134,36 +134,70 @@
 								class="section"
 								:class="section.id"
 							>
-								<h3 class="section-title">{{ section.title }}</h3>
-								<div class="section-columns">
-									<div v-for="column in section.columns" :key="column.id" class="column">
-										<h4>{{ column.title }}</h4>
-										<div v-for="item in column.boxes" :key="item.key" class="box-stack">
-											<button
-												type="button"
-												class="box"
-												:class="{ missing: item.missing, mismatch: item.mismatch, active: selectedBox?.key === item.key }"
-												@click="openDetail(item)"
-											>
-												<span class="table-name">{{ item.collection }}</span>
-												<strong>{{ item.title }}</strong>
-												<span v-for="line in item.lines" :key="line" class="line">{{ line }}</span>
-												<span v-for="link in item.links" :key="link.field" class="link">{{ link.field }} → {{ link.value }}</span>
-											</button>
-											<button
-												v-for="result in item.results"
-												:key="result.key"
-												type="button"
-												class="exam-result"
-												:class="{ active: selectedBox?.key === result.key }"
-												@click="openDetail(examResultBox(result))"
-											>
-												<span class="table-name">{{ result.collection }}</span>
-												<span>{{ result.id }}</span>
-											</button>
+								<details v-if="section.id === 'tracking'" class="section-fold" open>
+									<summary class="section-title">{{ section.title }}</summary>
+									<div class="section-columns">
+										<div v-for="column in section.columns" :key="column.id" class="column">
+											<h4>{{ column.title }}</h4>
+											<div v-for="item in column.boxes" :key="item.key" class="box-stack">
+												<button
+													type="button"
+													class="box"
+													:class="{ missing: item.missing, mismatch: item.mismatch, active: selectedBox?.key === item.key }"
+													@click="openDetail(item)"
+												>
+													<span class="table-name">{{ item.collection }}</span>
+													<strong>{{ item.title }}</strong>
+													<span v-for="line in item.lines" :key="line" class="line">{{ line }}</span>
+													<span v-for="link in item.links" :key="link.field" class="link">{{ link.field }} → {{ link.value }}</span>
+												</button>
+												<button
+													v-for="result in item.results"
+													:key="result.key"
+													type="button"
+													class="exam-result"
+													:class="{ active: selectedBox?.key === result.key }"
+													@click="openDetail(examResultBox(result))"
+												>
+													<span class="table-name">{{ result.collection }}</span>
+													<span>{{ result.id }}</span>
+												</button>
+											</div>
 										</div>
 									</div>
-								</div>
+								</details>
+								<template v-else>
+									<h3 class="section-title">{{ section.title }}</h3>
+									<div class="section-columns">
+										<div v-for="column in section.columns" :key="column.id" class="column">
+											<h4>{{ column.title }}</h4>
+											<div v-for="item in column.boxes" :key="item.key" class="box-stack">
+												<button
+													type="button"
+													class="box"
+													:class="{ missing: item.missing, mismatch: item.mismatch, active: selectedBox?.key === item.key }"
+													@click="openDetail(item)"
+												>
+													<span class="table-name">{{ item.collection }}</span>
+													<strong>{{ item.title }}</strong>
+													<span v-for="line in item.lines" :key="line" class="line">{{ line }}</span>
+													<span v-for="link in item.links" :key="link.field" class="link">{{ link.field }} → {{ link.value }}</span>
+												</button>
+												<button
+													v-for="result in item.results"
+													:key="result.key"
+													type="button"
+													class="exam-result"
+													:class="{ active: selectedBox?.key === result.key }"
+													@click="openDetail(examResultBox(result))"
+												>
+													<span class="table-name">{{ result.collection }}</span>
+													<span>{{ result.id }}</span>
+												</button>
+											</div>
+										</div>
+									</div>
+								</template>
 							</section>
 						</div>
 					</div>
@@ -628,6 +662,19 @@ input::placeholder {
 
 .section.tracking {
 	border-style: dashed;
+}
+
+.section-fold {
+	margin: 0;
+}
+
+.section-fold > summary {
+	cursor: pointer;
+	list-style: revert;
+}
+
+.section-fold[open] > .section-columns {
+	margin-top: 6px;
 }
 
 .section.operational {
