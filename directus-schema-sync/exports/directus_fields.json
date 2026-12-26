@@ -2110,6 +2110,16 @@
   },
   {
     "collection": "billing",
+    "field": "bx_finance_items",
+    "hidden": false,
+    "interface": "input-code",
+    "readonly": false,
+    "required": false,
+    "special": "cast-json",
+    "width": "full"
+  },
+  {
+    "collection": "billing",
     "field": "c",
     "hidden": false,
     "interface": "input",
@@ -2739,6 +2749,15 @@
   },
   {
     "collection": "billing",
+    "field": "payment_note",
+    "hidden": false,
+    "interface": "input",
+    "readonly": false,
+    "required": false,
+    "width": "full"
+  },
+  {
+    "collection": "billing",
     "field": "payment_type",
     "hidden": false,
     "interface": "select-dropdown-m2o",
@@ -3099,6 +3118,194 @@
     "readonly": false,
     "required": false,
     "width": "full"
+  },
+  {
+    "collection": "billing_edit_history",
+    "field": "action",
+    "hidden": false,
+    "interface": "select-dropdown",
+    "options": {
+      "choices": [
+        {
+          "text": "สร้าง",
+          "value": "create"
+        },
+        {
+          "text": "แก้ไข",
+          "value": "update"
+        },
+        {
+          "text": "ลบ",
+          "value": "delete"
+        }
+      ]
+    },
+    "readonly": false,
+    "required": true,
+    "width": "half"
+  },
+  {
+    "collection": "billing_edit_history",
+    "field": "activity_id",
+    "hidden": false,
+    "interface": "input",
+    "readonly": false,
+    "required": false,
+    "width": "half"
+  },
+  {
+    "collection": "billing_edit_history",
+    "field": "actor_name",
+    "hidden": false,
+    "interface": "input",
+    "readonly": false,
+    "required": false,
+    "width": "half"
+  },
+  {
+    "collection": "billing_edit_history",
+    "field": "actor_user",
+    "hidden": false,
+    "interface": "select-dropdown-m2o",
+    "readonly": false,
+    "required": false,
+    "special": "m2o",
+    "width": "half"
+  },
+  {
+    "collection": "billing_edit_history",
+    "field": "billing",
+    "hidden": false,
+    "interface": "input",
+    "note": "รหัสบิล คงไว้แม้บิลถูกลบ",
+    "readonly": false,
+    "required": true,
+    "width": "half"
+  },
+  {
+    "collection": "billing_edit_history",
+    "field": "changed_fields",
+    "hidden": false,
+    "interface": "input-code",
+    "options": {
+      "language": "json"
+    },
+    "readonly": false,
+    "required": false,
+    "special": "cast-json",
+    "width": "full"
+  },
+  {
+    "collection": "billing_edit_history",
+    "field": "date_created",
+    "hidden": true,
+    "interface": "datetime",
+    "readonly": true,
+    "required": false,
+    "special": "date-created",
+    "width": "half"
+  },
+  {
+    "collection": "billing_edit_history",
+    "field": "id",
+    "hidden": true,
+    "interface": "input",
+    "readonly": true,
+    "required": false,
+    "width": "full"
+  },
+  {
+    "collection": "billing_edit_history",
+    "field": "new_values",
+    "hidden": false,
+    "interface": "input-code",
+    "options": {
+      "language": "json"
+    },
+    "readonly": false,
+    "required": false,
+    "special": "cast-json",
+    "width": "full"
+  },
+  {
+    "collection": "billing_edit_history",
+    "field": "note",
+    "hidden": false,
+    "interface": "input-multiline",
+    "readonly": false,
+    "required": false,
+    "width": "full"
+  },
+  {
+    "collection": "billing_edit_history",
+    "field": "occurred_at",
+    "hidden": false,
+    "interface": "datetime",
+    "readonly": false,
+    "required": true,
+    "width": "half"
+  },
+  {
+    "collection": "billing_edit_history",
+    "field": "old_values",
+    "hidden": false,
+    "interface": "input-code",
+    "options": {
+      "language": "json"
+    },
+    "readonly": false,
+    "required": false,
+    "special": "cast-json",
+    "width": "full"
+  },
+  {
+    "collection": "billing_edit_history",
+    "field": "origin",
+    "hidden": false,
+    "interface": "input",
+    "readonly": false,
+    "required": false,
+    "width": "half"
+  },
+  {
+    "collection": "billing_edit_history",
+    "field": "revision_id",
+    "hidden": false,
+    "interface": "input",
+    "readonly": false,
+    "required": false,
+    "width": "half"
+  },
+  {
+    "collection": "billing_edit_history",
+    "field": "source",
+    "hidden": false,
+    "interface": "select-dropdown",
+    "options": {
+      "choices": [
+        {
+          "text": "ผู้ใช้",
+          "value": "user"
+        },
+        {
+          "text": "ระบบ",
+          "value": "flow"
+        }
+      ]
+    },
+    "readonly": false,
+    "required": false,
+    "width": "half"
+  },
+  {
+    "collection": "billing_edit_history",
+    "field": "user_created",
+    "hidden": true,
+    "interface": "select-dropdown-m2o",
+    "readonly": true,
+    "required": false,
+    "special": "user-created",
+    "width": "half"
   },
   {
     "collection": "bx_code",

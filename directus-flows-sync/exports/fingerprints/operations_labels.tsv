@@ -40,6 +40,8 @@
 09cafffb-679b-4613-a53e-9828069295e5	return body ของ data เพื่อนำไป create ต่อ
 09d9ac8c-e63d-48c5-975d-f7093a0f0df1	เช็คว่าเคสนี้สร้าง Ultrasound_work ไปแล้วใช่หรือไม่
 09e2281e-acde-47e9-9784-89a58af6d670	อัพเดทฟิลด์ status, close_case_time ของ progress ตัวสุดท้าย
+0a3f5e46-c58b-4f6e-9d58-5d2cbed2a120	เลือกแถวห้อง US ที่ต้องปิด
+0a5201a4-5bb2-478b-8c14-836748143652	check_queue_status_2
 0a55c8a6-550d-465d-84c1-cfb2e5f98037	อัพเดทจำนวนเงิน
 0a762c3f-45d6-4454-b139-72735f102e45	อ่านข้อมูล Ultrasound_work
 0a889b5a-d657-47c0-be24-e1053ff8c4af	เช็คสถานะของ appointment ว่าเป็นส่งตรวจ หรือไม่
@@ -50,6 +52,7 @@
 0c64b43e-fc74-45da-b34e-48b561ff8972	เช็ค action เป็น confirm_bx ใช่หรือไม่
 0c7a67f0-99b6-4f48-9777-60ce822cee2d	เข้า Trigger Flow Read environment data
 0ca29bba-47bf-4fb2-a02b-27131f942487	Read current modality row
+0d26a3f9-b2c3-485b-b540-bf091c8ab7d1	อ่าน progress ห้อง US ที่ยังเปิด
 0d34d7fe-a28d-4c8b-9716-9ebfce149b34	สร้าง progress แพทย์วินิจฉัย
 0d4e66a2-a176-43dc-b875-f5b8af3f3704	bulk update ไปที่ pacs_sync_info
 0dcf1930-8eaa-4091-ac22-4c620edb0f10	Create Data
@@ -61,6 +64,7 @@
 1114a78f-56ad-444b-821d-529343eb1175	Trigger Flow
 11608282-1f33-4af5-9388-618c17f5f411	อ่านข้อมูล environment
 1180fb3f-c3f8-43c8-87c7-9239e0d554c2	อ่านข้อมูล Appointment 
+11a78ffa-8549-4845-8037-03a506d31081	ประกอบแถวประวัติ
 1261d3f6-5b50-4b38-8f1b-4bfd17f41f3d	return ค่า id ของ progress ตัวสุดท้าย จากข้อมูล worklist ที่ถูกอ่านมาก่อนหน้านี้
 12648482-abe6-4f99-a763-473016f42414	อ่านข้อมูล Ultrasound_Work
 12a7a01f-3d57-4aaf-afd4-cd0c45461ce4	อัพเดทฟิลด์ title, close_cast_time, status ของ progress
@@ -69,6 +73,7 @@
 12e2b43a-c1d8-4caf-84a4-6525553c1e86	ลงเวลาเป็น spot_called_time
 1335a958-bc05-4407-bbd4-ae35d213bb28	เช็คว่าเป็นเคสเปลี่ยนแพทย์ไหม
 1345e278-0f35-44f0-b55a-4e0b208ef5dd	read_data_worklist
+134a26ca-bd87-4eff-a120-062b1d8dbb63	อ่าน activity ของบิล
 139e8f2d-6ed7-4dac-b741-78a69f29dd0f	เลือก coordinate ที่จะเปลี่ยนแพทย์ (รักษา [ถ่ายเพิ่ม-E] ใน detail)
 139f0871-c81b-4e8b-8dc5-de5c0dbed4fc	Create Data
 13d37aff-8aee-448d-bfc4-63761444ba84	อ่านข้อมูล queue ของ appointment ที่อ่านมาก่อนหน้านี้
@@ -78,6 +83,7 @@
 14940bc8-ffa3-41a9-b273-7a471bef9d45	Trigger Flow
 150efad8-cece-452c-aa7a-abfa22fdba27	อ่าน exam BX ที่สร้างใหม่
 157f568a-644d-42d0-97ea-5603d4944a50	อัพเดทฟิลด์ status, close_cast_time ของ progress ตัวสุดท้าย
+15951cc9-5181-4be6-b16b-aed612aa677d	read_repair_users
 1599de8e-b0ab-4e42-a26c-4270bf7aa31b	ผูก billing เข้า finance_work
 15c0461e-17ab-4c21-853b-adffd06392b8	current_time
 15da3db4-92d0-4915-97bf-6d3aa45a62c5	filter หา center income ที่เป็น copy cd
@@ -92,8 +98,10 @@
 184e4429-2e9c-4950-9507-9648edbd29ef	คิดเงิน (MAM)
 184f36b8-e482-4802-a07e-a376177a8938	read_patient_info
 189b2fc0-9b13-4b35-a8ad-b233f808e4a0	สร้าง progress ผู้มาตรวจทำ US (เตียง ?)
+18c4b303-cb39-445d-8edd-f12660cc77d2	อ่าน activity ของบิล
 18cf8f04-afa4-421a-a961-8648e3c73ad3	อัพเดทฟิลด์ title, close_case_time, status ของ progress
 18d43680-4c8a-41a5-9695-5a6b74ee682e	Update Data
+18e638f5-810c-4545-9298-b2d5472395c9	check_queue_status_1
 18e9bf19-3c6f-48a9-9151-c4cba71d50a7	อัพเดท Coordinate ปล่อยกลับบ้าน → แนะนำ BX (case_tag 3, ไม่รีเซ็ต status)
 190a07da-3119-4843-ae71-e821fd7545ab	เข้า Trigger Flow Read environment data
 1913fa4a-1d06-4f53-862c-a7356191662e	สร้างข้อมูล patient_result ตาม body data ที่ถูกส่งมา
@@ -160,6 +168,7 @@
 27facdb2-9e65-4b42-832b-b8a22b1fc5af	sort data by id
 280fef7a-1654-40da-baa5-5920798d50ad	อ่านข้อมูล Ultrasound_work
 2848f7c8-4e68-4880-a4e5-50e34df73cf9	ปิด coordinate [ถ่ายเพิ่ม-E] เป็นเสร็จสิ้น (US ปล่อยกลับบ้าน คิดเงิน)
+285ade1c-bc4b-4f8e-b230-2130a419fd14	เวลาปัจจุบัน
 28dbe5b3-86f9-41cb-b33a-42ae9aae85e7	สร้าง nurse_work รอชำระเงิน
 2907bc57-8828-4905-98e7-7a3140907267	คืนค่าเวลาเริ่มต้นของวันนี้
 293072f3-3387-496f-b1ba-9924d1c6e09f	เช็คว่ามี Coordinate ปล่อยกลับบ้านแล้วหรือยัง
@@ -195,6 +204,7 @@
 3164af1a-52b6-4710-8004-e0b70dad1748	Log to Console
 318742c6-3dd8-490b-a5a5-f2e208602021	อ่าน ultrasound_work ของวันนี้
 31bc574c-8fbf-4567-9436-008d23aed035	check_queue_status_1
+31c71306-b16f-468f-93d0-3a032b7b2b38	เป็นขั้นส่งการเงิน
 33144962-94a0-4cde-b911-056801de5816	อ่าน exam ล่าสุด (ครั้งที่ผ่านมา)
 33317b1a-d05b-4470-b3a4-d2069395b97a	เปลี่ยน has_recommend_bx_form เป็น true
 34421518-f22e-4093-b515-f226e33972bf	return ค่า id ของ progress ตัวสุดท้าย จากข้อมูล worklist ที่ถูกอ่านมาก่อนหน้านี้
@@ -202,6 +212,7 @@
 34e57379-2546-4c58-86c3-428aa31a7a2a	เช็คว่า front_note_1 มี รับผลตรวจวันนี้, รับผลเป็น CD หรือไม่
 34f70b23-33c3-471f-8eab-c4c61ec795f7	read_data_queue
 35806b94-002a-4efa-b928-2586fa724cb7	สร้างข้อมูล exam
+35e186f7-0d7e-4b85-a98b-3f3f6c243b68	อ่าน worklist
 3628e59f-3a1a-45a8-982e-ea9b8e2ce96c	สร้าง progress ส่งต่อเคส
 36bbf4da-28bd-4ec2-aad9-29dbfbc33b67	อ่านข้อมูล queue
 36e844d0-50e2-430b-bf2a-d0799bd5ef3b	อ่านข้อมูล patient_info
@@ -212,6 +223,7 @@
 3755a54d-74a8-45db-8c11-364bb0948e3c	เช็คว่าเป็นเคสส่งทำ ultrasound หรือไม่
 37861d8b-26d6-4dec-b64a-6a256596db34	check_patient_info
 379b1df9-9555-4bdd-a28b-8fec7a6db122	อ่านข้อมูล billing
+37a44053-3de9-4508-b475-0c81469a4777	อ่านข้อมูล progress ตัวสุดท้าย
 37c4e88f-a4d8-4c2f-bdad-28a788940f76	เช็คว่ามี triggerFlows และ action หรือไม่
 37c847ac-8392-440e-911f-92a69edd3949	อ่านข้อมูล doctor_work ที่ผูกกับ exam นี้
 37e1c395-57cf-45b6-b7dd-8a87a9282f2c	ดึงเวลาปัจจุบันออกมา
@@ -242,6 +254,8 @@
 3da5a3eb-3b21-4fcb-a69a-aa1eb2b3418b	อ่านข้อมูล patient_result ที่ถูก trigger
 3e0f380b-d284-4176-8a28-c04a9db991a8	อ่านข้อมูล nurse_work
 3e774713-7aae-442a-9f89-49eec553fcf2	อัพเดทข้อมูล notifications
+3edd0001-2fd1-468b-88d0-5b155ce36f17	read_repair_revisions
+3f1147dd-a003-4088-b5d3-8f83a4b384cd	อ่าน progress ของ worklist
 3fcba7bc-ebb2-4198-9de5-f80b3ff8d901	read_data_worklist
 3fe19f05-4dc5-4691-9831-1e4c9d2e7476	อัพเดทฟิลด์ status ของ patient_result ที่ผูกกับ queue เป็น เรียกคิวแล้ว
 402b78e1-95cf-4a1f-95d9-e83366111013	อัพเดทข้อมูล billing 
@@ -273,7 +287,9 @@
 45be11ee-ee4d-4e1c-8a73-b7db9881699a	ดึงค่า is_front_noti ที่เป็น boolean ออกมา
 45ebc37b-73ea-46a4-8423-d8e6c48aa3ec	อ่านข้อมูล examination
 45fef03d-a498-4b3e-b1a6-b343dfb69654	เข้า Trigger Flow Read environment data
+467e3155-ce1c-444d-bb8c-37f793e32289	บันทึกประวัติ
 46d2e5bb-a790-4335-bd13-a43837e6d80a	อ่านข้อมูล patient_info ตาม id ของ patient_info ที่ผูกมากับคิว
+46dea946-e6ea-4ffe-8b81-7efcc707465d	เช็คว่า progress ตัวสุดท้ายไม่ใช่ เจ้าหน้าที่ Front ส่งตรวจ
 4724eab2-403d-4a8e-aa39-c59808a0838e	สร้างข้อมูล Coordinate (DISABLED — ไม่สร้าง)
 47292ed5-b890-426c-9884-8129d2f193ae	สร้างข้อมูล finance_work
 47c03473-f631-487c-a871-2118e0a24849	อ่านข้อมูล progress ตัวสุดท้าย
@@ -281,6 +297,7 @@
 47d7d849-2a2d-4d10-beb9-b3f2db4a6626	สร้างข้อมูล Center Income
 47ded662-4d85-43f0-a253-f38ffb725239	อ่าน appointment
 4819fc81-9648-44b0-915d-acde3354d0ff	สร้างข้อมูล Center Income
+487e5f27-1903-4dc6-8b47-9d6cc0a7b4e3	บันทึกว่าสร้างแถวประวัติไม่สำเร็จ
 48eff0a9-e03f-41bb-80d7-f18e791d205f	สร้าง nurse_work แบบเรียกคิวแล้ว
 48f72ef2-fe49-41ee-bff1-27b2a4937247	เช็ค + return array ของ exam.id ออกมา
 49ab85ff-8a06-44ed-ab0c-1b2288c77367	เช็คเคสถ่ายเพิ่มคิว E ไม่คิดเงิน (US)
@@ -303,6 +320,7 @@
 4e50f4f4-2557-4a1e-892e-03e772f9d6a5	เช็คว่าเคยทำ mam มาแล้วหรือยัง
 4e6528da-8c02-4865-9d91-6d91afe28911	อ่านข้อมูล appointment
 4e9ef285-0c71-4b5c-a9a2-5a8acce37e89	สร้างข้อมูล Finance Work
+4ea77f94-46ab-41d5-8213-b53b4fe230fc	อ่าน nurse_work
 4ecccd5b-b89e-4eed-8b48-bdfe2d61c88d	Create Data
 4ed71c21-4820-4e87-aa8e-20cac7b48480	เช็คสถานะ finance_work
 4ef11054-b899-47a7-8472-120fac6902bf	อ่านข้อมูล billing
@@ -311,12 +329,14 @@
 4faa0d8b-c341-4b29-8570-4524d9732cce	อัพเดทฟิลด์ status, close_case_time ของ progress ตัวสุดท้าย
 4fec126c-b884-4a26-ae6b-d22c33c621b3	แสดงข้อมูลก่อนหน้า
 4ff132d2-f3d9-4e1b-bb4d-c1851837948c	สร้าง Coordinate ที่ F14 แบบ "ปล่อยเคสกลับบ้าน"
+5008b3f9-18ff-4801-b68f-2b8390c4ceba	สร้าง progress ขั้น BX
 50e1145c-a14f-4f3a-9990-8e7b8fc7741a	อัพเดท finance_work
 515ba19f-a8ee-413e-b70f-288b360c64f2	return ค่า array ของ ID ทั้งหมดจาก notification
 516809cc-e440-4e54-86b9-d3c1f133a2c3	อ่านข้อมูล queue
 518078a0-98be-47aa-9ab2-863f0990d099	อัพเดท Billing
 51b29370-86ea-44df-aa4c-1973eb15f61f	เช็ค action เป็น แพทย์อ่านผลเพิ่ม ใช่หรือไม่
 51b72105-e1ca-4f18-be10-3b869a176dff	เช็ค action เป็น ปล่อยกลับบ้าน หรือ confirm_bx ใช่หรือไม่
+52499fb6-387a-41c1-a11e-69a0b3c2e604	อ่าน appointment
 52651e33-2cee-4e1a-a490-4020c0a3f568	เช็คว่า file อยู่ใน Folder Result Request Form หรือไม่
 53296737-8c1d-4387-af24-25802eac48fe	check_result_type_2
 533d4c1e-9034-4109-8f81-2b2227a12d1e	check_status_patient_result (กำลังออกผล)
@@ -335,6 +355,7 @@
 563c6fa8-f641-4ff8-a3fa-cf579fe75f36	ปิด coordinate [ถ่ายเพิ่ม-E] เป็นเสร็จสิ้น (US ปล่อยกลับบ้าน ไม่คิดเงิน)
 569ebfff-9609-4b87-8d13-54e8cf6ace48	copy_cd_price
 5702e65a-983a-4809-b9b1-9d1b6c7e4f8f	สร้างข้อมูล Finance_work
+576df9c9-8582-4d55-a6b4-0511972d5656	เช็คว่าเป็นคิว BX
 5844810b-e0b9-41d8-a0b7-194bb088346f	check_queu_status_4
 5867ad24-bd9a-4a36-a436-891813f842d9	เช็คว่า status เป็นค่า ส่งต่อแพทย์ ใช่หรือไม่
 58e5ec36-c069-4cb6-ad84-2b306cd76507	สร้าง progress ถ่าย ยกเลิกทำ US
@@ -342,6 +363,7 @@
 5971225b-7962-49af-b5a3-5ef7b8ea4206	เช็คสถานะของ queue ว่าเป็น ยกเลิก ใช่หรือไม่
 59a17f21-3642-498a-b3fe-85544288f339	check_queue_status_2
 5a559416-6287-4d31-a863-7da020dc1e5f	อ่านข้อมูล queue ที่ถูก trigger
+5a8a81d7-565c-42db-b622-7d843b16be84	ตัดสินใจปิดแถวก่อนหน้า
 5a953bef-666b-4020-81b8-59b1c0f95835	Request revisions appointment
 5a9c1a73-423f-4bb9-bf57-772721e21d60	Read procedure
 5ab2dc21-7380-4ffd-863c-f843022e78db	Update Data
@@ -349,6 +371,7 @@
 5affe057-4f53-483e-878f-192329ba8d7e	อ่านข้อมูล patient_info ที่ถูก trigger
 5b042759-8849-45ec-bf1c-5185520d1f64	เช็ค Triggerflows และสถานะ us_work ว่าเป็น รอดำเนินการ ใช่หรือไม่
 5b5af431-3979-470f-8978-c0820232a8e8	เช็คว่า progress ล่าสุด เป็น ถ่าย Mammogram เพิ่ม หรือไม่
+5c8e5511-391f-4835-bbf2-173fd3944d1e	read_repair_history
 5cef6beb-e3ce-4311-9698-64448f0104d9	เช็คว่ามี ultrasound_work ส่งมาไหม
 5d09baa0-00c2-4362-9e31-2173a3ee1dd0	เช็คว่า Progress ตัวสุดท้ายไม่ใช่ ถ่าย Mam เพิ่ม
 5d198dff-33cd-48e7-b6a0-a3570330adde	เช็คว่า queue เป็นตัวแทนมารับผล หรือไม่
@@ -372,6 +395,7 @@
 61de08ba-1cb5-4e03-b27b-8e734c867525	อ่าน finance_work ของ exam เดิม (เช็คสถานะการเงิน)
 61e3b98c-e518-49a0-9600-e48cc3091635	เช็คสถานะ patient_result ว่าเป็น จัดส่งแล้ว หรือไม่
 61e4a1b2-1b1a-4685-9040-9c8f6ee36418	check_queue_status_2
+61fb52ab-0c72-4a38-b0f8-154a89d723d5	check_queue_m
 623ed232-ba3d-4707-ac3e-90e6a5a6959e	อัพเดทฟิลด์ status, close_case_time ของ progress ตัวสุดท้าย
 62520aff-968f-4317-9e3d-d5c3c0adf958	สร้างข้อมูล billing
 6267c4ca-a736-4625-a567-54fdc7ba0116	อัพเดท appointment_bx_id ที่ appointment
@@ -397,6 +421,7 @@
 67b3cc16-f455-4b1c-978e-45ffc691dc79	อ่าน coordinate ที่หมอรับเคสจาก doctor_work ของงาน US นี้ (เช็คคิว E)
 68578121-e432-4a13-a584-ad31e1bc0cdc	อัพเดทสถานะ Queue ให้เป็น เสร็จสิ้น
 686f8f72-f5e5-423d-9a8c-c29f7d8132fc	เช็คว่า progress ตัวสุดท้ายไม่ใช่ เจ้าหน้าที่บันทึกเลขที่ใบเสร็จ
+688f726f-e13d-4263-b3b5-79a19f17c5f8	ปิดแถวสัมภาษณ์หรือ Mam ของเคส BX
 68f48c30-c81d-43a1-a183-e7100e34d095	return ค่าวัน-เวลาของตอนนี้
 690634d8-2f25-4db8-8455-1ec6c9d302c6	สร้าง progress เจ้าหน้าที่ออกใบเรียกเก็บค่าบริการ
 696acf1f-f08d-4b68-8bda-1a5736f0b64e	อัพเดทฟิลด์ pid ของ patient_info ตาม id
@@ -425,13 +450,16 @@
 6e5af4a9-da57-4c4c-ad7c-656d547c447e	เช็คว่าเป็นเคสเปลี่ยนแพทย์ไหม
 6e7db230-f050-478a-8825-d792086e59ae	return ค่าวัน-เวลาของตอนนี้
 6ea1cabe-973f-489c-abe7-d106b2e002ef	เช็คว่าสถานะเกี่ยวข้องกับการส่งไปหาแพทย์หรือไม่
+6eaf3637-9f1c-4e01-bae1-dc85a557d348	อ่าน revision ของบิล
 6efd3654-a5d4-4fbe-870d-adc681d53b6f	เช็คเงื่อนไข bx_status
 6f0c124f-40f2-4f4d-adb1-531485414b89	อัพเดทสถานะ doctor_work ของหมอคนนั้นเป็น "ส่ง us แล้ว"
+6f27a473-3b6b-4b2e-9389-9d813f718dba	ใส่ชื่อแพทย์ในแถวอ่านผลเพิ่มของเคส BX
 6f4ab2f4-6af1-49be-9a14-7ed34a754e7b	อัพเดตข้อมูลใน nurse_work
 6f530150-558b-45da-a8ad-77af9e4a9511	เข้า Trigger Flow Progress Created
 700b7d27-89fd-45ac-b4b2-610f451a3724	check_result_type_1
 70384f0d-b062-4600-b512-86640e250bb2	current_time
 704c4947-bda5-4e31-b78f-f48a4947747d	เข้า Trigger Flow Progress Created
+709b5e0c-91f2-4fac-91da-11122ad46d91	Trigger Flow
 716baf61-077c-47e7-8af7-8e7db7615de3	Operation คิดเงิน
 7215494a-611a-4297-b245-a002192a0db7	ล้างข้อมูลหมอใน coordinate
 722166d7-c75a-48a3-8466-278db03c6376	เช็คว่าเป็น nurse_work ที่ถูกสร้างจาก [id-5] ไหม
@@ -439,12 +467,14 @@
 727c0ffd-9a67-40ba-bc8e-f7a902b53989	เช็คว่า status เป็นค่า รอปรึกษาแพทย์ ใช่หรือไม่
 728f0f98-c077-448a-944b-9740b0018744	เช็คว่า exam ที่ผูกกับ ultrasound นี้เป็นตัวล่าสุดไหม
 73f79828-06fe-4d19-9df5-38d73eefe429	อ่านข้อมูล examination_general
+74266d69-9b80-4523-8808-bb669876a6ce	Create Data
 742cc2f8-c972-45e7-8c70-fcaf24f13a99	เช็คว่ามี triggerFlows และ status ว่าเป็น ขอเปลี่ยนแพทย์ ใช่หรือไม่
 74379349-c07a-4b8d-a544-543eff96bce2	ปั้น Body ก่อนยิง API
 74dfa88b-5bb4-4eb3-a942-6ea86b227642	เช็ค ultrasound_work ว่าอยู่ในระหว่างกำลังดำเนินการไหม
 74fc7f0b-6be9-4a05-8893-81955ec4b8c5	เพิ่ม exam_date ลงใน examination
 752941d2-0719-4cbc-8f35-f3d79e31ab9e	เปลี่ยน status ของ exam เป็น "ส่งต่อแพทย์"
 752a7b27-ad4f-4a65-bd2a-f2bb1c60e8db	อ่านข้อมูล appointment ที่ถูก trigger
+7536bd70-1c7d-4ee1-a67f-2a18a0f182e4	ปิดแถวห้อง US ของเคส BX
 75977bc3-d8b7-47d3-846d-3bda364029ad	อัพเดท end_time worklist
 75aae28f-d234-477b-9e9d-6b5d1560ca27	เช็คว่า progress ตัวสุดท้ายไม่ใช่แพทย์ส่ง US
 764cde67-2c01-4775-a7e1-05a3f5069055	เข้า Trigger Flow Progress Created (v.ส่ง id)
@@ -474,6 +504,7 @@
 7b3b9c52-342c-4234-8328-fd6d9b2fc231	เข้า Trigger Flow [Progress Created]
 7b5aa404-5fb8-4eea-a4f9-34da82d5dc48	เช็คว่าหมอกดรับเคสเอง
 7b5c1c90-56d0-4740-93d6-9fe58388afaa	stamp เวลา end_time
+7b911f9a-fecf-4e52-92cf-216a28ba99c8	มีแถวห้อง US ที่ต้องปิด
 7bfac020-f52d-4b2e-95c8-f12c842c4ec7	อัพเดต status ของ doctor_work (เคสหลัง US)
 7bfea05c-5bad-4136-b0a8-124c5dd5349a	อัพเดทฟิลด์ status, close_case_time ของ progress ตัวสุดท้าย
 7c48ef4a-8562-4b41-88d7-0b1a31715064	อัพเดทฟิลด์ appointment_status ของ appointment ที่ผูกอยู่กับ queue
@@ -482,6 +513,7 @@
 7cc45765-3563-48b4-8dbe-0a2098211b4d	เช็คว่า หมอปล่อยกลับบ้านที่ Location ics ใช่หรือไม่
 7cd09f3a-d73d-486c-b593-e09dc27c9292	สร้าง payload
 7d3cedfe-1098-40fa-82de-548eaff3e9bf	เข้า Trigger Flow Progress Created (v.ส่ง id)
+7d6d0f1e-be00-4260-9cfa-fff7fd70fe5f	check_queue_status_3
 7de9530c-e17c-446f-b3b0-461fbf4a8b31	อ่านข้อมูล queue ที่ถูก trigger
 7e017fed-2018-4a4e-9bf1-912a64defe5c	เช็คว่า F14 Report คือ ยกเลิกเคส หรือไม่
 7e36d0ca-df51-4fa8-9d79-060a433ca44f	อัพเดทข้อมูล Finance Work
@@ -493,12 +525,15 @@
 7efc4dbb-1352-450f-9fa6-ed34a7856fa2	เช็ค exam ยังไม่ผูก nurse_work
 7f0dfae3-5bdd-46ac-a883-6769d15551f5	สร้าง coordinate ที่ F14 แบบ "ปล่อยเคสกลับบ้าน"
 7f5369ee-836c-45c1-866c-30cbc9d82f2c	อัพเดต noti ให้เป็นอ่านแล้ว
+7fd89e1b-d59f-48f8-894e-1b23f831e6a8	check_update_queue_status
+7fef5cc4-06ef-443e-adfd-b02e77a0f048	บันทึกว่าเขียนประวัติไม่สำเร็จ
 80286859-0ab8-4912-800e-bd34353f2af6	อ่านข้อมูล worklist ที่ผูกอยู่กับ queue 
 804a1935-d583-4f57-8729-d53d908a8a4c	เข้า Trigger Flow Progress Created (v.ส่ง id)
 8058cade-55e9-4cb3-a17e-6bda6e0897a2	เช็คเงื่อนไขอัพเดท bx_status ของนัดหมาย
 80c766e4-f3db-445a-8e43-c6f15195bbdc	Trigger Flow
 80d9d074-7144-4d6c-83b2-4ce81243b6f5	Trigger Flow
 818ed4f8-2288-4c4e-b789-baf00ac3d029	เช็คว่า file อยู่ใน Folder Referral Form หรือไม่
+8195e372-e596-4b01-86f3-4164018d3ab5	create_repair_history
 82256ef0-d02b-434a-81f4-b8ae9b186941	สร้างข้อมูล nurse_work
 8271f639-cbfb-4902-b3a9-8fe17357924b	สร้าง progress แจ้งชำระเงิน
 829a3a11-2a96-488a-8244-143301d5f7a2	Update Data
@@ -513,11 +548,14 @@
 83e90f46-089b-4b8b-9b57-0c6144883e91	เช็คว่าส่ง exam_date มาไหม
 83ef9e30-dd7d-49c3-9adc-04c19541aa94	เข้า Trigger Flow Progress Created
 8408cca3-4a31-4a13-b54e-c1a53c9c2896	Trigger Flow
+846a5915-4777-4a81-bf78-289aac250ff3	อ่านผู้กระทำ
 84f127d2-4a56-4ee3-93aa-6e988edb5af2	Create Data
 850fc90c-3363-40ca-ac03-3edf2a1a4118	ลบ Center Income
 859d1d47-31d0-4aba-8a6e-5d710aa67567	อ่านข้อมูล appointment
 85bfe0d7-db3e-4bdc-932b-9d9fe4e1345a	return body ของ data เพื่อนำไป create ต่อ
+86613a49-07e0-4f08-b23e-e5278520c5e0	read_repair_activities
 868a457b-88f8-48b8-b12c-9ebe1ca68af0	อ่านข้อมูล exam
+86a8da70-13f7-43ce-9410-981aea5a808f	อ่าน revision ของบิล
 86e45252-4e23-4831-9a6b-275dc582cb99	อัพเดทข้อมูล doctor_work
 87bee657-35e9-43fa-83c8-bb4e2a09eb31	Check PATCH
 87eb88a0-c768-4d62-8d2c-5b1de7e3f7a9	อัพเดทสถานะ progress ตัวสุดท้ายให้เป็น เสร็จสิ้น และเวลาปิดเคส
@@ -549,6 +587,7 @@
 8da0cf4e-e146-4704-b6bf-b79321122883	เช็คสถานะตัวสุดท้ายของ progress ว่าไม่ใช่ ยกเลิกเรียกคิวหรือ ไม่
 8db44af9-56c5-4140-8ea2-02ff28debf0c	สร้าง progress แจ้งชำระเงิน
 8dc73caf-5382-4dcc-9695-7c54332d85de	อ่านข้อมูล progress ตัวสุดท้าย
+8e0bba78-6458-4c4d-b246-d60ce88c30b9	อ่าน queue
 8e1c74b8-08a3-4279-8e26-e41053885df9	อ่านข้อมูล nurse_work
 8e57b166-498a-4ca3-a116-2f68277620a4	อัพเดทฟิลด์ is_change_time_slot ของ appointment ที่ถูก trigger
 8ed16748-d00d-4ae6-a9fb-80d8a9bf2a50	return ค่า id ของ progress ตัวสุดท้าย จากข้อมูล worklist ที่ถูกอ่านมาก่อนหน้านี้
@@ -558,12 +597,14 @@
 8fbf5f92-9d76-4a9a-85f1-ea1ef70f81b5	อ่านข้อมูล discount
 90636ef6-44fb-42e6-b4d9-a4c1832c9aab	อัพเดทฟิลด์ status, close_case_time ของ progress ตัวสุดท้าย
 9126213b-0c52-4dc0-8c91-67167d29d35b	read_data_queue
+91cde452-1ebf-4609-b376-230bbed97e3c	เลือกแถวสัมภาษณ์หรือ Mam ที่ต้องปิด
 91d4e2ee-5c31-41ea-a878-3766d2783f3e	อัพเดต noti ให้เป็นอ่านแล้ว
 91ebada2-4f75-450a-a23b-d9944c01ba56	เช็คว่ามี examination หรือยัง
 91ecb393-f162-43ad-baa5-97817e8a4a35	อ่านข้อมูล patient_result
 92a3d0c6-fa16-4c42-9c9e-de12a2019fac	อ่านข้อมูล discount
 92b2ec9b-8d17-4230-a3ff-6f2df5b33f31	อ่านข้อมูล worklist 
 92d73fb2-cb8e-49d9-b69d-c9cfda1be346	อ่านข้อมูล examination
+933a4c71-ef2d-4054-88ca-ef8d21e13e9e	สร้าง progress แพทย์อ่านผลเพิ่มของเคส BX
 93b82c03-d4b0-4d1a-8bea-cb47532b3dba	อัพเดทฟิลด์ status, close_case_time ของ progress ตัวสุดท้าย
 93c548a5-e656-477e-abb0-ed878de9f79b	Update Data
 93eabd18-1557-44ae-925a-8fe09f5e768f	เช็คว่า progress ตัวสุดท้ายไม่ใช่ เจ้าหน้าที่ Front ส่งตรวจ
@@ -586,9 +627,12 @@
 98f28f2d-f0ed-4443-a5de-cc6ae3a6e408	เข้า Trigger Flow Read environment data
 99147fd7-7423-40c5-8374-354430fe211b	อ่านข้อมูล Finance_work
 99299cc4-f98c-4950-b194-6b14b8e1788e	เช็คว่ามี statusTriggerFlows และ status เป็น รับเคส หรือไม่
+9938ffe9-c3ca-4930-8347-bc721f2cc64e	บันทึกประวัติ
 997035ca-4714-4a1f-b525-d8668c1d462a	Update Data
 99a1e5fc-14b4-4523-8a21-23e63668deb6	อ่านข้อมูล Ultrasound_work
 99a9bab8-367d-4e18-aa46-ab6235dfa247	Trigger Flow
+99b14f53-942b-44a1-9b7b-d9dd9a7df293	ประกอบแถวประวัติ
+99d26207-4389-4c7a-9968-e5053f4fee2b	บันทึกว่าสร้างแถวประวัติไม่สำเร็จ
 9a23c65b-d297-445b-a47a-9d2a4492a93c	สร้างข้อมูล Finance Work
 9a362427-5210-45d3-9e4c-d7e62b965312	อ่านข้อมูล nurse_work
 9a383f7d-ea12-4b89-8648-ea32fb053f3e	อ่านข้อมูล Ultrasound_work
@@ -600,6 +644,7 @@
 9af25f42-d40f-45a9-966f-c746851d6f76	query ข้อมูลของ user โดยใช้ id ที่อยู่ใน progress
 9b0a5d63-63fc-4800-b0bd-4399266e1bc9	อ่านข้อมูล queue ตาม id ที่ถูกสร้าง
 9b3b1cb7-748a-4b3e-ba59-c27bcd1135fe	แก้ไข exam_date
+9b50144f-bd82-4bd3-92c3-329d3d35ecd1	อ่านประวัติที่มีแล้ว
 9bac2d89-e960-4aad-ab39-a41b926e9aca	อ่านข้อมูล queue ที่ถูก trigger
 9bb7ee61-6361-4ed5-ac90-39ce139bd07d	สร้าง progress แพทย์ส่ง US
 9bc1a1b4-05b6-456c-939e-e82fd04522ce	อ่านข้อมูล Billing
@@ -612,6 +657,7 @@
 9e092224-7141-4251-b8af-7bbe9b4bdb21		Compute next corrected
 9e154126-47a8-4692-982d-3ffd7ec5d792	เช็คว่า front_note_1 มี รับผลตรวจวันนี้, รับผลเป็น CD หรือไม่
 9e7dc062-9503-4bef-a177-17058c1ede7e	เช็คเงื่อนไขสร้าง nurse_work (tech)
+9ee2c2a0-1f88-4557-af00-0db1523b2f94	ปิดแถวส่งการเงินแล้ว
 9f432fa3-09db-4851-bb79-d1499cc7ff42	อัพเดทสถานะ Ultrasound_Work
 9f4e54e0-b002-4aed-a2e7-a00d0323e5f1	อ่านข้อมูล pacs_sync_info
 9f60c0f2-0809-4320-bbcb-30d7ff11280e	อ่านข้อมูล appointment
@@ -633,6 +679,7 @@ a483747f-7f49-4516-9c8d-2ef073721d9b	อ่านข้อมูล exam_cost
 a4e7af8b-7ba1-4472-ba52-b6d30e05413a	อัพเดทฟิลด์ appointment_status ของ appointment ที่ผูกกับ queue ให้เป็น ยังไม่ถึงเวลานัด/ยังไม่มา
 a5087141-4e7b-4d8e-9a8d-8e70fa7b40df	แก้ไข Center Income
 a56e55c9-8864-462d-9215-48591b672ac3	อัพเดท Billing
+a6bd724f-8161-4e96-947c-74c6d3a17c14	อ่านประวัติที่มีแล้ว
 a6fd97a2-37b2-496f-93b9-1529bf9afa81	เช็ค appointment ว่ารับผล copy_cd ไหม
 a712a779-0732-449b-9c73-09d683fb2639	check_queue_status_3
 a726a6d2-5fc9-4e27-b5bf-315170076e05	อ่านข้อมูล doctor_work ที่ผูกกับ exam นี้
@@ -645,6 +692,7 @@ a7c3e1d0-4b2f-4a91-9c6e-1d0970a11e01	อ่าน doctor_work เดิมขอ
 a7c3e1d0-4b2f-4a91-9c6e-1d0970a11e02	มี doctor_work ของ nurse_work นี้แล้วหรือไม่
 a7c3e1d0-4b2f-4a91-9c6e-1d0970a11e03	อัปเดต doctor_work เดิมเป็นรออ่านผลก่อนเจาะ
 a7c71161-35c4-4810-9446-3d678e707998	อ่านข้อมูล examination
+a87879f2-b47c-467d-8db3-d2e47ee8823d	อ่านผู้กระทำ
 a957c5f1-a6e8-4f68-add4-a4e33ae169db	อ่านข้อมูล appointment
 a9b38de3-3c19-44a0-9f4f-f0f40c89947c	last_no_progress
 a9c41096-0580-43c7-a774-6e08ffb0bf8f	สร้าง progress ขอเปลี่ยนเตียง
@@ -659,8 +707,10 @@ ab821374-3f1c-4918-8a4b-0bf8007bede9	อ่านข้อมูล billing
 ab83ee75-50ac-4b9c-8d45-a8412d5cd7c8	เช็คว่า trigger_flows เป็น "doctor_work" หรือไม่ 
 abc2ef17-79cb-4527-bdf2-a03ba18fc93f	อัพเดทข้อมูล notification
 abd5dfbc-ca0a-4303-8069-b250b9862610	read all patient_info data
+abfa2d95-b670-452e-bb42-368bfe6f75c7	สร้างแถวใหม่ถ้ายังไม่มีขั้นนี้
 abffb104-2300-44bf-a38c-db99044a3ee7	เช็คว่ามี statusTriggerFlows หรือไม่
 ac0dbe08-f44f-42c0-bb31-c678c9c01c59	เช็คว่ามี doctor_work หรือยัง
+ac6ed8df-fd22-4e0e-8f62-48633fe62d3c	ใส่ชื่อเจ้าหน้าที่
 ad049129-e809-420a-9959-016e0049f74d	read_data_worklist
 ad564ea8-1d44-494a-b088-c5b0a8ceb0f0	อ่านข้อมูล Coordinate
 ad6d3d7a-3ddd-4de9-abda-eaba4c8facc5	Pick nurse_work
@@ -691,6 +741,8 @@ b4b4ffb9-600c-4d9f-8b08-3949c0bc4c81	สร้าง examination
 b543351e-66d2-42bf-b9ba-8e1108a64000	เช็คว่ามี statusTriggerFlows และ status เป็น ขอเปลี่ยนเตียง หรือไม่
 b54c528e-42c7-4f7f-a3aa-f8d8f6b335f0	เช็คว่าเคสนี้เคยสร้าง Coordinate ใช่หรือไม่
 b5528219-a2b5-4d03-b87b-1f34d5852353	อ่านข้อมูล patient_info ที่ผูกกับ appointment
+b56f2e8c-c8bf-418e-ab17-0a9ae34f3c51	build_repair_payload
+b5896766-335a-4e9c-bf6b-9dc85f1083ab	read_data_queue
 b597abd0-fc07-4f3c-9ca7-9b7588ff2c5e	return ค่า array ของ ID ทั้งหมดจาก notifications
 b5d95e32-7633-4e47-beaa-c88bdba34352	check_queue_r
 b6e11f73-e864-42e5-9904-37e6ce51aa7b	เช็คว่า data ที่มาจาก read_us_pacs_sync_infos มี length > 0 ไหม
@@ -732,12 +784,14 @@ c05a5cb8-1abf-4249-8371-6e3990328e49	Trigger Flow
 c0764b84-82c6-477f-a75a-09ab8e72e766	อ่านข้อมูล queue ทั้งหมดที่เป็นสถานะ รอเรียกคิว, เรียกคิวแล้ว
 c0a85a54-c48c-42c0-abb4-28ebc3b08db1	read_data_worklist
 c10c1486-f31f-4c37-a478-7231340e35b5	อ่านข้อมูล Coordinate
+c147cb7f-703a-4ac2-aaa7-75c791687bf3	มีแถวก่อนหน้าที่ต้องปิด
 c1bda475-1ffe-4029-9286-68bc95df4e7f	อ่านข้อมูล doctor_work
 c1d46765-2a91-4f98-a146-1e34421cf023	อ่านค่า ultrasound_work ที่เกี่ยวข้อง
 c1e7dcb2-0125-4c82-b544-85bcd78b8c5e	วิเคราะห์ pacs_sync_infos ว่าเคยทำ MAM/US หรือยัง
 c210995d-6697-4e7b-be3d-dda8c386e122	เข้า Trigger Flow Progress Created
 c237e2b8-08d0-4232-8844-692f55dfa02b	update_current_examination_history
 c23cbf7f-d3a5-4925-ba2e-f92297cba54f	check_queue_status_2
+c246b0df-bf58-486d-ab04-ae120005aa05	สร้าง progress การเงิน
 c29aa505-d3bb-4459-8884-8f9115546685	Log to Console
 c2af3dfb-6550-414f-b337-13ec7113eb30	อ่านข้อมูล queue
 c35e0bb8-bcdc-4067-92c2-fec71bd6c0a3	เช็คว่ามี statusTriggerFlows และ status เป็น ถ่ายสำเร็จ หรือไม่
@@ -768,8 +822,10 @@ c88e3fee-92ad-4628-bf28-077119a73670	อ่านข้อมูล address
 c8a0c4d2-6b9b-40cc-b1c8-1e4443701cf6	อ่านข้อมูล exam ที่พึ่งถูกสร้าง
 c8a677e3-5147-4fbc-b034-135fc70f518f	เช็คว่ามี statusTriggerFlows และสถานะเป็น F14/ยกเลิก หรือไม่
 c8a79719-448b-4716-8769-7d0f30d71817	read appointment data
+c8d8be64-9851-474a-960b-feaaa6e2a3f1	check_queue_status_4
 c938824e-39d3-4dd2-9535-d43b113ba34e	เช็คว่าเป็น action create หรือ update
 c9dd914f-a0d9-4c9a-a33b-db422176f8e0	อ่านข้อมูล Pacs_Sync_info
+ca55db9b-f3cc-436d-a560-6874e540b25b	เช็คเคส BX ส่งต่อพยาบาล
 ca5bbd4e-4af5-4b66-9518-00973dab4328	read_copy_cd_cost
 caa25817-008b-4de8-915d-9ad6e0a8f803	เช็คว่าเป็นเคสส่งปรึกษาแพทย์ไหม
 cb35e5cb-4cab-4ac7-a7d2-9080373a58b6	อัพเดทข้อมูล exam ฟิลด์ หมอ
@@ -791,22 +847,27 @@ d0133198-8b66-4062-82bf-8aedf76fdcd3	เลือกคิว E (queue_e) จา
 d046f335-999e-4ef3-9361-53be155f14b9		Skip - not unsign
 d086f883-d9ee-4a25-9973-46defa0a30a3	เช็คว่าเป็นคิว M หรือไม่
 d0aed853-9e61-4baf-8926-c3c91df65dbd	เช็คว่า status เป็นกรณี "รับเคส" หรือไม่
+d1dfa1aa-504c-425a-bb4a-50822bddd67d	ปิด progress ก่อนหน้า
 d2b985a6-6d92-4fc7-ba94-893b8a8a7d6e	อัพเดทฟิลด์ appointment_status ของ appointment ที่ผูกกับ queue ให้เป็น รอเรียกคิว
+d2bad946-2543-4ea0-99a4-ad5391f38421	Update Data
 d309a5ad-d197-4bba-bcc8-e74267537d80	เช็คว่ามี statusTriggerFlows และ status เป็น ยกเลิก หรือไม่
 d34de265-d94c-44cd-95c1-7a5d6b3b3ae9	อ่านข้อมูล progress ตัวสุดท้าย
 d36bd7a2-0608-4b7b-9ec6-078047461882	query ข้อมูลของ user โดยใช้ id ที่อยู่ใน progress
 d36d01aa-caf6-4157-8bac-74e222b0e504	Trigger Flow
 d3d569a5-5c42-4aa7-89f9-14cd7176625b	สร้าง Coordinate ที่ F14 แบบ "รอปรึกษาแพทย์"
+d3d5740e-4ca3-4fe4-9c0f-e5f45c3a8ec2	last_no_progress
 d40f1e95-6b40-41a2-ad66-558c443b6232	เช็คว่า Location ics ใช่หรือไม่ (เคสไม่คิดเงิน)
 d414e8a3-dee0-4698-b5a0-5e009789a74b	last_no_progress
 d438f5f0-0d3e-4221-bbb3-526c04ac8821	check_queue_status_4
 d44b81d1-22a3-43eb-ac15-b91bcc7a4eca	สร้าง payload สำหรับ bulk update
 d45119b7-0d47-4bff-a007-e3568b0544a6	check_queue_k
+d4910e06-aad8-44a4-86f2-68ba56b922dc	เคส BX แพทย์อ่านผลเพิ่ม
 d4a08706-1932-4d2a-8534-ebeb21edbbd1	Trigger Flow
 d507371d-5f0d-4825-9dbd-5c1e171e7b95	อัพเดทสถานะ doctor_work ของหมอคนนั้นเป็น "รออ่านผล"
 d551d694-a08f-476b-ac00-67b57c1e9039	ปรับ status ของคิวเป็น "เสร็จสิ้น"
 d55376a9-be58-4473-a594-024771b82997	สร้างข้อมูล billing
 d59c0108-3512-4ba5-9f16-993c2cc93d17	สร้างข้อมูล doctor_work
+d607ccab-8d67-4bd7-9c76-3b5af44ecd65	ข้ามถ้าหัวข้อเดิม
 d61ba106-f516-48de-a02a-04ea535174a4	return ค่า array ของ ID ทั้งหมดจาก notifications
 d663531c-2a58-4cee-9bcb-c57bfc981dd2	อัพเดทฟิลด์ status, close_cast_time ของ progress ตัวสุดท้าย
 d680693d-2b49-4c5a-a485-95bbfa1d89e5	สร้าง progress รอปรึกษาแพทย์
@@ -826,6 +887,7 @@ da83e3bc-6ba1-4960-b31d-29b343ca41f6	อ่านข้อมูล queue
 dad45528-69a1-400b-ade5-c5a85d0de54a	อ่านข้อมูล appointment ที่ถูก trigger
 db84d91a-9199-4bba-a8c8-3f0d95f887a8	ลบเวลาเริ่มใน pacs_sync_info ที่เกี่ยวข้องทั้งหมด
 dbcd4000-2aab-4ecf-a67f-e82ea393195d	อ่านข้อมูล progress ตัวสุดท้าย
+dbd74a3f-7498-4e38-8540-6a1de9002c3c	read_data_worklist
 dc023ea6-3d7b-4fd7-baf7-2d342f748348	เปลี่ยนสถานะเป็น "รอเรียกคิว"
 dcc6ecad-947b-41da-b7ef-dbd1ff9f8d69	เช็คสถานะ appointment ว่าเป็น ไม่มาตามนัด หรือยกเลิกนัด หรือไม่
 dcd027ff-23db-411b-9580-8711230d5dc9	check_last_progress (รับผล)
@@ -845,6 +907,7 @@ df94a8e5-92f4-4f31-93bb-240e94944fee	อัพเดตจำนวนภาพ�
 dfca3d1b-083a-4388-a626-e23540fd5f90	อ่านข้อมูล appointment
 dff5b6bf-6c7e-4522-9a9a-54ebf42f6c61	อ่านข้อมูลจาก patient_info
 e085f651-7f3a-4c87-b4d1-e1cb80be3ee5	Log to Console
+e0bfb24d-09cd-40b6-b1b4-aaa6b9af8fc1	ใส่ชื่อเจ้าหน้าที่การเงิน
 e10cfe20-5c83-4f56-9630-580c94ee0194	เช็ค confirm จำนวนรูป
 e10e40a3-d832-4875-bbdc-0b88ade461b3	เช็คว่าเป็นคิว R หรือไม่
 e13f209e-8d33-461d-bdd6-9548aad2d7f2	สร้างข้อมูล Finance_work
@@ -856,6 +919,7 @@ e2142efc-251d-4b1a-a934-2f8b3d1afb30	อัพเดท Billing
 e220f43c-4749-4771-8417-4d3af87b5bc6	อัพเดทสถานะคิวทั้งหมดให้เป็น ยกเลิกคิว
 e23c300e-c0ee-4a50-aaed-441c7026ab32	check_last_examination_is_not_null
 e273937b-6760-411f-bbd2-c143eb7e2245	เช็คว่าเป็น ultrasound เก่า + สถานะเป็น sign to pacs หรือไม่
+e385fb4c-70a3-489c-a9ea-865ab63dd757	เช็คเคส BX คืนพยาบาลหรืออ่านผลเพิ่ม
 e3ebf72c-ce1f-45e7-bce1-c71733e09cd4	อ่านค่า record ของ appointment 
 e4322816-86bb-49a7-aa93-300cf7e10ee0	Create Data
 e4dcc5e5-8652-48e8-ad70-562e1bbfeb9e	last_no_progress
@@ -863,6 +927,7 @@ e4e813bb-1a0f-4df8-9577-3ca4f48fa9f0	read_data_patient_result
 e511b6f6-9131-44ec-9100-265b1de52c1d	check_information_type
 e5125879-3f3a-4d0b-96f8-dc76a5187002	อ่านข้อมูล Center income
 e5369359-c3d9-4782-bba9-acb12207d06b	เข้า Trigger Flow Progress Created
+e59b8d5e-c73c-4284-afad-789d9f373766	current_time
 e59c83bc-589d-41e3-bae4-31fb5f453d3f	อ่านข้อมูล financa_work
 e5e423f9-3a07-4bcf-9c05-e12fdd8eb015	เช็คแผนกและยังไม่มีนัด BX
 e645f01b-1344-463d-8e4b-10aee51adfd9	check_last_progress (ชำระเงิน)
@@ -871,6 +936,7 @@ e696e574-540e-4c80-927d-5170023272d7	เช็คว่ามี doctor_work_id 
 e6f2a170-4c0e-4460-8e58-bd5216bf593a	อ่านราคาค่าตรวจ
 e737c04f-8e1c-4b4a-9310-cb855349b083	read_data_queue
 e75dc90c-08ed-4d04-afc6-cb09e38d03bd	อ่านข้อมูล worklist ของ queue ที่อ่านมาก่อนหน้านี้
+e76ab228-e598-4705-9428-b396182f9c54	บันทึกว่าเขียนประวัติไม่สำเร็จ
 e791e830-2e9c-45d6-adc5-f1cc5d018aa2	return ค่าวัน-เวลาของตอนนี้
 e7e97331-fdee-4b2e-8629-89313585573b	อ่านข้อมูลจาก pacs_sync_info
 e8368cc8-f59b-49e2-bbae-a916353cd652	อ่านข้อมูล finance_work
@@ -883,6 +949,7 @@ ea0ba221-8ff0-4e62-a667-ac5d4209eefb	อ่านค่า recommend_bx_form ท
 ea26567e-aaba-46ce-91f1-40a42849bebf	สร้าง notification ที่เจ้าหน้าที่ F14
 eabc22bb-d1a1-4854-b26f-8ab18a7f458f	check_patient_result_status
 ead995f8-543d-45a7-abac-d63bdf11e28c	ปิด coordinate ที่หมอรับเคสเป็นเสร็จสิ้น (ICS ไม่คิดเงิน)
+eb3726a2-ea0b-46ba-bd89-7b45b9925810	Update Data
 eb673619-c46f-42e9-8d07-908482611878	เข้า Trigger Flow Progress Created (v.ส่ง id)
 ec87be42-d8c3-4a99-b7fb-e4925477ed98	อ่านข้อมูล queue
 ec8e47a6-ff82-4f1f-bcec-9623fd6fb88e	อ่านข้อมูล patient_info
@@ -912,6 +979,7 @@ f21260e8-0ae2-42fa-89e6-e4d5fba5b48c	เช็คว่า bx_status = 17 หร
 f21e358d-22b5-4fcb-9cef-a8d05c01a175	Log to Console
 f223058c-eac8-4e92-bdcf-dbef9a83906a	อ่านข้อมูล queue ที่ถูก trigger
 f225503f-342c-4fda-8778-d55b31296e2c	อ่าน examination_general ของ exam ต้นทาง
+f235fcb9-208d-4271-8bad-40f98580d425	Trigger Flow
 f251a7f6-ce3a-485d-b867-72d133b3f73c	คิดเงิน (MAM)
 f2b88382-312f-45cc-bc52-20d14fac1a5a	เข้า Trigger Flow เช็คสถานะ Progress ตัวสุดท้าย
 f2e7eb3c-9233-4154-b7d5-3c63ad41fa46	PACS Sync Operation
@@ -935,15 +1003,18 @@ f667429d-0afc-4e01-83ea-779867f373c1	เช็คสถานะ nurse_work, act
 f76613f2-9542-47ac-9b38-8447db9432a4	อัพเดทฟิลด์ email ต่อท้ายด้วย @thanyarak.or.th
 f767d8b7-aa3f-47d9-b10e-9036d8b5be36	สร้าง progress ขอเปลี่ยนแพทย์
 f78a5f72-a877-4efc-9443-1b3df91ac38b	อ่านข้อมูล appointment
+f796d8bb-0c4d-4f51-a999-0de14b59509e	Trigger Flow
 f866a263-627a-462d-a551-59c369f5e614	อ่านข้อมูล exam
 f8acc5fa-4af4-4279-affa-14b23c36dbf2	Check DELETE
 f8ed4e09-1a5a-4f4b-add4-f1f40105ae83	last_no_progress
 f90d0acb-70d4-4bf1-9825-0abc5fac855c	เช็คว่ามี Mammogram หรือไม่ แล้ว return แผนกออกไป
 f9865b18-2aa1-40ee-85ac-17e423dfe7dd	ลบข้อมูลที่ doctor_work เมื่อคืนเคส
 f9e05871-9549-4fd8-b879-9c0bbbf41665	อ่านข้อมูล pacs_sync_info
+f9f38a73-f943-4328-88ba-301486fae20c	แปลง bx_status เป็นแถว Tracking
 faea10cd-aa69-4d33-b770-0f224f3f77d6	อ่านค่า coordinate นี้
 fb307ad9-cb01-414b-b940-71b0f3ac6692	check_result_type_3
 fb7073c7-aa55-44b6-a0d3-512d3546ffd7	อ่านข้อมูล Coordinate
+fb7369fd-dff8-4141-9101-0504b8685625	อ่าน progress ที่ยังเปิดของเคส BX
 fb953041-e718-4a4a-be55-1a0b67d01d47	อ่านข้อมูล appointment ของ id ที่ส่งเข้ามา
 fcac6ba9-bf8a-430e-8a8f-b0f0214c1680	current_time
 fcbaba78-c0c6-4d1b-b980-2a8d3722a177	อัพเดทสถานะ notification

@@ -243,6 +243,18 @@
     "one_deselect_action": "nullify"
   },
   {
+    "many_collection": "billing_edit_history",
+    "many_field": "actor_user",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
+    "many_collection": "billing_edit_history",
+    "many_field": "user_created",
+    "one_collection": "directus_users",
+    "one_deselect_action": "nullify"
+  },
+  {
     "many_collection": "bx_code",
     "many_field": "user_created",
     "one_collection": "directus_users",
