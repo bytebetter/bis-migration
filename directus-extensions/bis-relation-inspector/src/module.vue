@@ -234,6 +234,7 @@ const graph = ref<AppointmentGraph | null>(null);
 const loadingGraph = ref(false);
 const graphError = ref('');
 const selectedBox = ref<DiagramBox | null>(null);
+let graphRequest = 0;
 const moduleBarCollapsed = ref(false);
 const NAV_COLLAPSE_CLASS = 'relation-inspector-nav-collapsed';
 const NAV_STYLE_ID = 'relation-inspector-nav-style';
@@ -289,6 +290,16 @@ function openDetail(item: DiagramBox) {
 	appStore().sidebarOpen = true;
 }
 
+function clearAppointmentView() {
+	graphRequest += 1;
+	selectedAppointmentId.value = null;
+	graph.value = null;
+	graphError.value = '';
+	loadingGraph.value = false;
+	selectedBox.value = null;
+	appStore().sidebarOpen = false;
+}
+
 function patientName(patient: Row): string {
 	return [patient.prefix_th, patient.first_name_th, patient.last_name_th].filter(Boolean).join(' ') || '—';
 }
@@ -335,17 +346,13 @@ function resetSearch() {
 	selectedPatient.value = null;
 	selectedPatientId.value = null;
 	appointments.value = [];
-	selectedAppointmentId.value = null;
-	graph.value = null;
-	selectedBox.value = null;
+	clearAppointmentView();
 }
 
 async function selectPatient(patient: Row) {
 	selectedPatient.value = patient;
 	selectedPatientId.value = String(patient.id);
-	selectedAppointmentId.value = null;
-	graph.value = null;
-	selectedBox.value = null;
+	clearAppointmentView();
 	loadingAppointments.value = true;
 	try {
 		appointments.value = await loadAppointments(api, String(patient.id));
@@ -356,17 +363,21 @@ async function selectPatient(patient: Row) {
 
 async function selectAppointment(appointment: Row) {
 	if (!selectedPatientId.value) return;
-	selectedAppointmentId.value = String(appointment.id);
-	selectedBox.value = null;
+	const appointmentId = String(appointment.id);
+	clearAppointmentView();
+	selectedAppointmentId.value = appointmentId;
+	const requestId = graphRequest;
 	loadingGraph.value = true;
-	graphError.value = '';
 	try {
-		graph.value = await loadAppointmentGraph(api, selectedPatientId.value, String(appointment.id));
+		const nextGraph = await loadAppointmentGraph(api, selectedPatientId.value, appointmentId);
+		if (requestId !== graphRequest) return;
+		graph.value = nextGraph;
 	} catch (error) {
+		if (requestId !== graphRequest) return;
 		graph.value = null;
 		graphError.value = error instanceof Error ? error.message : 'โหลดแผนภาพไม่สำเร็จ';
 	} finally {
-		loadingGraph.value = false;
+		if (requestId === graphRequest) loadingGraph.value = false;
 	}
 }
 
