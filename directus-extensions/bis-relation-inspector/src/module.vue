@@ -12,51 +12,50 @@
 			</v-button>
 		</template>
 
+		<template #navigation>
+			<div v-if="gate === 'ok'" class="nav-search">
+				<h2>ค้นหาคนไข้</h2>
+				<form class="search-grid" @submit.prevent="runSearch">
+					<label>
+						HN หรือ PID
+						<input v-model="filter.hn" type="text" @keydown.enter.prevent="runSearch" />
+					</label>
+					<label>
+						ชื่อ
+						<input v-model="filter.first_name" type="text" @keydown.enter.prevent="runSearch" />
+					</label>
+					<label>
+						นามสกุล
+						<input v-model="filter.last_name" type="text" @keydown.enter.prevent="runSearch" />
+					</label>
+					<div class="search-actions">
+						<v-button type="submit" :loading="searching">ค้นหา</v-button>
+						<v-button secondary type="button" @click="resetSearch">ล้าง</v-button>
+					</div>
+				</form>
+				<p v-if="searchError" class="notice danger">{{ searchError }}</p>
+				<ul v-if="patients.length" class="patient-results">
+					<li v-for="patient in patients" :key="String(patient.id)">
+						<button
+							type="button"
+							class="patient-result"
+							:class="{ selected: selectedPatientId === String(patient.id) }"
+							@click="selectPatient(patient)"
+						>
+							<strong>{{ patientName(patient) }}</strong>
+							<span>HN {{ patient.hn || '—' }} · PID {{ patient.pid || '—' }}</span>
+							<span>{{ patient.mobile_phone || '—' }}</span>
+						</button>
+					</li>
+				</ul>
+				<p v-else-if="searched && !searching" class="muted">ไม่พบคนไข้ตามคำค้น</p>
+			</div>
+		</template>
+
 		<div class="inspector">
 			<div v-if="gate === 'loading'" class="notice">กำลังตรวจสิทธิ์...</div>
 			<div v-else-if="gate === 'denied'" class="notice danger">ไม่มีสิทธิ์</div>
 			<template v-else>
-				<aside class="search-sidebar">
-					<section class="card search-card">
-						<h2>ค้นหาคนไข้</h2>
-						<form class="search-grid" @submit.prevent="runSearch">
-							<label>
-								HN หรือ PID
-								<input v-model="filter.hn" type="text" @keydown.enter.prevent="runSearch" />
-							</label>
-							<label>
-								ชื่อ
-								<input v-model="filter.first_name" type="text" @keydown.enter.prevent="runSearch" />
-							</label>
-							<label>
-								นามสกุล
-								<input v-model="filter.last_name" type="text" @keydown.enter.prevent="runSearch" />
-							</label>
-							<div class="search-actions">
-								<v-button type="submit" :loading="searching">ค้นหา</v-button>
-								<v-button secondary type="button" @click="resetSearch">ล้าง</v-button>
-							</div>
-						</form>
-						<p v-if="searchError" class="notice danger">{{ searchError }}</p>
-						<ul v-if="patients.length" class="patient-results">
-							<li v-for="patient in patients" :key="String(patient.id)">
-								<button
-									type="button"
-									class="patient-result"
-									:class="{ selected: selectedPatientId === String(patient.id) }"
-									@click="selectPatient(patient)"
-								>
-									<strong>{{ patientName(patient) }}</strong>
-									<span>HN {{ patient.hn || '—' }} · PID {{ patient.pid || '—' }}</span>
-									<span>{{ patient.mobile_phone || '—' }}</span>
-								</button>
-							</li>
-						</ul>
-						<p v-else-if="searched && !searching" class="muted">ไม่พบคนไข้ตามคำค้น</p>
-					</section>
-				</aside>
-
-				<div class="main-pane">
 				<section v-if="selectedPatient" class="card">
 					<h2>นัดของ {{ patientLabel(selectedPatient) }}</h2>
 					<p v-if="loadingAppointments" class="muted">กำลังโหลดนัด...</p>
@@ -153,7 +152,6 @@
 				</section>
 				<p v-else-if="loadingGraph" class="notice">กำลังโหลดแผนภาพ...</p>
 				<p v-if="graphError" class="notice danger">{{ graphError }}</p>
-				</div>
 			</template>
 		</div>
 
@@ -217,7 +215,7 @@ const graph = ref<AppointmentGraph | null>(null);
 const loadingGraph = ref(false);
 const graphError = ref('');
 const selectedBox = ref<DiagramBox | null>(null);
-const moduleBarCollapsed = ref(true);
+const moduleBarCollapsed = ref(false);
 const NAV_COLLAPSE_CLASS = 'relation-inspector-nav-collapsed';
 const NAV_STYLE_ID = 'relation-inspector-nav-style';
 
@@ -354,7 +352,7 @@ async function selectAppointment(appointment: Row) {
 }
 
 onMounted(() => {
-	applyModuleBarCollapsed(true);
+	applyModuleBarCollapsed(false);
 	void resolveGate();
 });
 
@@ -367,7 +365,7 @@ onUnmounted(() => {
 .inspector {
 	padding: 12px 16px 64px;
 	display: flex;
-	align-items: stretch;
+	flex-direction: column;
 	gap: 12px;
 	min-width: 0;
 	max-width: 100%;
@@ -376,25 +374,22 @@ onUnmounted(() => {
 	background: var(--theme--background);
 }
 
-.search-sidebar {
-	flex: 0 0 280px;
-	width: 280px;
-	min-width: 0;
-	max-width: 100%;
-	position: sticky;
-	top: 12px;
-	align-self: flex-start;
-	max-height: calc(100vh - 96px);
-	overflow: auto;
-}
-
-.main-pane {
-	flex: 1 1 auto;
+.nav-search {
 	display: flex;
 	flex-direction: column;
-	gap: 12px;
+	gap: 8px;
+	padding: 12px;
 	min-width: 0;
 	max-width: 100%;
+	box-sizing: border-box;
+	color: var(--theme--foreground);
+}
+
+.nav-search h2 {
+	margin: 0;
+	font-size: 14px;
+	line-height: 1.3;
+	color: var(--theme--foreground);
 }
 
 .muted,
@@ -417,10 +412,6 @@ onUnmounted(() => {
 	max-width: 100%;
 	box-sizing: border-box;
 	color: var(--theme--foreground);
-}
-
-.search-card {
-	overflow: hidden;
 }
 
 .search-grid {
@@ -500,19 +491,6 @@ input {
 .patient-result:hover {
 	background: var(--theme--background-accent);
 	color: var(--theme--foreground);
-}
-
-@media (max-width: 720px) {
-	.inspector {
-		flex-direction: column;
-	}
-
-	.search-sidebar {
-		flex-basis: auto;
-		width: 100%;
-		position: static;
-		max-height: none;
-	}
 }
 
 .table {
