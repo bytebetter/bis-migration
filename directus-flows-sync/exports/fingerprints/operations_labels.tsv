@@ -58,6 +58,7 @@
 0dcf1930-8eaa-4091-ac22-4c620edb0f10	Create Data
 0e6a079a-e95c-4db9-a7c3-50961dd20271	check_queue_status_4
 0eac2de1-a249-4972-b2d9-4a2930b0d66d	สร้างข้อมูล Finance_work
+0eebbf01-d65f-44fc-a507-8c3407ba5659	ปิดขั้น Front ทำนัด
 0f6de08e-d56c-42d7-861a-925ef0276c81	Update Data
 0fa988ab-3f45-446e-aa17-1ffaba583b41	เช็ค Triggerflows และสถานะ us_work ว่าเป็น เริ่มถ่าย ใช่หรือไม่
 110791da-7bb4-46c3-9da8-49e92301be5f	อ่านข้อมูล examination ที่ถูก trigger
@@ -394,6 +395,7 @@
 5ea6db41-f2cd-40e6-a299-003b049dafc7	อัพเดทข้อมูล Finance Work
 5eac4762-fda7-406c-b1d5-43f4d3f1b550	อัพเดตสถานะของ ultrasound_work เป็น "ถ่ายสำเร็จ"
 5ed7b972-e2ed-42b3-8069-600576f21b42	current_time
+5f0e286d-05d5-44d9-8bb1-a3547d2685d0	ขั้นก่อนหน้ายังเปิดอยู่
 5f391d00-077d-4d63-9989-fa28626f1c96	อ่านข้อมูล patient_info
 5f8375fd-cf13-4104-8380-d755c4892da5	อ่านข้อมูล appointment
 5fb16b73-dea0-4136-b5e4-57dbd8f3c345	อ่านข้อมูล nurse_work
@@ -957,6 +959,7 @@ e1e9982f-da5b-4b35-b28d-12f34cdf4495	return ค่าวัน-เวลาข�
 e2142efc-251d-4b1a-a934-2f8b3d1afb30	อัพเดท Billing
 e220f43c-4749-4771-8417-4d3af87b5bc6	อัพเดทสถานะคิวทั้งหมดให้เป็น ยกเลิกคิว
 e23c300e-c0ee-4a50-aaed-441c7026ab32	check_last_examination_is_not_null
+e2559804-9502-4460-9059-35f9d9b91c40	เลือกแผนกที่ Front ส่งต่อ
 e273937b-6760-411f-bbd2-c143eb7e2245	เช็คว่าเป็น ultrasound เก่า + สถานะเป็น sign to pacs หรือไม่
 e385fb4c-70a3-489c-a9ea-865ab63dd757	เช็คเคส BX คืนพยาบาลหรืออ่านผลเพิ่ม
 e3ebf72c-ce1f-45e7-bce1-c71733e09cd4	อ่านค่า record ของ appointment 
@@ -1069,6 +1072,7 @@ fe01278e-edce-4f6d-8e35-c88fd019c4b7	อัพเดทฟิลด์ is_change
 fe2dc5a8-554d-40f9-9b68-273ebae1e8bf	อ่านข้อมูล examination 
 fe3032b4-4938-4ec3-af26-ba646a72d312	อัพเดท Billing
 fe4147c7-62f4-42dc-8bb3-e8d898655970	ลงเวลาเป็น called_time
+fed11e80-14f4-4bd3-a1bd-b073bcf65789	อ่านนัดของคิว B
 fef52545-fee4-4246-9a7d-648199312db2	เข้า Trigger Flow Progress Created (v.ส่ง id)
 fefb7f54-ba54-4759-a002-653fc4873c38	Log to Console
 ff06a3b9-939f-4b4c-be8b-de419b41e81c	เช็คว่ามี statusTriggerFlows และ สถานะเป็น F14/แนะนำ Bx || F14/ปล่อยกลับบ้าน หรือไม่
