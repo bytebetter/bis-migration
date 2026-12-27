@@ -139,7 +139,7 @@
 21eb35c4-b207-44dc-a4df-86f7447bcf15	ปั้นข้อความแจ้งเตือน
 2209f21d-6005-44b8-a0df-c73b8690fef4	อัพเดทข้อมูล Finance_work (รอบันทึกรับเงิน)
 2217a3bb-a397-4365-98d7-479c940ea216	เปลี่ยน status ของ doctor_wok เป็น "รออ่านผล"
-2241d73b-e784-43ee-b570-2516f746c131	เช็คว่า appointment_status ของ appointment ที่ถูกอ่านมาก่อนหน้านี้ เป็นส่งตรวจหรือไม่
+2241d73b-e784-43ee-b570-2516f746c131	เช็คว่าสถานะนัดเพิ่งเปลี่ยนเป็นส่งตรวจหรือไม่
 2241db89-10b5-4ec8-a858-c6ab5d31d734	read_environment
 22d78396-c087-4c64-9bf7-4d9056374427	เช็ค action doctor
 23a61051-137a-4bdc-85de-ac1da8bda431	เช็คว่า status เป็นกรณี "ปิดเคส" หรือไม่
@@ -309,6 +309,7 @@
 4b3e80ef-7763-45bc-a400-c5772b121e87	เช็คว่ามี statusTriggerFlows และ status เป็น แจ้งแอดมินแล้ว หรือไม่
 4b580fd8-65cb-4618-9cc7-6c35aae41d09	return ค่าวัน-เวลาของตอนนี้
 4c4a5956-4609-4b91-b2de-b59e58c71868	บันทึกราคาลง billing
+4c7a334a-61cf-47a6-8cfb-f7c50700a302	อ่าน environment สำหรับ revision ของนัด
 4c952df6-87e4-4d70-b156-4f3ff6fe6d89	อัพเดทฟิลด์ status, close_case_time ของ progress ตัวสุดท้าย
 4c97f054-082f-4dc9-83a9-108b15a12788	อ่านข้อมูล doctor_work ที่ผูกกับ exam นี้
 4ca1b1e1-b95b-4461-b63d-f2f8ccbeb3e1	อ่านค่า doctor_work ทั้งหมดที่มี status เป็น "F14/ยกเลิก" และ "จ่ายเงินแล้ว"
@@ -428,6 +429,7 @@
 69afe606-dcac-4260-b00b-a33d7a902767	สร้าง worklist โดยนำคิวที่สร้างไปผูกที่ฟิลด์ queue และเวลาเริ่มต้นของ Worklist
 69b45fa0-9c5f-48f9-a106-39c3ae282202	อ่านข้อมูล appointment
 69c72dc9-ee2f-46a7-b635-ed4e514a3b24	เช็คว่า progress ตัวสุดท้ายไม่ใช่ รอปรึกษาแพทย์
+69e89c31-b0f6-4707-807e-9da32d2692dd	อ่าน revision ของ appointment ที่ถูกอัปเดต
 6a14a28c-c401-4f9d-9260-0438a333070a	อัพเดทข้อมูล Coordinate
 6a4aa596-4a9e-4448-bbb3-5b16467f1dd9	เช็คสถานะ queue ว่าเป็น ยกเลิก หรือไม่
 6a790e36-727d-42fc-ac2c-6e4773cd134a	อ่านข้อมูล Queue
