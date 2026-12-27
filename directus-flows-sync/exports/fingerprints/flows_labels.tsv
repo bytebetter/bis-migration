@@ -90,6 +90,7 @@ cdfc74cd-8e37-4fbd-b333-622e244a8e63	[id-033]<doctor_work.update>[coordinate.cre
 ce0d2f42-09c1-4e35-b370-f5db5c3abbbb	[id-090]<finance_work.update>
 ce3b63e2-5413-4dc6-9236-b9dcef31efea	[id-085]<nurse_work.create, nurse_work.update>[nurse_work.update]
 d0764ae1-0dd4-43fc-bb30-8ed60868e7b1	[id-007]<recommend_bx_form.create>[coordinate.update, doctor_work.update, ultrasound_work.update]
+d361d084-6a2a-4628-b1a0-0534ae86c321	[id-049.B]<WORKLIST> Call Queue (B)
 d3f538b5-8d62-4058-9536-6fb9697e90d8	[id-062]<WORKLIST> Appointment Updated
 d555b629-b0a2-4177-a879-10f65d083aaa	[id-029]<appointment.update>[examination.create]
 d8536126-0a00-4f76-a891-f14d2651c938	[id-041]<patient_result.update>
