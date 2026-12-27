@@ -61,7 +61,7 @@ cp master-data.config.example.json master-data.config.json
 
 ```bash
 ./scripts/sync.sh diff bx_options 'tab_*'
-./scripts/sync.sh apply --tables locations,time_slot --approve
+./scripts/sync.sh apply --tables locations,place,time_slot --approve
 ./scripts/sync.sh apply --insert-only    # เพิ่มแถวใหม่อย่างเดียว ไม่แก้แถวเดิม
 ./scripts/sync.sh diff --strict          # เจอความต่างแล้ว exit 1
 ```
@@ -70,13 +70,13 @@ cp master-data.config.example.json master-data.config.json
 
 ดึงจาก Directus: collection folder `Master_Data` (`directus_collections.group`) ของ **source** ไล่ลงไปทุกชั้น (Financial, Investigation, Systems และ `pathology_code`) เอาเฉพาะที่เป็น table จริง แล้ว `+ include − exclude` ใน config
 
-ตอนนี้ได้ 37 table
+ตอนนี้ได้ 38 table
 
 - Financial: `donate_type`, `examination_cost`, `finance_cost`, `lab_cost`, `payment_type`, `procedure_cost`
 - Investigation: `bx_code`, `bx_options`, `bx_statuses`, `certificate_reason`, `exam_reason`, `lab_list`, `location_surgery`, `nurse_work_statuses`, `pacs_riscode`, `patient_type`, `procedure_item`, `referring_md`, `tab_exam_option`, `tab_procedure_options`, `tab_assessment_options`, `tab_clinical_options`, `tab_location_options`, `tab_procedures_options`, `tab_recommendation_options`, `tab_result_options`, `tab_technique_options`, `underlying_diseases`
 - Systems: `holiday`, `hospitals`, `locations`, `mobile_location`, `role_menu`, `time_slot`
 - อื่นๆ: `pathology_code`
-- `include` (junction m2m ของ master data ที่ซ่อนอยู่ ไม่ได้อยู่ใน folder): `bx_options_bx_options`, `tab_exam_option_tab_exam_option`
+- `include` (table ที่ไม่อยู่ใน folder Master_Data แต่ต้อง export/sync ด้วย): `bx_options_bx_options`, `tab_exam_option_tab_exam_option` (junction m2m ที่ซ่อนอยู่) และ `place` (อยู่ในกลุ่ม Center_Income; lookup ของ `center_income.location` ค่าที่ต้องการ 1 TYR, 2 MOBILE, 3 ICS และคง 5 ถ้ามี)
 
 ที่ไม่เอา (`exclude`): `settings` เป็น key/value ของระบบ ค่าใน prod มักตั้งไว้ต่างจาก dev ถ้าต้องการ sync ด้วยให้เอาออกจาก `exclude` ใน config
 ส่วน `role_menu_directus_roles` / `role_menu_directus_policies` ไม่เอา เพราะเก็บ uuid ของ role/policy ที่ต่างกันทุก environment
@@ -86,7 +86,7 @@ cp master-data.config.example.json master-data.config.json
 ```json
 "masterData": {
   "group": "Master_Data",
-  "include": ["bx_options_bx_options", "tab_exam_option_tab_exam_option"],
+  "include": ["bx_options_bx_options", "tab_exam_option_tab_exam_option", "place"],
   "exclude": ["settings"],
   "tables": [],
   "ignoreColumns": ["user_created", "user_updated", "date_created", "date_updated"]

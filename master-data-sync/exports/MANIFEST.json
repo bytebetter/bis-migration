@@ -1,7 +1,7 @@
 {
   "tool": "master-data-sync",
   "format": 1,
-  "exportedAt": "2026-12-26T18:12:22.888Z",
+  "exportedAt": "2026-12-27T12:32:31.988Z",
   "group": "Master_Data",
   "collections": [
     {"collection":"Center_Income","group":"Finance"},
@@ -167,6 +167,7 @@
     "pathology_code": {"file":"tables/pathology_code.json","rows":177},
     "patient_type": {"file":"tables/patient_type.json","rows":21},
     "payment_type": {"file":"tables/payment_type.json","rows":24},
+    "place": {"file":"tables/place.json","rows":4},
     "procedure_cost": {"file":"tables/procedure_cost.json","rows":11},
     "procedure_item": {"file":"tables/procedure_item.json","rows":16},
     "referring_md": {"file":"tables/referring_md.json","rows":203},

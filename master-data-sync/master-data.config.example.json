@@ -12,7 +12,8 @@
     "group": "Master_Data",
     "include": [
       "bx_options_bx_options",
-      "tab_exam_option_tab_exam_option"
+      "tab_exam_option_tab_exam_option",
+      "place"
     ],
     "exclude": [
       "settings"

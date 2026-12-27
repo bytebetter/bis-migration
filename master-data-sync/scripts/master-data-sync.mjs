@@ -29,7 +29,8 @@ const DEFAULTS = {
     // collection folder ใน Directus (directus_collections.group) ที่ถือเป็น master data  ไล่ลูกทุกชั้น
     group: 'Master_Data',
     // table ที่ไม่อยู่ใน folder แต่ต้อง sync ด้วย (glob ได้)  เช่น junction ของ m2m ที่ซ่อนอยู่
-    include: ['bx_options_bx_options', 'tab_exam_option_tab_exam_option'],
+    // place อยู่ในกลุ่ม Center_Income ไม่ได้อยู่ใน Master_Data แต่เป็น lookup ของ center_income.location
+    include: ['bx_options_bx_options', 'tab_exam_option_tab_exam_option', 'place'],
     // table ที่ไม่เอา (glob ได้)
     exclude: ['settings'],
     // ใช้กับ --tables-from-config: รายการตั้งเองแทนการดึงจาก group
@@ -109,7 +110,10 @@ function loadConfig(file) {
   } catch (e) {
     fail(`invalid JSON in ${p}: ${e.message}`, 2);
   }
-  return { ...cfg, masterData: { ...DEFAULTS.masterData, ...(cfg.masterData || {}) } };
+  const masterData = { ...DEFAULTS.masterData, ...(cfg.masterData || {}) };
+  // รวม include ของ default เข้าไปด้วย เพื่อให้ config เก่าที่ยังไม่มี place ยัง export/sync place ได้
+  masterData.include = [...new Set([...(DEFAULTS.masterData.include || []), ...(masterData.include || [])])];
+  return { ...cfg, masterData };
 }
 
 // ----------------------------------------------------------------- connection

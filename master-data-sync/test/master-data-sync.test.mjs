@@ -25,6 +25,20 @@ test('resolveTables: group + include - exclude และเลือกด้ว
   assert.throws(() => resolveTables({ md: { ...md, group: 'Nope' }, collections, sourceTables, fromConfig: false, requested: [] }), /ไม่พบ collection group/);
 });
 
+test('DEFAULTS.include มี place และ resolveTables ดึง place ที่อยู่นอก Master_Data', () => {
+  assert.ok(DEFAULTS.masterData.include.includes('place'));
+  const cols = [
+    { collection: 'Master_Data', group: null },
+    { collection: 'locations', group: 'Master_Data' },
+    { collection: 'Center_Income', group: null },
+    { collection: 'place', group: 'Center_Income' },
+  ];
+  const sourceTables = ['locations', 'place', 'bx_options_bx_options', 'tab_exam_option_tab_exam_option'];
+  const r = resolveTables({ md: DEFAULTS.masterData, collections: cols, sourceTables, fromConfig: false, requested: [] });
+  assert.deepEqual(r.names, ['bx_options_bx_options', 'locations', 'place', 'tab_exam_option_tab_exam_option']);
+  assert.deepEqual(resolveTables({ md: DEFAULTS.masterData, collections: cols, sourceTables, fromConfig: false, requested: ['place'] }).names, ['place']);
+});
+
 test('resolveTables: --tables-from-config', () => {
   const md = { ...DEFAULTS.masterData, tables: ['x', 'y', 'settings'] };
   const r = resolveTables({ md, collections: [], sourceTables: ['x', 'y', 'settings'], fromConfig: true, requested: [] });
